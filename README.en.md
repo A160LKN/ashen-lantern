@@ -1,6 +1,6 @@
 # Ashen Lantern (Пепельный Фонарь)
 
-[![CI](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml)
+[![CI](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-3d5f8a)](LICENSE)
 [![Demo](https://img.shields.io/badge/play-GitHub_Pages-f2c443)](https://a160lkn.github.io/ashen-lantern/)
 
 [RU](README.md)
@@ -9,6 +9,25 @@ A 2D pixel art action-RPG for the browser: dark fantasy, top-down view, atmosphe
 Stack: **TypeScript + Phaser 3.90 + Vite**. Graphics and sound are generated in code — there are no external assets.
 
 **[▶ Play in the browser](https://a160lkn.github.io/ashen-lantern/)** · [Test documentation](docs/qa/README.md) · [Bug reports](docs/qa/bug-reports/README.md) · [Audit](docs/qa/audit.md) (documentation in Russian)
+
+## Contents
+
+- [About](#about)
+- [Testing and quality](#testing-and-quality)
+- [Quick start](#quick-start)
+- [Controls](#controls)
+- [1. Game design document (short)](#1-game-design-document-short)
+- [2. Architecture](#2-architecture)
+- [3. Implemented mechanics](#3-implemented-mechanics)
+- [4. Check results](#4-check-results)
+- [5. Limitations](#5-limitations)
+
+## About
+
+- **Purpose:** A browser action-RPG with a full QA cycle.
+- **Problem it solves:** Show game testing end to end: from the design document and test plan to E2E tests of a canvas game through a test API.
+- **Who it is for:** Players — it runs in the browser; QA engineers in game development.
+- **Status:** A playable build is published on GitHub Pages.
 
 ## Testing and quality
 
@@ -193,3 +212,9 @@ Current results are in the [test report](docs/qa/test-report.md) and in the
 - Real FPS on a typical PC and playthroughs by players were not measured; balance (damage, boss health, prices) was set
   by calculation, not playtests. Sound was not checked by ear. What exactly is not covered is in the [traceability matrix](docs/qa/traceability.md).
 - Gamepad and touch controls are not supported; the game is designed for a PC with keyboard and mouse.
+
+## Authorship and license
+
+© 2026 Aibol Kazbayev. The source code is available under the MIT License ([LICENSE](LICENSE)): you may use, modify and distribute it provided the copyright notice is kept. The project name and visual identity are not licensed.
+
+Questions and suggestions — [aibolkazbayev@gmail.com](mailto:aibolkazbayev@gmail.com) · [LinkedIn](https://www.linkedin.com/in/aibolkazbayev/). Vulnerabilities — see the [security policy](https://github.com/A160LKN/.github/blob/main/SECURITY.md).

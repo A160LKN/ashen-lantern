@@ -1,6 +1,6 @@
 # Пепельный Фонарь (Ashen Lantern)
 
-[![CI](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml)
+[![CI](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-3d5f8a)](LICENSE)
 [![Demo](https://img.shields.io/badge/играть-GitHub_Pages-f2c443)](https://a160lkn.github.io/ashen-lantern/)
 
 [EN](README.en.md)
@@ -9,6 +9,25 @@
 Стек: **TypeScript + Phaser 3.90 + Vite**. Графика и звук генерируются кодом — внешних ассетов нет.
 
 **[▶ Играть в браузере](https://a160lkn.github.io/ashen-lantern/)** · [Тестовая документация](docs/qa/README.md) · [Баг-репорты](docs/qa/bug-reports/README.md) · [Аудит](docs/qa/audit.md)
+
+## Содержание
+
+- [О проекте](#о-проекте)
+- [Тестирование и качество](#тестирование-и-качество)
+- [Быстрый старт](#быстрый-старт)
+- [Управление](#управление)
+- [1. Game Design Document (кратко)](#1-game-design-document-кратко)
+- [2. Архитектура](#2-архитектура)
+- [3. Реализованные механики](#3-реализованные-механики)
+- [4. Результаты проверок](#4-результаты-проверок)
+- [5. Ограничения](#5-ограничения)
+
+## О проекте
+
+- **Назначение:** браузерная action-RPG с полным циклом QA.
+- **Какую задачу решает:** показать тестирование игры целиком: от дизайн-документа и тест-плана до E2E-тестов canvas-игры через тестовый API.
+- **Для кого:** игроки — в игру можно сыграть в браузере; QA-инженеры в геймдеве.
+- **Статус:** играбельная версия опубликована на GitHub Pages.
 
 ## Тестирование и качество
 
@@ -192,3 +211,9 @@ docs/qa/                  тест-план, кейсы, чек-листы, ба
 - Реальный FPS на типичном ПК и прохождение игроками не замерялись; баланс (урон, здоровье босса, цены) выверен
   расчётом, а не плейтестами. Звук на слух не проверялся. Что именно не покрыто — в [матрице трассировки](docs/qa/traceability.md).
 - Геймпад и сенсорное управление не поддерживаются; рассчитано на ПК с клавиатурой и мышью.
+
+## Авторство и лицензия
+
+© 2026 Айбол Казбаев. Исходный код открыт по лицензии MIT ([LICENSE](LICENSE)): его можно использовать, изменять и распространять при сохранении уведомления об авторских правах. Название проекта и его оформление лицензией не передаются.
+
+Вопросы и предложения — [aibolkazbayev@gmail.com](mailto:aibolkazbayev@gmail.com) · [LinkedIn](https://www.linkedin.com/in/aibolkazbayev/). Об уязвимостях — по [политике безопасности](https://github.com/A160LKN/.github/blob/main/SECURITY.md).
