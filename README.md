@@ -3,7 +3,7 @@
 [![CI](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml)
 [![Demo](https://img.shields.io/badge/играть-GitHub_Pages-f2c443)](https://a160lkn.github.io/ashen-lantern/)
 
-**Русский** · [English](README.en.md)
+[EN](README.en.md)
 
 2D pixel art action-RPG для браузера: тёмное фэнтези, вид сверху, атмосферное освещение.
 Стек: **TypeScript + Phaser 3.90 + Vite**. Графика и звук генерируются кодом — внешних ассетов нет.

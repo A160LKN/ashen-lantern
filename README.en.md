@@ -3,7 +3,7 @@
 [![CI](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/ashen-lantern/actions/workflows/ci.yml)
 [![Demo](https://img.shields.io/badge/play-GitHub_Pages-f2c443)](https://a160lkn.github.io/ashen-lantern/)
 
-[Русский](README.md) · **English**
+[RU](README.md)
 
 A 2D pixel art action-RPG for the browser: dark fantasy, top-down view, atmospheric lighting. The game itself is in Russian.
 Stack: **TypeScript + Phaser 3.90 + Vite**. Graphics and sound are generated in code — there are no external assets.
