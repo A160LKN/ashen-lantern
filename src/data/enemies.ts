@@ -1,5 +1,5 @@
 /** Параметры противников. Скорости — пиксели/с, дистанции — пиксели, время — мс. */
-export type EnemyType = 'slime' | 'skeleton' | 'wisp' | 'boss' | 'broodmother';
+export type EnemyType = 'slime' | 'skeleton' | 'wisp' | 'boss' | 'broodmother' | 'ashknight';
 export type AttackKind = 'leap' | 'melee' | 'ranged' | 'boss';
 
 export interface EnemyDef {
@@ -56,6 +56,14 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     light: { radius: 34, color: 0x9a7cff },
     keepDistance: 60,
     posture: 22, staggerMs: 1500,
+  },
+  ashknight: {
+    type: 'ashknight', name: 'Пепельный рыцарь', texture: 'ashknight',
+    hp: 64, damage: 15, speed: 26, chaseSpeed: 40, detect: 100, lose: 170, leash: 260,
+    attackRange: 20, attack: 'melee', cooldown: 1250, windup: 560,
+    xp: 26, coins: [6, 10], dropPotion: 0.12, dropOil: 0.12,
+    body: { w: 8, h: 6, ox: 4, oy: 10 },
+    posture: 54, staggerMs: 1600,
   },
   broodmother: {
     type: 'broodmother', name: 'Матка Тлени', texture: 'slime',

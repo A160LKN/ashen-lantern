@@ -6,6 +6,7 @@ import { randInt, randRange } from '../core/rng';
 import { LEVELS, LEVEL_COUNT, type LevelDef } from '../data/levels';
 import type { EnemyType } from '../data/enemies';
 import { Boss } from '../entities/Boss';
+import { AshKnight } from '../entities/AshKnight';
 import { Broodmother } from '../entities/Broodmother';
 import { Enemy, type EnemyWorld } from '../entities/Enemy';
 import { Player, type StrikeInfo } from '../entities/Player';
@@ -358,6 +359,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
           m.spawnId = e.id;
           this.boss = m;
           this.registerEnemy(m);
+        } else if (type === 'ashknight') {
+          this.registerEnemy(new AshKnight(this, this, x, y, this.enemyMult(type)));
         } else if (type === 'boss') {
           if (currentLevel(data).bossDefeated) break;
           this.boss = new Boss(this, this, x, y, this.enemyMult('boss'));
@@ -670,12 +673,29 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       landed = true;
       const riposte = e.staggered;
       const crit = !riposte && Math.random() < d.critChance;
-      const dmg = strikeDamage(d.damage, { combo, heavy, crit, riposte, roll: randRange(0.9, 1.1) });
-      const postureDmg = dmg * (heavy ? COMBAT.heavy.posture : COMBAT.light.posture[combo]);
+      let dmg = strikeDamage(d.damage, { combo, heavy, crit, riposte, roll: randRange(0.9, 1.1) });
+      let postureDmg = dmg * (heavy ? COMBAT.heavy.posture : COMBAT.light.posture[combo]);
+      const shield = riposte ? 'open' : e.meetStrike(px, py, heavy);
+      if (shield === 'block') {
+        // Удар в щит: искры, звон, здоровье цело — часть урона уходит в стойку.
+        e.absorbOnShield(postureDmg * COMBAT.shield.blockPosture);
+        this.floatText(e.cx, e.cy - 10, 'Щит', P.gray3);
+        this.burst(e.cx + Math.cos(angle + Math.PI) * 4, e.cy - 3, hex(P.fire3), 6);
+        stop = Math.max(stop, COMBAT.hitstop.light);
+        continue;
+      }
+      if (shield === 'break') {
+        dmg = Math.max(1, Math.round(dmg * COMBAT.shield.breakDamage));
+        this.floatText(e.cx, e.cy - 18, 'Щит выбит!', P.gold2);
+        this.burst(e.cx, e.cy - 3, hex(P.fire2), 12);
+      } else if (shield === 'back') {
+        dmg = Math.round(dmg * COMBAT.shield.backDamage);
+        postureDmg *= COMBAT.shield.backPosture;
+      }
       const knock = heavy ? 190 : combo === 2 ? 160 : 120;
       const killed = e.takeHit(dmg, px, py, knock, postureDmg);
       if (riposte && !killed) e.endStagger();
-      const color = riposte ? P.gold3 : crit ? P.gold2 : P.white;
+      const color = riposte ? P.gold3 : crit ? P.gold2 : shield === 'back' ? P.fire3 : P.white;
       this.floatText(e.cx, e.cy - 10, riposte ? `${dmg}!!` : crit ? `${dmg}!` : `${dmg}`, color);
       this.burst(e.cx, e.cy - 2, e.def.type === 'slime' ? hex(P.slime2) : e.def.type === 'wisp' ? hex(P.wisp2) : hex(P.bone2), riposte ? 16 : 7);
       if (riposte) {

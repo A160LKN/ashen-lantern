@@ -49,14 +49,20 @@ test.beforeEach(async ({ page }) => {
 test('TC-CTRL-03: бег тратит выносливость, после паузы она восстанавливается', async ({ page }) => {
   await teleport(page, 5, 18);
   const max = (await A(page, `${game} return g.player.stamina`)) as number;
+  // Весь сценарий — на замороженном цикле: иначе на медленной машине CI между вызовами проходят
+  // реальные кадры и задержка восстановления истекает раньше пошаговых 30 кадров.
+  await A(page, 'A.pauseLoop()');
   await page.keyboard.down('ShiftLeft');
-  await holdFrames(page, ['KeyD'], 30); // 0,5 с бега: −16 при расходе 32/с
+  await page.keyboard.down('KeyD');
+  await A(page, 'A.stepLogic(30)'); // 0,5 с бега: −16 при расходе 32/с
+  await page.keyboard.up('KeyD');
   await page.keyboard.up('ShiftLeft');
+  await A(page, 'A.stepLogic(1)');
   const afterRun = (await A(page, `${game} return g.player.stamina`)) as number;
   expect(afterRun).toBeLessThan(max - 12);
-  await frames(page, 30); // задержка восстановления 0,7 с — ещё не восстановилась
+  await A(page, 'A.stepLogic(30)'); // задержка восстановления 0,7 с — ещё не восстановилась
   expect((await A(page, `${game} return g.player.stamina`)) as number).toBeCloseTo(afterRun, 0);
-  await frames(page, 120); // ещё 2 с: восстановление 26/с
+  await A(page, 'A.stepLogic(120); A.resumeLoop()'); // ещё 2 с: восстановление 26/с
   expect((await A(page, `${game} return g.player.stamina`)) as number).toBe(max);
 });
 

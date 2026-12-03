@@ -60,6 +60,24 @@ export const COMBAT = {
     healAt: 380,
     moveMult: 0.35,
   },
+  /** Щит врага (Пепельный рыцарь): закрывает фронт, тяжёлый удар его выбивает, со спины — бонус. */
+  shield: {
+    /** Сектор щита: удар спереди в пределах этого угла от направления щита (рад). */
+    arc: Math.PI * 0.36,
+    /** Удар со спины: угол от направления щита больше этого (рад). */
+    backArc: Math.PI * 0.64,
+    /** Скорость поворота щита к игроку, рад/с — кувырок мимо рыцаря успевает зайти за спину. */
+    turnRate: 2.4,
+    /** Доля урона по стойке, которая проходит при блоке щитом. */
+    blockPosture: 0.35,
+    /** Доля урона, проходящая при выбивании щита тяжёлым ударом. */
+    breakDamage: 0.5,
+    /** Сколько щит опущен после выбивания, мс. */
+    downMs: 2600,
+    /** Удар со спины: множители урона и урона по стойке. */
+    backDamage: 1.3,
+    backPosture: 1.5,
+  },
   /** Критический удар по оглушённому врагу (рипост). */
   riposteMult: 3,
   hitstop: { light: 45, heavy: 80, parry: 130, riposte: 110 },
@@ -70,6 +88,29 @@ export type GuardResult =
   | { kind: 'parry' }
   | { kind: 'block'; damage: number; staminaCost: number }
   | { kind: 'break'; damage: number };
+
+export type ShieldResult = 'open' | 'block' | 'break' | 'back';
+
+/**
+ * Удар игрока по врагу со щитом.
+ * shieldAngle — куда смотрит щит; attackAngle — направление от врага к игроку.
+ * Поднятый щит спереди держит лёгкие удары и выбивается тяжёлым; со спины щит не спасает никогда.
+ */
+export function resolveShield(o: { shieldAngle: number; attackAngle: number; heavy: boolean; raised: boolean }): ShieldResult {
+  const d = angleDiff(o.shieldAngle, o.attackAngle);
+  if (d > COMBAT.shield.backArc) return 'back';
+  if (!o.raised || d > COMBAT.shield.arc) return 'open';
+  return o.heavy ? 'break' : 'block';
+}
+
+/** Поворот угла `from` к `to` не быстрее чем на `maxStep` рад. */
+export function turnToward(from: number, to: number, maxStep: number): number {
+  let d = (to - from) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  if (Math.abs(d) <= maxStep) return to;
+  return from + Math.sign(d) * maxStep;
+}
 
 /** Разница углов в диапазоне [0, π]. */
 export function angleDiff(a: number, b: number): number {

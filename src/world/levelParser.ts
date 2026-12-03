@@ -3,15 +3,16 @@ import { createGrid, setSolid, type Grid } from './grid';
 
 export const GROUND_CHARS = new Set(['.', ',', ';', 'f', '_', 'x', '=']);
 export const SOLID_TERRAIN = new Set(['#', 'T', '~', 'l', 'r', '|']);
-export const ENTITY_CHARS = new Set(['P', 'N', 'S', 't', 'L', 'c', 'p', 'D', 'K', '*', '$', 'h', 'o', 's', 'k', 'a', 'B', 'M']);
+export const ENTITY_CHARS = new Set(['P', 'N', 'S', 't', 'L', 'c', 'p', 'D', 'K', '*', '$', 'h', 'o', 's', 'k', 'a', 'B', 'M', 'R']);
 /** Объекты, физически блокирующие клетку. */
 export const SOLID_ENTITIES = new Set(['N', 'S', 't', 'L', 'c', 'p', 'D']);
-export const ENEMY_CHARS: Record<string, 'slime' | 'skeleton' | 'wisp' | 'boss' | 'broodmother'> = {
+export const ENEMY_CHARS: Record<string, 'slime' | 'skeleton' | 'wisp' | 'boss' | 'broodmother' | 'ashknight'> = {
   s: 'slime',
   k: 'skeleton',
   a: 'wisp',
   B: 'boss',
   M: 'broodmother',
+  R: 'ashknight',
 };
 
 export interface ParsedEntity {

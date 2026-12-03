@@ -10,7 +10,7 @@ import { randRange } from '../core/rng';
 import { ENEMIES, type EnemyDef, type EnemyType } from '../data/enemies';
 import { charAnim } from '../graphics/TextureFactory';
 import { audio } from '../systems/Audio';
-import { addPosture, tickPosture, type Posture } from '../systems/Combat';
+import { addPosture, tickPosture, type Posture, type ShieldResult } from '../systems/Combat';
 import { findPath, isSolid, lineOfSight, type Grid, type Pt } from '../world/grid';
 import { sheetDir, vecToDir, type Dir } from './common';
 import type { Player } from './Player';
@@ -210,6 +210,20 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       if (addPosture(this.posture, this.posture.max * 0.34)) this.breakPosture();
       else this.hitThisAttack = true;
     } else this.breakPosture();
+  }
+
+  /**
+   * Встреча с ударом игрока до нанесения урона. У обычных врагов щита нет — удар всегда проходит.
+   * Враги со щитом сами меняют своё состояние (например, щит выбит).
+   */
+  meetStrike(_fromX: number, _fromY: number, _heavy: boolean): ShieldResult {
+    return 'open';
+  }
+
+  /** Удар принят на щит: здоровье цело, но часть урона по стойке проходит. */
+  absorbOnShield(postureDmg: number): void {
+    if (this.dead || this.staggered) return;
+    if (addPosture(this.posture, postureDmg)) this.breakPosture();
   }
 
   /** Выход из оглушения после рипоста. */

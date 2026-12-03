@@ -45,7 +45,7 @@ export interface Look {
   legs: string;
   boots: string;
   weapon: string | null;
-  item: 'lantern' | 'staff' | null;
+  item: 'lantern' | 'staff' | 'shield' | null;
   skull?: boolean;
   beard?: string;
   helmet?: boolean;
@@ -73,6 +73,11 @@ export const LOOKS: Record<string, Look> = {
     body: P.wisp1, bodyDark: P.wisp0, trim: P.wisp3, legs: P.wisp0, boots: P.wisp0,
     weapon: null, item: 'staff', beard: P.wisp3,
   },
+  ashknight: {
+    hood: P.stone4, hoodDark: P.stone2, skin: null, skinDark: P.stone2, eye: P.fire3,
+    body: P.stone3, bodyDark: P.stone1, trim: P.fire2, legs: P.stone2, boots: P.ash0,
+    weapon: P.steel1, item: 'shield', helmet: true,
+  },
   knight: {
     hood: P.steel1, hoodDark: P.steel0, skin: P.skin, skinDark: P.skin2, eye: P.black,
     body: P.steel0, bodyDark: P.stone1, trim: P.red1, legs: P.stone1, boots: P.wood0,
@@ -86,6 +91,12 @@ function drawItem(p: Painter, look: Look, x: number, y: number): void {
     p.rect(x, y + 1, 3, 3, P.stone1);
     p.px(x + 1, y + 2, P.fire3);
     p.px(x + 1, y + 1, P.fire2);
+  } else if (look.item === 'shield') {
+    // Пепельный щит: тёмный металл с тлеющей каймой — читается как «спереди не пробить».
+    p.rect(x - 1, y - 3, 4, 6, P.stone1);
+    p.rect(x - 1, y - 3, 4, 1, P.fire1);
+    p.rect(x, y - 1, 2, 2, P.ash3);
+    p.px(x + 1, y + 2, P.fire1);
   } else if (look.item === 'staff') {
     p.rect(x + 1, y - 8, 1, 12, P.wood2);
     p.rect(x, y - 9, 3, 2, P.gold1);
@@ -142,6 +153,14 @@ function drawHead(p: Painter, look: Look, dir: SheetDir, b: number, hx: number):
     p.px(9 + hx, y + 3, look.eye);
     p.rect(7 + hx, y + 2, 1, 4, look.hoodDark);
     if (look.beard) p.rect(8 + hx, y + 4, 3, 3, look.beard);
+  } else if (dir === 'down' && look.helmet) {
+    // Глухой шлем: прорезь забрала и тлеющие глаза.
+    p.rect(5 + hx, y + 3, 6, 1, P.black);
+    p.px(6 + hx, y + 3, look.eye);
+    p.px(9 + hx, y + 3, look.eye);
+  } else if (dir === 'side' && look.helmet) {
+    p.rect(8 + hx, y + 3, 4, 1, P.black);
+    p.px(10 + hx, y + 3, look.eye);
   } else if (dir === 'up') {
     p.rect(7 + hx, y + 1, 2, 4, look.hoodDark);
   }
@@ -202,7 +221,8 @@ function drawBody(p: Painter, look: Look, dir: SheetDir, pose: Pose): void {
       p.rect(3, 8 + b + (pose.arm < 0 ? 1 : 0), 1, 3, look.bodyDark);
     }
   } else {
-    if (look.item) drawItem(p, look, 3, 10 + b);
+    // Щит держат перед собой, фонарь и посох — сбоку за спиной.
+    if (look.item) drawItem(p, look, look.item === 'shield' ? 11 : 3, 10 + b);
     if (pose.atk === 1) {
       p.rect(4, 7 + b, 2, 2, look.bodyDark);
       if (strikeColor) p.rect(2, 4 + b, 1, 4, strikeColor);

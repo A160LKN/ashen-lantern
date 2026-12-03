@@ -1,6 +1,6 @@
 /** Правила боя и петли смерти: парирование, блок, стойка, урон ударов, отголосок. */
 import { describe, expect, it } from 'vitest';
-import { addPosture, angleDiff, COMBAT, POSTURE_REGEN_DELAY, resolveGuard, strikeDamage, tickPosture } from '../src/systems/Combat';
+import { addPosture, angleDiff, COMBAT, POSTURE_REGEN_DELAY, resolveGuard, resolveShield, strikeDamage, tickPosture, turnToward } from '../src/systems/Combat';
 import { advanceLevel, createNewGame, dieAndDropEcho, getDerived, recoverEcho, rest } from '../src/systems/GameState';
 
 const base = { damage: 10, stamina: 100, facingAngle: 0, attackAngle: 0, parryable: true, blockable: true };
@@ -134,5 +134,27 @@ describe('мёртвая зона стика', () => {
     const mid = applyDeadzone(0, 0.6);
     expect(mid.y).toBeGreaterThan(0.4);
     expect(mid.y).toBeLessThan(0.6);
+  });
+});
+
+describe('щит Пепельного рыцаря', () => {
+  const front = { shieldAngle: 0, attackAngle: 0.2, raised: true };
+  it('лёгкий удар спереди принимается на щит, тяжёлый — выбивает его', () => {
+    expect(resolveShield({ ...front, heavy: false })).toBe('block');
+    expect(resolveShield({ ...front, heavy: true })).toBe('break');
+  });
+  it('опущенный щит (атака, оглушение) не защищает', () => {
+    expect(resolveShield({ ...front, raised: false, heavy: false })).toBe('open');
+  });
+  it('удар сбоку проходит, со спины — бонус даже при поднятом щите', () => {
+    expect(resolveShield({ shieldAngle: 0, attackAngle: Math.PI / 2, raised: true, heavy: false })).toBe('open');
+    expect(resolveShield({ shieldAngle: 0, attackAngle: Math.PI, raised: true, heavy: false })).toBe('back');
+    expect(resolveShield({ shieldAngle: 3, attackAngle: -3, raised: true, heavy: true })).toBe('break'); // через ±π
+  });
+  it('щит поворачивается не быстрее заданной скорости и по кратчайшей дуге', () => {
+    expect(turnToward(0, 1, 0.3)).toBeCloseTo(0.3);
+    expect(turnToward(0, 0.1, 0.3)).toBe(0.1);
+    expect(turnToward(3, -3, 0.1)).toBeCloseTo(3.1); // через ±π, а не назад через 0
+    expect(turnToward(-3, 3, 0.1)).toBeCloseTo(-3.1);
   });
 });
