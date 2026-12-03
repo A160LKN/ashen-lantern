@@ -38,7 +38,8 @@ test('погасить фонарь: тьма, свой финал, достиж
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect.poll(() => A(page, `${game} return g.playerLight.radius`)).toBeLessThan(10);
-  await waitForScene(page, 'Victory');
+  // Экран финала открывается через 3 с игрового времени; на перегруженной машине CI часы игры идут медленнее реальных.
+  await expect.poll(() => A(page, 'return A.activeScenes()'), { timeout: 20_000 }).toContain('Victory');
   expect(await texts(page, 'Victory')).toContain('ПЕПЕЛЬНЫЙ ПОКОЙ');
   expect(await A(page, 'return !!A.session.profile.unlocked.ashen_peace')).toBe(true);
   expect(await A(page, 'return A.session.data.levels[2].removed.includes("ending-ash")')).toBe(true);

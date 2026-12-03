@@ -193,7 +193,8 @@ test('отдых у святилища: здоровье, флакон, точк
   await teleport(page, 6, 14); // святилище на (6,13)
   await expect.poll(async () => (await state(page)).prompt).toBe('Отдохнуть у святилища');
   await page.keyboard.press('KeyE');
-  await expect.poll(() => A(page, 'return A.activeScenes()')).toContain('Shop');
+  // Меню святилища открывается после затемнения, перезапуска и 450 мс игрового времени — на CI это может быть долго.
+  await expect.poll(() => A(page, 'return A.activeScenes()'), { timeout: 15_000 }).toContain('Shop');
   const s = await state(page);
   expect(s.hp).toBe(60);
   expect(s.inventory.potions).toBe(3);
