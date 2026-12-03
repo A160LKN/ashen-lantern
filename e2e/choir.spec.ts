@@ -67,4 +67,11 @@ test('победа: осколок сосуда, достижение, хор н
   await expect.poll(() => A(page, `${game} return g.sys.settings.status === 5`)).toBe(true);
   await frames(page, 5);
   expect((await state(page)).enemies.some((e: any) => e.type === 'chronicler')).toBe(false);
+  // Фонарь Хора не подобран до перезапуска — он ждёт на месте, а сосуд второй раз не появляется.
+  const drops = await A(page, `${game} return g.pickups.getChildren().map(c => String(c.getData('id')))`);
+  expect(drops.filter((id: string) => id.startsWith('gear-C'))).toHaveLength(1);
+  expect(drops.filter((id: string) => id.startsWith('vessel-C'))).toHaveLength(0);
+  await A(page, `${game} const p = g.pickups.getChildren().find(c => String(c.getData('id')).startsWith('gear-C')); g.player.body.reset(p.x, p.y - 3)`);
+  await frames(page, 5);
+  expect(await A(page, 'return A.session.data.gear.lanterns')).toEqual(['old', 'choir']);
 });

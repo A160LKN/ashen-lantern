@@ -44,6 +44,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   invuln = 0;
   /** Время с поднятия защиты (мс) или null, если защита опущена. */
   guardTime: number | null = null;
+  /** Окно парирования с учётом фонаря, мс. */
+  parryWindow = COMBAT.guard.parryWindow;
+  /** Клинок: множители длительности ударов и их цены в выносливости. */
+  blade = { speed: 1, stamina: 1 };
   /** Шаг текущей цепочки лёгких ударов (0..2). */
   combo = 0;
   private stateTime = 0;
@@ -273,7 +277,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.struck = false;
     this.bufferedAttack = false;
     this.bufferedAim = undefined;
-    this.spend(COMBAT.light.stamina, 500);
+    this.spend(Math.round(COMBAT.light.stamina * this.blade.stamina), 500);
     if (aim !== undefined) {
       this.facing = vecToDir(Math.cos(aim), Math.sin(aim), this.facing);
       this.attackAngle = aim;
@@ -281,7 +285,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.attackAngle = dirToAngle(this.facing);
     }
     this.setFlipX(this.facing === 'left');
-    this.anims.timeScale = step === 2 ? 0.85 : 1;
+    this.anims.timeScale = (step === 2 ? 0.85 : 1) / this.blade.speed;
     this.play(charAnim('player', 'attack', sheetDir(this.facing)), true);
     audio.play('swing');
     // Шаг вперёд на каждом ударе цепочки — ощущение напора.
@@ -293,22 +297,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const L = COMBAT.light;
     const t = this.stateTime;
     const step = this.combo;
-    if (!this.struck && t >= L.strikeAt[step]) {
+    const k = this.blade.speed;
+    if (!this.struck && t >= L.strikeAt[step] * k) {
       this.struck = true;
       this.onStrike?.({ angle: this.attackAngle, combo: step, heavy: false });
     }
-    if (t < 90) body.velocity.scale(0.85);
+    if (t < 90 * k) body.velocity.scale(0.85);
     else body.setVelocity(mx * speed * 0.3, my * speed * 0.3);
-    if (input.attack && t >= L.bufferFrom) {
+    if (input.attack && t >= L.bufferFrom * k) {
       this.bufferedAttack = true;
       if (input.aim !== undefined) this.bufferedAim = input.aim;
     }
-    if (input.roll && t >= L.strikeAt[step] && this.stamina > 0) {
+    if (input.roll && t >= L.strikeAt[step] * k && this.stamina > 0) {
       // Кувырок отменяет восстановление после удара.
       this.startRoll(mx || Math.cos(this.attackAngle), my || Math.sin(this.attackAngle));
       return;
     }
-    if (t >= L.duration[step]) {
+    if (t >= L.duration[step] * k) {
       if (this.bufferedAttack && step < 2 && this.stamina >= L.minStamina) {
         const aim = this.bufferedAim ?? (Math.hypot(mx, my) > 0.15 ? Math.atan2(my, mx) : this.attackAngle);
         this.startAttack(step + 1, aim);
@@ -326,11 +331,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.guardTime = null;
     this.toState('heavy');
     this.struck = false;
-    this.spend(COMBAT.heavy.stamina, 700);
+    this.spend(Math.round(COMBAT.heavy.stamina * this.blade.stamina), 700);
     this.attackAngle = aim ?? dirToAngle(this.facing);
     this.facing = vecToDir(Math.cos(this.attackAngle), Math.sin(this.attackAngle), this.facing);
     this.setFlipX(this.facing === 'left');
-    this.anims.timeScale = 0.5;
+    this.anims.timeScale = 0.5 / this.blade.speed;
     this.play(charAnim('player', 'attack', sheetDir(this.facing)), true);
     this.setTint(0xffd9a0);
     audio.play('charge');
@@ -340,18 +345,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private updateHeavy(body: Phaser.Physics.Arcade.Body): void {
     const H = COMBAT.heavy;
     const t = this.stateTime;
-    if (!this.struck && t >= H.strikeAt) {
+    const k = this.blade.speed;
+    if (!this.struck && t >= H.strikeAt * k) {
       this.struck = true;
       this.clearTint();
       body.setVelocity(Math.cos(this.attackAngle) * 110, Math.sin(this.attackAngle) * 110);
       audio.play('swing');
       this.onStrike?.({ angle: this.attackAngle, combo: 2, heavy: true });
-    } else if (t < H.strikeAt) {
+    } else if (t < H.strikeAt * k) {
       body.velocity.scale(0.8);
       // Замах: персонаж слегка отклоняется назад.
       this.x -= Math.cos(this.attackAngle) * 0.05;
     } else body.velocity.scale(0.82);
-    if (t >= H.duration) {
+    if (t >= H.duration * k) {
       this.anims.timeScale = 1;
       this.attackCd = H.recovery;
       this.toState('move');
@@ -406,7 +412,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** После успешного парирования — короткая неуязвимость и сброс защиты для повторного окна. */
   parried(): void {
     this.invuln = Math.max(this.invuln, 120);
-    this.guardTime = COMBAT.guard.parryWindow + 1;
+    this.guardTime = this.parryWindow + 1;
     this.stamina = Math.min(this.maxStamina, this.stamina + 10);
   }
 

@@ -5,6 +5,7 @@ import { bus, listen } from '../core/EventBus';
 import { randInt, randRange } from '../core/rng';
 import { LEVELS, LEVEL_COUNT, type LevelDef } from '../data/levels';
 import type { EnemyType } from '../data/enemies';
+import { BLADES, GEAR_CHARS, GEAR_CHOIR, GEAR_PICKUPS, LANTERNS, type BladeId, type LanternId } from '../data/gear';
 import { Boss } from '../entities/Boss';
 import { AshKnight } from '../entities/AshKnight';
 import { Broodmother } from '../entities/Broodmother';
@@ -19,7 +20,7 @@ import { COMBAT, resolveGuard, strikeDamage } from '../systems/Combat';
 import { DARKNESS, playerLightMult } from '../systems/Darkness';
 import { BTN, gamepad } from '../systems/Gamepad';
 import {
-  addCoins, addFlaskMax, addKill, addOil, addPotion, addXp, advanceLevel, createNewGame, currentLevel, dieAndDropEcho, getDerived,
+  addCoins, addFlaskMax, addGear, addKill, addOil, addPotion, addXp, advanceLevel, createNewGame, currentLevel, dieAndDropEcho, getDerived,
   isRemoved, markRemoved, recoverEcho, rest, usePotion, type GameData,
 } from '../systems/GameState';
 import { applyQuestEvent, ensureLevelQuests, questById, startQuest, type QuestEvent } from '../systems/Quests';
@@ -50,12 +51,12 @@ interface Breakable {
   ty: number;
 }
 
-type PickupKind = 'coin' | 'potion' | 'oil' | 'key' | 'shard' | 'vessel' | 'echo';
+type PickupKind = 'coin' | 'potion' | 'oil' | 'key' | 'shard' | 'vessel' | 'echo' | 'gear';
 
 /** Shift, отпущенный быстрее этого, — кувырок, а не бег. */
 const ROLL_TAP_MS = 220;
 
-const ITEM_FRAME: Record<Exclude<PickupKind, 'coin'>, number> = { potion: 0, oil: 1, key: 2, shard: 3, vessel: 0, echo: 6 };
+const ITEM_FRAME: Record<Exclude<PickupKind, 'coin'>, number> = { potion: 0, oil: 1, key: 2, shard: 3, vessel: 0, echo: 6, gear: 7 };
 
 /** Отметка в списке «убранного» уровня: концовка «Пепельный Покой» уже была (без смены формата сохранения). */
 const ASH_ENDING_ID = 'ending-ash';
@@ -419,6 +420,12 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       case 'o':
         if (!removed) this.spawnPickup('oil', x, y, 40, e.id);
         break;
+      case '1':
+      case '2':
+      case '3':
+        // Снаряжение: клинки и фонари, меняющие стиль боя (см. data/gear.ts).
+        if (!removed) this.spawnPickup('gear', x, y, GEAR_CHARS[e.ch], e.id);
+        break;
       default: {
         const type = ENEMY_CHARS[e.ch];
         if (!type) break;
@@ -429,7 +436,12 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
           this.boss = m;
           this.registerEnemy(m);
         } else if (type === 'chronicler') {
-          if (removed) break;
+          if (removed) {
+            // Хор не возрождается, но несобранные награды ждут на месте его гибели.
+            if (!isRemoved(this.data_, `vessel-${e.id}`)) this.spawnPickup('vessel', x, y, 1, `vessel-${e.id}`);
+            if (!isRemoved(this.data_, `gear-${e.id}`)) this.spawnPickup('gear', x + 12, y, GEAR_CHOIR, `gear-${e.id}`);
+            break;
+          }
           const choir = new Choir();
           choir.spawnId = e.id;
           this.choir = choir;
@@ -469,7 +481,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   private spawnPickup(kind: PickupKind, x: number, y: number, value: number, id?: string, scatter = false): void {
     const tex = kind === 'coin' ? (value >= 5 ? 'items' : 'coin') : 'items';
-    const frameIdx = kind === 'coin' ? (value >= 5 ? 6 : 0) : ITEM_FRAME[kind];
+    const frameIdx = kind === 'coin' ? (value >= 5 ? 6 : 0) : kind === 'gear' ? (GEAR_PICKUPS[value].kind === 'blade' ? 7 : 8) : ITEM_FRAME[kind];
     const s = this.pickups.create(x, y, tex, frameIdx) as Phaser.Physics.Arcade.Sprite;
     const b = s.body as Phaser.Physics.Arcade.Body;
     b.setSize(10, 10);
@@ -485,6 +497,11 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (kind === 'vessel') {
       s.setTint(0xffd27a);
       const l = this.lighting.add({ radius: 22, follow: s, color: hex(P.gold2), intensity: 0.35, flicker: 0.06 });
+      s.once(Phaser.GameObjects.Events.DESTROY, () => this.lighting.remove(l));
+    }
+    if (kind === 'gear') {
+      const l = this.lighting.add({ radius: 24, follow: s, color: hex(P.steel2), intensity: 0.35, flicker: 0.05 });
+      this.tweens.add({ targets: s, y: y - 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       s.once(Phaser.GameObjects.Events.DESTROY, () => this.lighting.remove(l));
     }
     if (kind === 'echo') {
@@ -607,6 +624,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (!this.endingStarted) this.playerLight.radius = derived.lightRadius * oilK * playerLightMult(thieves, this.snuffLeft);
     this.lighting.update(time, cam);
 
+    // Снаряжение можно сменить в инвентаре — параметры клинка и фонаря обновляются каждый кадр.
+    this.player.blade = { speed: derived.blade.speed, stamina: derived.blade.stamina };
+    this.player.parryWindow = derived.parryWindow;
     Session.runtime.stamina = this.player.stamina;
     Session.runtime.maxStamina = this.player.maxStamina;
     const choir = this.choir;
@@ -765,8 +785,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       landed = true;
       const riposte = e.staggered;
       const crit = !riposte && Math.random() < d.critChance;
-      let dmg = strikeDamage(d.damage, { combo, heavy, crit, riposte, roll: randRange(0.9, 1.1) });
-      let postureDmg = dmg * (heavy ? COMBAT.heavy.posture : COMBAT.light.posture[combo]);
+      const bl = d.blade;
+      let dmg = strikeDamage(d.damage * (heavy ? bl.heavyDamage : bl.damage), { combo, heavy, crit, riposte, roll: randRange(0.9, 1.1) });
+      let postureDmg = dmg * (heavy ? COMBAT.heavy.posture * bl.heavyPosture / bl.heavyDamage : COMBAT.light.posture[combo] * bl.posture / bl.damage);
       const shield = riposte ? 'open' : e.meetStrike(px, py, heavy);
       if (shield === 'block') {
         // Удар в щит: искры, звон, здоровье цело — часть урона уходит в стойку.
@@ -836,7 +857,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const a = this.player.facingAngle;
     const x = this.player.x;
     const y = this.player.feetY - 5;
-    const parry = gt <= COMBAT.guard.parryWindow;
+    const parry = gt <= this.player.parryWindow;
     g.lineStyle(parry ? 2 : 1, parry ? 0xfff4c2 : 0xd49a22, parry ? 0.95 : 0.6);
     g.beginPath();
     g.arc(x, y, 10, a - 0.9, a + 0.9);
@@ -944,7 +965,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.shake(500, 0.008);
     this.cameras.main.flash(300, 190, 170, 255);
     this.spawnPickup('vessel', e.cx, e.cy, 1, `vessel-${e.choir.spawnId ?? 'choir'}`, true);
-    this.toast('Хор Летописцев умолк. Среди праха — осколок сосуда', P.gold2);
+    this.spawnPickup('gear', e.cx + 12, e.cy, GEAR_CHOIR, `gear-${e.choir.spawnId ?? 'choir'}`, true);
+    this.toast('Хор Летописцев умолк. Среди праха — осколок сосуда и фонарь хора', P.gold2);
     audio.playMusic(this.def.music);
     saveGame(Session.storage, SAVE_SLOTS[0], data);
   }
@@ -964,6 +986,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       facingAngle: this.player.facingAngle,
       attackAngle: Math.atan2(fromY - this.player.feetY, fromX - this.player.x),
       guardTime: this.player.guardTime,
+      parryWindow: this.player.parryWindow,
       parryable: opts.parryable !== false,
       blockable: opts.blockable !== false,
     });
@@ -1516,6 +1539,16 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         audio.play('echo');
         this.toast(`Вы вернули свой пепел: +${n} монет`, P.wisp3);
         this.burst(s.x, s.y, hex(P.wisp2), 18);
+        saveGame(Session.storage, SAVE_SLOTS[0], data);
+        break;
+      }
+      case 'gear': {
+        const g = GEAR_PICKUPS[value];
+        addGear(data, g.kind, g.id);
+        const def = g.kind === 'blade' ? BLADES[g.id as BladeId] : LANTERNS[g.id as LanternId];
+        audio.play('levelup');
+        this.toast(`${def.name}: ${def.desc} (I — снаряжение)`, P.gold2);
+        this.burst(s.x, s.y, hex(P.steel2), 14);
         saveGame(Session.storage, SAVE_SLOTS[0], data);
         break;
       }

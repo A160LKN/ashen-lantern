@@ -6,7 +6,7 @@
   "required": ["version", "savedAt", "checksum", "summary", "data"],
   "additionalProperties": false,
   "properties": {
-    "version": { "const": 3 },
+    "version": { "const": 4 },
     "savedAt": { "type": "integer", "minimum": 0 },
     "checksum": { "type": "string", "pattern": "^[0-9a-f]{8}$" },
     "summary": {
@@ -27,7 +27,7 @@
     "upgradeLevel": { "type": "integer", "minimum": 0, "maximum": 5 },
     "gameData": {
       "type": "object",
-      "required": ["levelIndex", "player", "echo", "upgrades", "inventory", "levels", "quests", "stats"],
+      "required": ["levelIndex", "player", "echo", "gear", "upgrades", "inventory", "levels", "quests", "stats"],
       "additionalProperties": false,
       "properties": {
         "levelIndex": { "type": "integer", "minimum": 0, "maximum": 2 },
@@ -41,6 +41,17 @@
             "hp": { "type": "number", "minimum": 0 },
             "oil": { "type": "number", "minimum": 0, "maximum": 100 },
             "flaskMax": { "type": "integer", "minimum": 1, "maximum": 9 }
+          }
+        },
+        "gear": {
+          "type": "object",
+          "required": ["blade", "lantern", "blades", "lanterns"],
+          "additionalProperties": false,
+          "properties": {
+            "blade": { "enum": ["sword", "dagger", "hammer"] },
+            "lantern": { "enum": ["old", "rusty", "choir"] },
+            "blades": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["sword", "dagger", "hammer"] } },
+            "lanterns": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["old", "rusty", "choir"] } }
           }
         },
         "echo": {

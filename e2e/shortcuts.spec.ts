@@ -46,7 +46,7 @@ test('цитадель: решётку не поднять со стороны �
   expect(await A(page, `${game} return g.gates.length`)).toBe(0);
 });
 
-test('склеп: стена-иллюзия рассыпается от удара, за ней сундук; после перезапуска не возвращается', async ({ page }) => {
+test('склеп: стена-иллюзия рассыпается от удара, за ней кинжал; после перезапуска не возвращается', async ({ page }) => {
   await load(page, 1);
   const wallSolid = `${game} return g.grid.solid[3 * g.grid.w + 9] === 1`;
   expect(await A(page, wallSolid)).toBe(true);
@@ -54,7 +54,10 @@ test('склеп: стена-иллюзия рассыпается от удар
   expect(await A(page, wallSolid)).toBe(false);
   expect(await A(page, `${game} return g.built.solid.getTileAt(9, 3)`)).toBeNull();
   await teleport(page, 9, 3);
-  await expect.poll(async () => (await state(page)).prompt).toBe('Открыть сундук');
+  await frames(page, 2);
+  expect(await A(page, `${game} return g.player.x`)).toBeCloseTo(9 * 16 + 8, -1); // клетка стены проходима
+  await teleport(page, 10, 3);
+  await expect.poll(() => A(page, 'return A.session.data.gear.blades.includes("dagger")')).toBe(true);
 
   await restart(page);
   expect(await A(page, wallSolid)).toBe(false);

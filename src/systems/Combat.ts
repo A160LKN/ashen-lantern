@@ -133,11 +133,13 @@ export function resolveGuard(opts: {
   guardTime: number | null;
   parryable: boolean;
   blockable: boolean;
+  /** Окно парирования, мс (по умолчанию — базовое; фонарь может его расширить). */
+  parryWindow?: number;
 }): GuardResult {
   const g = COMBAT.guard;
   if (opts.guardTime === null || !opts.blockable) return { kind: 'none' };
   if (angleDiff(opts.facingAngle, opts.attackAngle) > g.arc) return { kind: 'none' };
-  if (opts.parryable && opts.guardTime <= g.parryWindow) return { kind: 'parry' };
+  if (opts.parryable && opts.guardTime <= (opts.parryWindow ?? g.parryWindow)) return { kind: 'parry' };
   const staminaCost = Math.ceil(opts.damage * g.staminaPerDamage);
   if (staminaCost > opts.stamina) return { kind: 'break', damage: Math.max(1, Math.round(opts.damage * g.breakDamage)) };
   return { kind: 'block', damage: Math.round(opts.damage * g.chip), staminaCost };

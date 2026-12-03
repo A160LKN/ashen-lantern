@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateAchievements, defaultProfile, loadProfile, saveProfile } from '../src/systems/Achievements';
 import {
-  addFlaskMax, addKill, addOil, addPotion, addXp, advanceLevel, buyUpgrade, createNewGame, getDerived, MAX_POTIONS, START_FLASKS, upgradeCost, usePotion, xpToNext,
+  addFlaskMax, addGear, addKill, cycleGear, addOil, addPotion, addXp, advanceLevel, buyUpgrade, createNewGame, getDerived, MAX_POTIONS, START_FLASKS, upgradeCost, usePotion, xpToNext,
 } from '../src/systems/GameState';
 import { applyQuestEvent, ensureLevelQuests, startQuest } from '../src/systems/Quests';
 import { checksum, deleteSave, latestSlot, listSlots, loadGame, saveGame, sanitize, slotKey } from '../src/systems/SaveSystem';
@@ -162,6 +162,40 @@ describe('сохранения', () => {
       expect(r.data.player.flaskMax).toBe(6);
       expect(r.data.inventory.potions).toBe(6);
     }
+  });
+
+  it('сохранение v3 мигрирует: у героя меч и старый фонарь', () => {
+    const s = createMemoryStorage();
+    const v3 = { levelIndex: 1, player: { level: 3, xp: 0, hp: 50, oil: 70, flaskMax: 4 }, echo: null, inventory: { coins: 9, potions: 4, keys: 0, shards: 1 } };
+    s.setItem(slotKey(1), JSON.stringify({ version: 3, savedAt: 1, checksum: checksum(JSON.stringify(v3)), data: v3 }));
+    const r = loadGame(s, 1);
+    expect(r.status).toBe('ok');
+    if (r.status === 'ok') {
+      expect(r.migrated).toBe(true);
+      expect(r.data.gear).toEqual({ blade: 'sword', lantern: 'old', blades: ['sword'], lanterns: ['old'] });
+      expect(r.data.player.flaskMax).toBe(4);
+    }
+  });
+
+  it('снаряжение: находки, смена по кругу, очистка мусора из сохранения', () => {
+    const d = createNewGame();
+    expect(addGear(d, 'blade', 'dagger')).toBe(true);
+    expect(addGear(d, 'blade', 'dagger')).toBe(false);
+    expect(addGear(d, 'lantern', 'lamp-of-doom')).toBe(false);
+    expect(cycleGear(d, 'blade')).toBe('dagger');
+    expect(cycleGear(d, 'blade')).toBe('sword');
+    expect(cycleGear(d, 'blade', -1)).toBe('dagger');
+    expect(cycleGear(d, 'lantern')).toBe('old'); // единственный фонарь
+    const base = getDerived(createNewGame());
+    const dg = getDerived(d);
+    expect(dg.blade.id).toBe('dagger');
+    expect(dg.critChance).toBeGreaterThan(base.critChance);
+    addGear(d, 'lantern', 'choir');
+    cycleGear(d, 'lantern');
+    expect(getDerived(d).parryWindow).toBeGreaterThan(base.parryWindow);
+    expect(getDerived(d).lightRadius).toBeLessThan(base.lightRadius);
+    const clean = sanitize({ player: {}, gear: { blade: 'axe', lantern: 'choir', blades: ['hammer', 'axe', 'hammer'], lanterns: ['choir'] } })!;
+    expect(clean.gear).toEqual({ blade: 'sword', lantern: 'choir', blades: ['sword', 'hammer'], lanterns: ['old', 'choir'] });
   });
 
   it('sanitize ограничивает некорректные значения', () => {

@@ -2,12 +2,13 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, SAVE_SLOTS } from '../config';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { BLADES, LANTERNS } from '../data/gear';
 import { LEVELS } from '../data/levels';
 import { UPGRADES, UPGRADE_MAX } from '../data/upgrades';
 import { ICON } from '../graphics/objects';
 import { audio } from '../systems/Audio';
 import { gamepad, setRumble } from '../systems/Gamepad';
-import { buyUpgrade, createNewGame, currentLevel, getDerived, totalKills, upgradeCost, usePotion, xpToNext } from '../systems/GameState';
+import { buyUpgrade, createNewGame, currentLevel, cycleGear, getDerived, totalKills, upgradeCost, usePotion, xpToNext } from '../systems/GameState';
 import { levelQuests } from '../systems/Quests';
 import { deleteSave, formatTime, listSlots, loadGame, saveGame } from '../systems/SaveSystem';
 import { DIFFICULTY, type Difficulty } from '../systems/Settings';
@@ -307,7 +308,7 @@ export class InventoryScene extends Overlay {
     // Предметы
     text(this, left + 40, top + 76, 'Предметы', 20, COLORS.gold).setOrigin(0, 0.5);
     const items: [number, string, string, string][] = [
-      [ICON.potion, 'Флакон Угля', `${d.inventory.potions}/${d.player.flaskMax}`, 'Лечит 45% здоровья (Q). Восполняется у святилища'],
+      [ICON.potion, 'Флакон Угля', `${d.inventory.potions}/${d.player.flaskMax}`, 'Лечит 45% здоровья (Q)'],
       [ICON.coin, 'Монеты', `${d.inventory.coins}`, 'Тратятся в святилищах на улучшения'],
       [ICON.key, 'Ключи', `×${d.inventory.keys}`, 'Открывают запертые двери уровня'],
       [ICON.shard, 'Осколки угля', `${d.inventory.shards}/${LEVELS[d.levelIndex].shardsRequired}`, 'Нужны, чтобы зажечь маяк'],
@@ -334,18 +335,18 @@ export class InventoryScene extends Overlay {
     const stats: [string, string][] = [
       ['Уровень', `${d.player.level}  (${d.player.xp}/${xpToNext(d.player.level)} опыта)`],
       ['Здоровье', `${Math.ceil(d.player.hp)} / ${der.maxHp}`],
-      ['Урон', `${der.damage}  (крит ${Math.round(der.critChance * 100)}%)`],
+      ['Урон', `${Math.round(der.damage * der.blade.damage)}  (крит ${Math.round(der.critChance * 100)}%)`],
       ['Скорость', `${der.speed}  (бег ${der.sprintSpeed})`],
       ['Выносливость', `${der.maxStamina}`],
-      ['Радиус света', `${der.lightRadius}`],
+      ['Радиус света', `${Math.round(der.lightRadius)}`],
       ['Улучшения', UPGRADES.map((u) => d.upgrades[u.key]).join(' · ')],
       ['Убито врагов', `${totalKills(d)}`],
       ['Сундуков', `${d.stats.chestsOpened}`],
       ['Время в игре', formatTime(d.stats.playTimeMs)],
     ];
     stats.forEach(([k, v], i) => {
-      text(this, sx, top + 108 + i * 28, k, 15, COLORS.dim).setOrigin(0, 0.5);
-      text(this, sx + 130, top + 108 + i * 28, v, 15).setOrigin(0, 0.5);
+      text(this, sx, top + 104 + i * 22, k, 14, COLORS.dim).setOrigin(0, 0.5);
+      text(this, sx + 130, top + 104 + i * 22, v, 14).setOrigin(0, 0.5);
     });
 
     // Журнал заданий
@@ -362,8 +363,26 @@ export class InventoryScene extends Overlay {
     const lp = currentLevel(d);
     text(this, qx, top + 370, lp.beaconLit ? 'Маяк уровня зажжён' : 'Маяк ещё не зажжён', 13, lp.beaconLit ? COLORS.gold : COLORS.dim).setOrigin(0, 0.5);
 
+    // Снаряжение: клинок и фонарь переключаются по кругу среди найденных.
+    const gearRow = (kind: 'blade' | 'lantern', y: number): UIButton => {
+      const def = kind === 'blade' ? BLADES[d.gear.blade] : LANTERNS[d.gear.lantern];
+      const owned = kind === 'blade' ? d.gear.blades.length : d.gear.lanterns.length;
+      const label = `${def.name}${owned > 1 ? '  ⟳' : ''}`;
+      const b = new UIButton(this, sx + 125, y, 250, 36, label, () => {
+        cycleGear(d, kind);
+        audio.play('pickup');
+        this.build();
+        this.list?.focus(kind === 'blade' ? 1 : 2);
+      });
+      b.setEnabled(owned > 1);
+      text(this, sx, y + 28, `${kind === 'blade' ? 'Клинок' : 'Фонарь'}: ${def.desc}`, 12, COLORS.dim).setOrigin(0, 0);
+      return b;
+    };
+    const bladeBtn = gearRow('blade', top + 336);
+    const lanternBtn = gearRow('lantern', top + 398);
+
     const back = new UIButton(this, cx + 200, top + 466, 220, 40, 'Закрыть', () => this.close());
-    this.list = new MenuList(this, [{ btn: use }, { btn: back }], { onCancel: () => this.close(), instant: this.built });
+    this.list = new MenuList(this, [{ btn: use }, { btn: bladeBtn }, { btn: lanternBtn }, { btn: back }], { onCancel: () => this.close(), instant: this.built });
     this.built = true;
   }
 }

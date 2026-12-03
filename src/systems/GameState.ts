@@ -1,6 +1,8 @@
 /** Сериализуемое состояние партии и правила прогрессии (без зависимостей от движка). */
+import { BLADES, LANTERNS, type BladeDef, type BladeId, type LanternDef, type LanternId } from '../data/gear';
 import { LEVEL_COUNT } from '../data/levels';
 import { UPGRADES, UPGRADE_MAX, type UpgradeKey } from '../data/upgrades';
+import { COMBAT } from './Combat';
 
 export interface QuestProgress {
   started: boolean;
@@ -30,6 +32,8 @@ export interface GameData {
   /** flaskMax — число зарядов Флакона Угля; заряды хранятся в inventory.potions. */
   player: { level: number; xp: number; hp: number; oil: number; flaskMax: number };
   echo: Echo | null;
+  /** Снаряжение: что надето и что найдено. */
+  gear: Gear;
   upgrades: Record<UpgradeKey, number>;
   inventory: { coins: number; potions: number; keys: number; shards: number };
   levels: LevelProgress[];
@@ -44,6 +48,39 @@ export interface GameData {
   };
 }
 
+export interface Gear {
+  blade: BladeId;
+  lantern: LanternId;
+  blades: BladeId[];
+  lanterns: LanternId[];
+}
+
+export function defaultGear(): Gear {
+  return { blade: 'sword', lantern: 'old', blades: ['sword'], lanterns: ['old'] };
+}
+
+/** Найден предмет снаряжения. Возвращает false, если он уже был. */
+export function addGear(d: GameData, kind: 'blade' | 'lantern', id: string): boolean {
+  if (kind === 'blade') {
+    if (!(id in BLADES) || d.gear.blades.includes(id as BladeId)) return false;
+    d.gear.blades.push(id as BladeId);
+  } else {
+    if (!(id in LANTERNS) || d.gear.lanterns.includes(id as LanternId)) return false;
+    d.gear.lanterns.push(id as LanternId);
+  }
+  return true;
+}
+
+/** Надеть следующий найденный предмет (по кругу). */
+export function cycleGear(d: GameData, kind: 'blade' | 'lantern', dir = 1): string {
+  const list: string[] = kind === 'blade' ? d.gear.blades : d.gear.lanterns;
+  const cur = kind === 'blade' ? d.gear.blade : d.gear.lantern;
+  const next = list[(list.indexOf(cur) + dir + list.length) % list.length];
+  if (kind === 'blade') d.gear.blade = next as BladeId;
+  else d.gear.lantern = next as LanternId;
+  return next;
+}
+
 export interface Derived {
   maxHp: number;
   damage: number;
@@ -53,6 +90,10 @@ export interface Derived {
   lightRadius: number;
   oilDrainPerSec: number;
   critChance: number;
+  /** Окно идеального парирования, мс (фонарь может его расширить). */
+  parryWindow: number;
+  blade: BladeDef;
+  lantern: LanternDef;
 }
 
 /** Предел зарядов флакона (и счётчика зелий). */
@@ -69,6 +110,7 @@ export function createNewGame(): GameData {
     levelIndex: 0,
     player: { level: 1, xp: 0, hp: 0, oil: MAX_OIL, flaskMax: START_FLASKS },
     echo: null,
+    gear: defaultGear(),
     upgrades: { blade: 0, vitality: 0, agility: 0, lantern: 0, endurance: 0 },
     inventory: { coins: 0, potions: START_FLASKS, keys: 0, shards: 0 },
     levels: Array.from({ length: LEVEL_COUNT }, newLevelProgress),
@@ -83,15 +125,20 @@ export function getDerived(d: GameData): Derived {
   const u = d.upgrades;
   const lvl = d.player.level - 1;
   const speed = 80 + 7 * u.agility;
+  const blade = BLADES[d.gear?.blade] ?? BLADES.sword;
+  const lantern = LANTERNS[d.gear?.lantern] ?? LANTERNS.old;
   return {
     maxHp: 60 + 15 * u.vitality + 6 * lvl,
     damage: 10 + 4 * u.blade + lvl,
     speed,
     sprintSpeed: Math.round(speed * 1.6),
     maxStamina: 100 + 20 * u.endurance,
-    lightRadius: 60 + 10 * u.lantern,
-    oilDrainPerSec: 0.6 / (1 + 0.3 * u.lantern),
-    critChance: 0.08 + 0.02 * u.blade,
+    lightRadius: (60 + 10 * u.lantern) * lantern.radius,
+    oilDrainPerSec: (0.6 / (1 + 0.3 * u.lantern)) * lantern.drain,
+    critChance: Math.max(0, 0.08 + 0.02 * u.blade + blade.crit),
+    parryWindow: COMBAT.guard.parryWindow + lantern.parryBonus,
+    blade,
+    lantern,
   };
 }
 

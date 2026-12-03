@@ -164,7 +164,7 @@ export const coinFrames = (): HTMLCanvasElement[] =>
     }, P.gold0),
   );
 
-/** Предметы на земле: 0 зелье, 1 масло, 2 ключ, 3–5 осколок (анимация), 6 горсть монет. */
+/** Предметы на земле: 0 зелье, 1 масло, 2 ключ, 3–5 осколок (анимация), 6 горсть монет, 7 клинок, 8 фонарь. */
 export const itemFrames = (): HTMLCanvasElement[] => {
   const potion = frame(16, 16, (p) => {
     p.rect(7, 4, 2, 2, P.wood2);
@@ -210,7 +210,24 @@ export const itemFrames = (): HTMLCanvasElement[] => {
       p.px(x, y, P.gold3);
     }
   }, P.gold0);
-  return [potion, oil, key, shard(0), shard(1), shard(2), pile];
+  const blade = frame(16, 16, (p) => {
+    // Клинок, лежащий по диагонали: гарда, рукоять, блик на лезвии.
+    for (let i = 0; i < 8; i++) p.px(4 + i, 11 - i, i === 7 ? P.white : P.steel2);
+    for (let i = 1; i < 7; i++) p.px(5 + i, 11 - i, P.steel1);
+    p.rect(3, 10, 3, 1, P.gold1);
+    p.rect(4, 9, 1, 3, P.gold1);
+    p.px(2, 13, P.wood2);
+    p.px(3, 12, P.wood2);
+  }, P.outline);
+  const lamp = frame(16, 16, (p) => {
+    p.ring(8, 3, 2, P.stone1);
+    p.rect(5, 5, 6, 1, P.stone1);
+    p.rect(5, 6, 6, 6, P.gold0);
+    p.rect(6, 7, 4, 4, P.fire2);
+    p.rect(7, 8, 2, 2, P.fire4);
+    p.rect(5, 12, 6, 1, P.stone1);
+  }, P.outline);
+  return [potion, oil, key, shard(0), shard(1), shard(2), pile, blade, lamp];
 };
 
 export const orbFrames = (): HTMLCanvasElement[] =>

@@ -5,6 +5,7 @@
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
 import schema from '../schemas/save.schema.json';
+import { SAVE_VERSION } from '../src/config';
 import { mulberry32 } from '../src/core/rng';
 import { addKill, addXp, advanceLevel, buyUpgrade, createNewGame, dieAndDropEcho } from '../src/systems/GameState';
 import { applyQuestEvent, ensureLevelQuests, startQuest } from '../src/systems/Quests';
@@ -55,7 +56,7 @@ describe('контракт сохранения', () => {
   it('схема ловит нарушения контракта', () => {
     const env = envelopeOf(createNewGame());
     const broken = [
-      { ...env, version: 4 },
+      { ...env, version: SAVE_VERSION + 1 },
       { ...env, checksum: 'XYZ' },
       { ...env, data: { ...env.data, levelIndex: 7 } },
       { ...env, data: { ...env.data, inventory: { ...env.data.inventory, potions: 42 } } },
@@ -63,6 +64,8 @@ describe('контракт сохранения', () => {
       { ...env, data: { ...env.data, extra: true } },
       { ...env, data: { ...env.data, echo: { levelIndex: 0, x: 1, y: 1, coins: 0 } } },
       { ...env, data: { ...env.data, player: { ...env.data.player, flaskMax: 20 } } },
+      { ...env, data: { ...env.data, gear: { ...env.data.gear, blade: 'axe' } } },
+      { ...env, data: { ...env.data, gear: { ...env.data.gear, lanterns: [] } } },
     ];
     for (const b of broken) expect(validate(b)).toBe(false);
   });

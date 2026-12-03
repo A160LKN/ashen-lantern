@@ -1,3 +1,4 @@
+import { GEAR_CHARS, GEAR_CHOIR } from '../src/data/gear';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/data/levels';
 import { createGrid, findPath, floodFill, isSolid, setSolid } from '../src/world/grid';
@@ -73,7 +74,7 @@ describe('уровни', () => {
       it('все цели достижимы со старта с учётом ключей и дверей', () => {
         const { lvl: l, reach, adj } = simulate(i);
         for (const e of l.entities) {
-          if (['*', 'K', '$', 'h', 'o'].includes(e.ch)) expect(reach(e.x, e.y), `${e.id} unreachable`).toBe(true);
+          if (['*', 'K', '$', 'h', 'o', '1', '2', '3'].includes(e.ch)) expect(reach(e.x, e.y), `${e.id} unreachable`).toBe(true);
           if (['L', 'N', 'S', 'c', 'D', 'v', 'g', 'i'].includes(e.ch)) expect(adj(e.x, e.y), `${e.id} not adjacent to reachable`).toBe(true);
           if (e.ch === 'B') expect(reach(e.x, e.y), 'boss unreachable').toBe(true);
         }
@@ -153,5 +154,15 @@ describe('parseLevel', () => {
     const g = createGrid(2, 2);
     setSolid(g, 0, 0, true);
     expect(isSolid(g, 0, 0)).toBe(true);
+  });
+});
+
+describe('снаряжение на картах', () => {
+  it('каждая находка (1, 2, 3) лежит ровно в одном месте; фонарь Хора — награда, не на карте', () => {
+    const all = LEVELS.map((d) => d.map.join(''));
+    for (const ch of Object.keys(GEAR_CHARS)) {
+      expect(all.reduce((n, m) => n + m.split(ch).length - 1, 0), `символ ${ch}`).toBe(1);
+    }
+    expect(Object.values(GEAR_CHARS)).not.toContain(GEAR_CHOIR);
   });
 });
