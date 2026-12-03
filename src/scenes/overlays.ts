@@ -250,24 +250,25 @@ export class HelpScene extends Overlay {
     const { cx, top, left } = this.frame(820, 500, 'КАК ИГРАТЬ');
     const controls = [
       ['WASD / стрелки', 'движение'],
-      ['Shift', 'бег (тратит выносливость)'],
-      ['Пробел / ЛКМ', 'удар мечом (ЛКМ — в сторону курсора)'],
-      ['E', 'взаимодействие'],
-      ['Q', 'выпить зелье'],
-      ['I / Tab', 'инвентарь и журнал'],
-      ['Esc', 'пауза'],
+      ['Shift', 'удержать — бег, коснуться — кувырок'],
+      ['Пробел / ЛКМ', 'удар; повторяйте для серии из трёх'],
+      ['R / СКМ', 'тяжёлый удар — ломает стойку'],
+      ['F / ПКМ', 'защита; вовремя — парирование'],
+      ['E · Q', 'взаимодействие · Флакон Угля'],
+      ['I / Tab · Esc', 'инвентарь · пауза'],
     ];
     controls.forEach(([k, v], i) => {
-      text(this, left + 40, top + 90 + i * 32, k, 18, COLORS.gold).setOrigin(0, 0.5);
-      text(this, left + 230, top + 90 + i * 32, v, 18).setOrigin(0, 0.5);
+      text(this, left + 40, top + 84 + i * 30, k, 17, COLORS.gold).setOrigin(0, 0.5);
+      text(this, left + 250, top + 84 + i * 30, v, 17).setOrigin(0, 0.5);
     });
     const goal = [
-      'Цель: на каждом уровне соберите осколки угля и зажгите маяк — он откроет портал дальше.',
-      'Фонарь тратит масло: чем его меньше, тем слабее свет. Ищите фляги с маслом.',
-      'Святилища исцеляют, сохраняют прогресс и продают улучшения за монеты.',
-      'Запертые двери открываются ключами. Горшки можно разбивать. В финале ждёт Пепельный Король.',
+      'Поднимите защиту в миг удара — враг потеряет стойку. Оглушённого (ромб над головой) добейте рипостом.',
+      'Кувырок неуязвим в середине движения. Снаряды можно отразить парированием.',
+      'Погибнув, вы оставите монеты на месте смерти — вернитесь за ними, пока не погибли снова.',
+      'Отдых у святилища лечит, наполняет флакон и сохраняет путь, но возвращает павших врагов.',
+      'Соберите осколки угля и зажгите маяк — он откроет путь дальше. Масло фонаря не вечно.',
     ];
-    text(this, left + 40, top + 330, goal.join('\n'), 16, COLORS.text, { wordWrap: { width: 740 }, lineSpacing: 6 });
+    text(this, left + 40, top + 272, goal.join('\n'), 15, COLORS.text, { wordWrap: { width: 740 }, lineSpacing: 5 });
     const back = new UIButton(this, cx, top + 466, 220, 40, 'Назад', () => this.close());
     this.list = new MenuList(this, [{ btn: back }], { onCancel: () => this.close() });
   }
@@ -297,7 +298,7 @@ export class InventoryScene extends Overlay {
     // Предметы
     text(this, left + 40, top + 76, 'Предметы', 20, COLORS.gold).setOrigin(0, 0.5);
     const items: [number, string, string, string][] = [
-      [ICON.potion, 'Зелье здоровья', `×${d.inventory.potions}`, 'Восстанавливает 45% здоровья (Q)'],
+      [ICON.potion, 'Флакон Угля', `${d.inventory.potions}/${d.player.flaskMax}`, 'Лечит 45% здоровья (Q). Восполняется у святилища'],
       [ICON.coin, 'Монеты', `${d.inventory.coins}`, 'Тратятся в святилищах на улучшения'],
       [ICON.key, 'Ключи', `×${d.inventory.keys}`, 'Открывают запертые двери уровня'],
       [ICON.shard, 'Осколки угля', `${d.inventory.shards}/${LEVELS[d.levelIndex].shardsRequired}`, 'Нужны, чтобы зажечь маяк'],
@@ -311,7 +312,7 @@ export class InventoryScene extends Overlay {
       text(this, left + 78, y + 11, desc, 12, COLORS.dim).setOrigin(0, 0.5);
       text(this, left + 318, y - 10, count, 16, COLORS.gold).setOrigin(1, 0.5);
     });
-    const use = new UIButton(this, left + 180, top + 400, 300, 40, 'Выпить зелье', () => {
+    const use = new UIButton(this, left + 180, top + 400, 300, 40, 'Выпить из флакона', () => {
       const healed = usePotion(d);
       audio.play(healed > 0 ? 'potion' : 'denied');
       this.build();
@@ -360,7 +361,6 @@ export class InventoryScene extends Overlay {
 
 // ------------------------------------------------------------------ Святилище
 export class ShopScene extends Overlay {
-  private checkpoint: { x: number; y: number } | null = null;
   private info!: Phaser.GameObjects.Text;
   private focusIdx = 0;
 
@@ -370,7 +370,6 @@ export class ShopScene extends Overlay {
 
   init(d: OverlayData): void {
     super.init(d);
-    this.checkpoint = (d.checkpoint as { x: number; y: number }) ?? null;
     this.focusIdx = 0;
   }
 
@@ -411,18 +410,9 @@ export class ShopScene extends Overlay {
       btn.setEnabled(!max && d.inventory.coins >= cost);
       items.push({ btn });
     });
-    const rest = new UIButton(this, cx - 130, top + 440, 300, 42, 'Отдохнуть и сохранить', () => {
-      const lp = currentLevel(d);
-      d.player.hp = getDerived(d).maxHp;
-      if (this.checkpoint) lp.checkpoint = { ...this.checkpoint };
-      const ok = saveGame(Session.storage, SAVE_SLOTS[0], d);
-      audio.play(ok ? 'save' : 'denied');
-      this.focusIdx = UPGRADES.length;
-      this.build({ text: ok ? 'Здоровье восстановлено. Прогресс сохранён.' : 'Не удалось сохранить', color: ok ? COLORS.green : COLORS.red });
-    });
-    const close = new UIButton(this, cx + 170, top + 440, 220, 42, 'Уйти', () => this.close());
-    items.push({ btn: rest }, { btn: close });
-    this.info = text(this, cx, top + 400, msg?.text ?? 'Монеты превращаются в силу. Отдых восстанавливает здоровье.', 15, msg?.color ?? COLORS.dim).setOrigin(0.5);
+    const close = new UIButton(this, cx, top + 440, 260, 42, 'Продолжить путь', () => this.close());
+    items.push({ btn: close });
+    this.info = text(this, cx, top + 400, msg?.text ?? `Здоровье и Флакон Угля (${d.player.flaskMax}) восполнены, путь сохранён.`, 15, msg?.color ?? COLORS.dim).setOrigin(0.5);
     this.list = new MenuList(this, items, { onCancel: () => this.close(), instant: this.built });
     this.built = true;
     const f = items[this.focusIdx]?.btn.enabled ? this.focusIdx : UPGRADES.length;
@@ -443,14 +433,12 @@ export class GameOverScene extends Overlay {
       text(this, cx, top + 90, `${LEVELS[d.levelIndex].name} · уровень ${d.player.level} · врагов повержено: ${totalKills(d)}`, 16, COLORS.dim).setOrigin(0.5);
     }
     text(this, cx, top + 124, 'Тьма поглотила вас... но пепел помнит путь.', 18).setOrigin(0.5);
+    if (d?.echo) text(this, cx, top + 150, `Монеты (${d.echo.coins}) ждут на месте гибели. Погибнете снова — потеряете их.`, 14, COLORS.purple).setOrigin(0.5);
     const respawn = new UIButton(this, cx, top + 190, 340, 46, 'Возродиться у святилища', () => {
-      const r = loadGame(Session.storage, SAVE_SLOTS[0]);
-      if (r.status === 'ok') launchGame(this, r.data);
-      else {
-        const nd = Session.data ?? createNewGame();
-        nd.player.hp = getDerived(nd).maxHp;
-        launchGame(this, nd);
-      }
+      // Прогресс (подобранное, открытое) сохраняется; враги возвращаются, монеты ждут на месте гибели.
+      const nd = Session.data ?? createNewGame();
+      nd.player.hp = getDerived(nd).maxHp;
+      launchGame(this, nd);
     });
     const load = new UIButton(this, cx, top + 248, 340, 46, 'Загрузить сохранение', () => openOverlay(this, 'SaveLoad', { mode: 'load' }));
     const menu = new UIButton(this, cx, top + 306, 340, 46, 'Главное меню', () => goToMenu(this));

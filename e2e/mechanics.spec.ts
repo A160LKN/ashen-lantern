@@ -122,12 +122,14 @@ test('TC-INT-03: дверь без ключа не открывается', asyn
   expect(await A(page, 'return A.session.data.levels[0].removed.includes("D@31,6")')).toBe(false);
 });
 
-test('TC-INT-09: Q лечит и тратит зелье; при полном здоровье — отказ без траты', async ({ page }) => {
+test('TC-INT-09: Q — глоток из флакона лечит и тратит заряд; при полном здоровье — отказ без траты', async ({ page }) => {
   await tap(page, 'KeyQ');
-  expect((await state(page)).inventory.potions).toBe(1);
+  expect((await state(page)).inventory.potions).toBe(3);
   expect(await toasts(page)).toContain('Здоровье и так полное');
-  await A(page, 'A.session.data.player.hp = 20');
+  await A(page, 'A.session.data.player.hp = 20; A.session.data.inventory.potions = 1');
   await tap(page, 'KeyQ');
+  expect((await state(page)).hp).toBe(20); // глоток занимает время — лечение не мгновенное
+  await frames(page, 45);
   const s = await state(page);
   expect(s.inventory.potions).toBe(0);
   expect(s.hp).toBe(20 + Math.ceil(60 * 0.45));

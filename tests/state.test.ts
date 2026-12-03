@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateAchievements, defaultProfile, loadProfile, saveProfile } from '../src/systems/Achievements';
 import {
-  addKill, addOil, addPotion, addXp, advanceLevel, buyUpgrade, createNewGame, getDerived, MAX_POTIONS, upgradeCost, usePotion, xpToNext,
+  addFlaskMax, addKill, addOil, addPotion, addXp, advanceLevel, buyUpgrade, createNewGame, getDerived, MAX_POTIONS, START_FLASKS, upgradeCost, usePotion, xpToNext,
 } from '../src/systems/GameState';
 import { applyQuestEvent, ensureLevelQuests, startQuest } from '../src/systems/Quests';
 import { checksum, deleteSave, latestSlot, listSlots, loadGame, saveGame, sanitize, slotKey } from '../src/systems/SaveSystem';
@@ -44,14 +44,19 @@ describe('прогрессия', () => {
     expect(d.player.hp).toBe(hp + 15);
   });
 
-  it('зелья: лечение, лимит, пустой инвентарь', () => {
+  it('флакон: лечение, лимит по максимуму флакона, пустой флакон', () => {
     const d = createNewGame();
+    expect(d.inventory.potions).toBe(START_FLASKS);
     expect(usePotion(d)).toBe(0); // здоровье полное
+    d.inventory.potions = 1;
     d.player.hp = 10;
     expect(usePotion(d)).toBeGreaterThan(0);
     expect(d.inventory.potions).toBe(0);
     expect(usePotion(d)).toBe(0);
     for (let i = 0; i < 20; i++) addPotion(d);
+    expect(d.inventory.potions).toBe(START_FLASKS);
+    for (let i = 0; i < 20; i++) addFlaskMax(d);
+    expect(d.player.flaskMax).toBe(MAX_POTIONS);
     expect(d.inventory.potions).toBe(MAX_POTIONS);
     addOil(d, 500);
     expect(d.player.oil).toBe(100);
@@ -141,6 +146,21 @@ describe('сохранения', () => {
       expect(r.data.player.oil).toBe(100);
       expect(r.data.levelIndex).toBe(1);
       expect(r.data.levels).toHaveLength(3);
+      expect(r.data.player.flaskMax).toBe(START_FLASKS);
+      expect(r.data.echo).toBeNull();
+    }
+  });
+
+  it('сохранение v2 мигрирует: зелья становятся зарядами флакона', () => {
+    const s = createMemoryStorage();
+    const v2 = { levelIndex: 0, player: { level: 2, xp: 0, hp: 40, oil: 50 }, inventory: { coins: 5, potions: 6, keys: 0, shards: 0 } };
+    s.setItem(slotKey(2), JSON.stringify({ version: 2, savedAt: 1, checksum: checksum(JSON.stringify(v2)), data: v2 }));
+    const r = loadGame(s, 2);
+    expect(r.status).toBe('ok');
+    if (r.status === 'ok') {
+      expect(r.migrated).toBe(true);
+      expect(r.data.player.flaskMax).toBe(6);
+      expect(r.data.inventory.potions).toBe(6);
     }
   });
 
@@ -151,7 +171,7 @@ describe('сохранения', () => {
     expect(d.player.hp).toBe(getDerived(d).maxHp);
     expect(d.player.oil).toBe(100);
     expect(d.upgrades.blade).toBe(5);
-    expect(d.inventory.potions).toBe(MAX_POTIONS);
+    expect(d.inventory.potions).toBe(d.player.flaskMax); // заряды не больше максимума флакона
     expect(sanitize(null)).toBeNull();
     expect(sanitize({})).toBeNull();
   });

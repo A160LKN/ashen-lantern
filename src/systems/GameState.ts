@@ -17,9 +17,19 @@ export interface LevelProgress {
   damageTaken: number;
 }
 
+/** Отголосок: монеты, оставшиеся на месте гибели. Подобрать — вернуть; погибнуть ещё раз — потерять. */
+export interface Echo {
+  levelIndex: number;
+  x: number;
+  y: number;
+  coins: number;
+}
+
 export interface GameData {
   levelIndex: number;
-  player: { level: number; xp: number; hp: number; oil: number };
+  /** flaskMax — число зарядов Флакона Угля; заряды хранятся в inventory.potions. */
+  player: { level: number; xp: number; hp: number; oil: number; flaskMax: number };
+  echo: Echo | null;
   upgrades: Record<UpgradeKey, number>;
   inventory: { coins: number; potions: number; keys: number; shards: number };
   levels: LevelProgress[];
@@ -45,7 +55,9 @@ export interface Derived {
   critChance: number;
 }
 
+/** Предел зарядов флакона (и счётчика зелий). */
 export const MAX_POTIONS = 9;
+export const START_FLASKS = 3;
 export const MAX_OIL = 100;
 
 export function newLevelProgress(): LevelProgress {
@@ -55,9 +67,10 @@ export function newLevelProgress(): LevelProgress {
 export function createNewGame(): GameData {
   const d: GameData = {
     levelIndex: 0,
-    player: { level: 1, xp: 0, hp: 0, oil: MAX_OIL },
+    player: { level: 1, xp: 0, hp: 0, oil: MAX_OIL, flaskMax: START_FLASKS },
+    echo: null,
     upgrades: { blade: 0, vitality: 0, agility: 0, lantern: 0, endurance: 0 },
-    inventory: { coins: 0, potions: 1, keys: 0, shards: 0 },
+    inventory: { coins: 0, potions: START_FLASKS, keys: 0, shards: 0 },
     levels: Array.from({ length: LEVEL_COUNT }, newLevelProgress),
     quests: {},
     stats: { kills: {}, chestsOpened: 0, upgradesBought: 0, potionsUsed: 0, coinsEarned: 0, playTimeMs: 0 },
@@ -134,10 +147,47 @@ export function addCoins(d: GameData, n: number): void {
   d.stats.coinsEarned += n;
 }
 
+/** Заряд флакона из найденного зелья: не больше текущего максимума флакона. */
 export function addPotion(d: GameData): boolean {
-  if (d.inventory.potions >= MAX_POTIONS) return false;
+  if (d.inventory.potions >= Math.min(MAX_POTIONS, d.player.flaskMax)) return false;
   d.inventory.potions++;
   return true;
+}
+
+/** Осколок сосуда: навсегда +1 заряд флакона (и сразу наполняет его). */
+export function addFlaskMax(d: GameData): boolean {
+  if (d.player.flaskMax >= MAX_POTIONS) return false;
+  d.player.flaskMax++;
+  d.inventory.potions = Math.min(d.player.flaskMax, d.inventory.potions + 1);
+  return true;
+}
+
+/** Отдых у святилища: полное здоровье и флаконы, масло пополняется до половины. */
+export function rest(d: GameData): void {
+  d.player.hp = getDerived(d).maxHp;
+  d.inventory.potions = d.player.flaskMax;
+  d.player.oil = Math.max(d.player.oil, MAX_OIL / 2);
+}
+
+/**
+ * Гибель: монеты остаются отголоском на месте смерти, прежний отголосок (если не подобран) пропадает.
+ * Возвращает число навсегда потерянных монет.
+ */
+export function dieAndDropEcho(d: GameData, x: number, y: number): number {
+  const lost = d.echo ? d.echo.coins : 0;
+  d.echo = d.inventory.coins > 0 ? { levelIndex: d.levelIndex, x: Math.round(x), y: Math.round(y), coins: d.inventory.coins } : null;
+  d.inventory.coins = 0;
+  rest(d);
+  return lost;
+}
+
+/** Подбор отголоска. Возвращает число возвращённых монет. */
+export function recoverEcho(d: GameData): number {
+  if (!d.echo) return 0;
+  const n = d.echo.coins;
+  d.inventory.coins += n;
+  d.echo = null;
+  return n;
 }
 
 export function addOil(d: GameData, n: number): void {
@@ -165,11 +215,13 @@ export function totalKills(d: GameData): number {
   return Object.values(d.stats.kills).reduce((a, b) => a + b, 0);
 }
 
-/** Переход на следующий уровень: осколки и ключи обнуляются. */
+/** Переход на следующий уровень: осколки, ключи и неподобранный отголосок пропадают. */
 export function advanceLevel(d: GameData): boolean {
   if (d.levelIndex >= LEVEL_COUNT - 1) return false;
   d.levelIndex++;
   d.inventory.shards = 0;
   d.inventory.keys = 0;
+  // Отголосок остаётся на пройденном уровне — вернуться туда нельзя.
+  d.echo = null;
   return true;
 }

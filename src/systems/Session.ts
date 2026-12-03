@@ -18,7 +18,11 @@ export const Session = {
     stamina: 100,
     maxStamina: 100,
     prompt: '',
-    boss: null as null | { name: string; hp: number; max: number },
+    boss: null as null | { name: string; hp: number; max: number; posture: number; postureMax: number },
+    /** После отдыха у святилища: открыть меню святилища, когда мир перезапустится. */
+    openShrine: null as null | { x: number; y: number },
+    /** Сообщение, которое покажет перезапущенный уровень (например, о потерянном отголоске). */
+    pendingToast: null as null | { msg: string; color: string },
   },
 };
 

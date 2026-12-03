@@ -9,6 +9,8 @@ export interface Profile {
   deaths: number;
   wins: number;
   bestTimeMs: number | null;
+  /** Успешных парирований за всё время. */
+  parries: number;
 }
 
 export type AchievementEvent = 'tick' | 'level_complete' | 'victory' | 'boss';
@@ -22,7 +24,7 @@ export interface AchContext {
 const KEY = `${STORAGE_PREFIX}.profile`;
 
 export function defaultProfile(): Profile {
-  return { unlocked: {}, deaths: 0, wins: 0, bestTimeMs: null };
+  return { unlocked: {}, deaths: 0, wins: 0, bestTimeMs: null, parries: 0 };
 }
 
 export function loadProfile(storage: StorageLike): Profile {
@@ -36,6 +38,7 @@ export function loadProfile(storage: StorageLike): Profile {
     p.deaths = typeof raw.deaths === 'number' ? raw.deaths : 0;
     p.wins = typeof raw.wins === 'number' ? raw.wins : 0;
     p.bestTimeMs = typeof raw.bestTimeMs === 'number' ? raw.bestTimeMs : null;
+    p.parries = typeof raw.parries === 'number' ? raw.parries : 0;
     return p;
   } catch {
     return defaultProfile();

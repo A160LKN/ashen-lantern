@@ -51,7 +51,8 @@ export class Boss extends Enemy {
             this.world.shake(260, 0.01);
             this.world.shockwave(this.cx, this.cy, 46);
             const p = this.world.player;
-            if (Phaser.Math.Distance.Between(this.cx, this.cy, p.x, p.feetY) < 46) this.world.enemyContact(this, this.damage);
+            // Удар по площади нельзя парировать — только увернуться или принять на щит.
+            if (Phaser.Math.Distance.Between(this.cx, this.cy, p.x, p.feetY) < 46) this.world.enemyContact(this, this.damage, { parryable: false });
           }
           if (t >= 1150) this.endMove();
         },
@@ -109,7 +110,8 @@ export class Boss extends Enemy {
         },
         exit: () => this.clearTint(),
       })
-      .add('hurt', { update: () => this.fsm.set('chase') });
+      .add('hurt', { update: () => this.fsm.set('chase') })
+      .add('stagger', this.staggerState());
   }
 
   private hitCount = 0;
@@ -169,13 +171,13 @@ export class Boss extends Enemy {
     }
   }
 
-  takeHit(dmg: number, fromX: number, fromY: number): boolean {
+  takeHit(dmg: number, fromX: number, fromY: number, _knock = 0, postureDmg = dmg * 0.6): boolean {
     if (!this.activated) {
       this.activated = true;
       this.world.onBossActivate(this);
       this.fsm.set('chase');
     }
-    const killed = super.takeHit(dmg, fromX, fromY, 0);
+    const killed = super.takeHit(dmg, fromX, fromY, 0, postureDmg);
     if (!killed && this.phase === 1 && this.hp <= this.maxHp / 2) {
       this.phase = 2;
       this.summonCd = 1500;
@@ -187,6 +189,12 @@ export class Boss extends Enemy {
     return killed;
   }
 
+  onParried(): void {
+    super.onParried();
+    // Отбитый рывок обрывается — короткое окно для контратаки.
+    if (!this.staggered && this.aiState === 'dash') this.fsm.set('chase');
+  }
+
   protected updateVisuals(dt: number): void {
     const p = this.world.player;
     this.setFlipX(p.x < this.cx);
@@ -195,9 +203,10 @@ export class Boss extends Enemy {
     if (st === 'slam') key = this.fsm.elapsed < 650 ? 'boss:windup' : 'boss:slam';
     else if (st === 'ring' || st === 'summon') key = 'boss:cast';
     else if (st === 'dash') key = this.fsm.elapsed < 420 ? 'boss:windup' : 'boss:walk';
+    else if (st === 'stagger') key = 'boss:hurt';
     else if (this.b.speed > 4) key = 'boss:walk';
     if (this.anims.currentAnim?.key !== key) this.play(key, true);
-    if (this.phase === 2 && !this.isTinted) this.setTint(0xffd0c0);
+    if (this.phase === 2 && !this.isTinted && st !== 'stagger') this.setTint(0xffd0c0);
     this.syncDecor(dt, 13);
   }
 }

@@ -1,12 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/A160LKN/ashen-lantern/schemas/save.schema.json",
-  "title": "Ashen Lantern save envelope (version 2)",
+  "title": "Ashen Lantern save envelope (version 3)",
   "type": "object",
   "required": ["version", "savedAt", "checksum", "summary", "data"],
   "additionalProperties": false,
   "properties": {
-    "version": { "const": 2 },
+    "version": { "const": 3 },
     "savedAt": { "type": "integer", "minimum": 0 },
     "checksum": { "type": "string", "pattern": "^[0-9a-f]{8}$" },
     "summary": {
@@ -27,20 +27,37 @@
     "upgradeLevel": { "type": "integer", "minimum": 0, "maximum": 5 },
     "gameData": {
       "type": "object",
-      "required": ["levelIndex", "player", "upgrades", "inventory", "levels", "quests", "stats"],
+      "required": ["levelIndex", "player", "echo", "upgrades", "inventory", "levels", "quests", "stats"],
       "additionalProperties": false,
       "properties": {
         "levelIndex": { "type": "integer", "minimum": 0, "maximum": 2 },
         "player": {
           "type": "object",
-          "required": ["level", "xp", "hp", "oil"],
+          "required": ["level", "xp", "hp", "oil", "flaskMax"],
           "additionalProperties": false,
           "properties": {
             "level": { "type": "integer", "minimum": 1, "maximum": 30 },
             "xp": { "$ref": "#/definitions/count" },
             "hp": { "type": "number", "minimum": 0 },
-            "oil": { "type": "number", "minimum": 0, "maximum": 100 }
+            "oil": { "type": "number", "minimum": 0, "maximum": 100 },
+            "flaskMax": { "type": "integer", "minimum": 1, "maximum": 9 }
           }
+        },
+        "echo": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["levelIndex", "x", "y", "coins"],
+              "additionalProperties": false,
+              "properties": {
+                "levelIndex": { "type": "integer", "minimum": 0, "maximum": 2 },
+                "x": { "type": "number", "minimum": 0 },
+                "y": { "type": "number", "minimum": 0 },
+                "coins": { "type": "integer", "minimum": 1 }
+              }
+            }
+          ]
         },
         "upgrades": {
           "type": "object",

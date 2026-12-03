@@ -78,6 +78,8 @@ export function installTestHooks(game: Phaser.Game): void {
         level: d.player.level,
         xp: d.player.xp,
         oil: d.player.oil,
+        flaskMax: d.player.flaskMax,
+        echo: d.echo ? { ...d.echo } : null,
         inventory: { ...d.inventory },
         upgrades: { ...d.upgrades },
         quests: JSON.parse(JSON.stringify(d.quests)),

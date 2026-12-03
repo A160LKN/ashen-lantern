@@ -7,13 +7,14 @@ import { LEVELS, LEVEL_COUNT, type LevelDef } from '../data/levels';
 import type { EnemyType } from '../data/enemies';
 import { Boss } from '../entities/Boss';
 import { Enemy, type EnemyWorld } from '../entities/Enemy';
-import { Player } from '../entities/Player';
+import { Player, type StrikeInfo } from '../entities/Player';
 import { charAnim } from '../graphics/TextureFactory';
 import { hex, P } from '../graphics/palette';
 import { audio } from '../systems/Audio';
+import { COMBAT, resolveGuard, strikeDamage } from '../systems/Combat';
 import {
-  addCoins, addKill, addOil, addPotion, addXp, advanceLevel, createNewGame, currentLevel, getDerived,
-  isRemoved, markRemoved, usePotion, type GameData,
+  addCoins, addFlaskMax, addKill, addOil, addPotion, addXp, advanceLevel, createNewGame, currentLevel, dieAndDropEcho, getDerived,
+  isRemoved, markRemoved, recoverEcho, rest, usePotion, type GameData,
 } from '../systems/GameState';
 import { applyQuestEvent, ensureLevelQuests, questById, startQuest, type QuestEvent } from '../systems/Quests';
 import { saveGame } from '../systems/SaveSystem';
@@ -42,9 +43,12 @@ interface Breakable {
   ty: number;
 }
 
-type PickupKind = 'coin' | 'potion' | 'oil' | 'key' | 'shard';
+type PickupKind = 'coin' | 'potion' | 'oil' | 'key' | 'shard' | 'vessel' | 'echo';
 
-const ITEM_FRAME: Record<Exclude<PickupKind, 'coin'>, number> = { potion: 0, oil: 1, key: 2, shard: 3 };
+/** Shift, отпущенный быстрее этого, — кувырок, а не бег. */
+const ROLL_TAP_MS = 220;
+
+const ITEM_FRAME: Record<Exclude<PickupKind, 'coin'>, number> = { potion: 0, oil: 1, key: 2, shard: 3, vessel: 0, echo: 6 };
 
 export class GameScene extends Phaser.Scene implements EnemyWorld {
   grid!: Grid;
@@ -82,6 +86,11 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
    * Опрос JustDown терял нажатие, если клавишу нажали и отпустили внутри одного кадра (низкий FPS, BUG-010).
    */
   private pressed = new Set<string>();
+  private hitstopUntil = 0;
+  private shiftDownAt = -1;
+  private rollQueued = false;
+  private heavyQueued = false;
+  private guardFx!: Phaser.GameObjects.Graphics;
   private beaconSprite: Phaser.GameObjects.Sprite | null = null;
   private beaconLight: LightSource | null = null;
 
@@ -129,6 +138,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const sy = cp ? cp.y : this.parsed.spawn.y * TILE + 8;
     this.player = new Player(this, sx, sy);
     this.player.onStrike = (a) => this.playerStrike(a);
+    this.player.canDrink = () => this.data_.inventory.potions > 0 && this.data_.player.hp < getDerived(this.data_).maxHp;
+    this.player.onDrink = () => this.drinkPotion();
+    this.player.onExhausted = () => bus.emit('stamina:low');
     const derived = getDerived(data);
     this.player.setStaminaMax(derived.maxStamina);
     this.player.stamina = derived.maxStamina;
@@ -139,6 +151,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       const b = this.parsed.entities.find((e) => e.ch === 'B');
       if (b) this.spawnPickup('shard', b.x * TILE + 8, b.y * TILE + 8, 1, 'boss-shard');
     }
+    const echo = data.echo;
+    if (echo && echo.levelIndex === data.levelIndex) this.spawnEcho(echo.x, echo.y, echo.coins);
     for (const c of this.built.lavaCells) {
       if ((c.x + c.y) % 2 === 0) this.lighting.add({ x: c.x * TILE + 8, y: c.y * TILE + 8, radius: 26, color: hex(P.lava2), intensity: 0.25, flicker: 0.1 });
     }
@@ -152,6 +166,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.physics.add.collider(this.projectiles, this.built.solid, (p) => this.destroyProjectile(p as Phaser.Physics.Arcade.Sprite));
     this.physics.add.collider(this.projectiles, this.solids, (p) => this.destroyProjectile(p as Phaser.Physics.Arcade.Sprite));
     this.physics.add.overlap(this.player, this.projectiles, (_pl, p) => this.onProjectileHit(p as Phaser.Physics.Arcade.Sprite));
+    this.physics.add.overlap(this.enemyGroup, this.projectiles, (e, p) => this.onReflectedHit(e as Enemy, p as Phaser.Physics.Arcade.Sprite));
     this.physics.add.overlap(this.player, this.pickups, (_pl, it) => this.tryCollect(it as Phaser.Physics.Arcade.Sprite));
 
     // Камера
@@ -163,6 +178,11 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.setupInput();
     this.setupParticles();
     this.promptIcon = this.add.image(0, 0, 'key-e', 0).setDepth(DEPTH.prompt).setVisible(false);
+    this.guardFx = this.add.graphics().setDepth(DEPTH.airFx);
+    this.hitstopUntil = 0;
+    this.shiftDownAt = -1;
+    this.rollQueued = false;
+    this.heavyQueued = false;
 
     ensureLevelQuests(data);
     audio.playMusic(this.def.music);
@@ -187,6 +207,34 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.scene.stop('UI');
     this.scene.launch('UI');
     saveGame(Session.storage, SAVE_SLOTS[0], data);
+    const shrine = Session.runtime.openShrine;
+    if (shrine) {
+      Session.runtime.openShrine = null;
+      this.time.delayedCall(450, () => {
+        if (!this.dead && !this.transitioning) openOverlay(this, 'Shop', { checkpoint: shrine });
+      });
+    }
+  }
+
+  /** Отголосок героя: мерцающий силуэт с монетами на месте гибели. */
+  private spawnEcho(x: number, y: number, coins: number): void {
+    this.spawnPickup('echo', x, y, coins, 'echo');
+  }
+
+  /** Отдых у святилища: исцеление, флаконы, точка возрождения, сохранение — и мир оживает заново. */
+  private restAtShrine(x: number, y: number): void {
+    if (this.transitioning) return;
+    const data = this.data_;
+    rest(data);
+    const cp = { x, y: y + 16 };
+    currentLevel(data).checkpoint = cp;
+    saveGame(Session.storage, SAVE_SLOTS[0], data);
+    audio.play('save');
+    this.transitioning = true;
+    Session.runtime.openShrine = cp;
+    Session.runtime.pendingToast = { msg: 'Вы отдохнули. Тьма вернула павших врагов', color: P.cloak3 };
+    this.cameras.main.fadeOut(350, 30, 20, 40);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart());
   }
 
   // ------------------------------------------------------------------ сущности
@@ -221,8 +269,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         this.addSolidZone(x, y + 3, 14, 8);
         this.lighting.add({ x, y, radius: 40, color: hex(P.cloak3), intensity: 0.3, flicker: 0.03 });
         this.interactables.push({
-          x, y, range: 22, label: () => 'Святилище: улучшения и отдых',
-          act: () => openOverlay(this, 'Shop', { checkpoint: { x, y: y + 16 } }),
+          x, y, range: 22, label: () => 'Отдохнуть у святилища',
+          act: () => this.restAtShrine(x, y),
         });
         break;
       }
@@ -285,7 +333,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         if (!removed) this.spawnPickup('coin', x, y, 10, e.id);
         break;
       case 'h':
-        if (!removed) this.spawnPickup('potion', x, y, 1, e.id);
+        // Осколок сосуда: навсегда добавляет заряд Флакона Угля. Спрятаны в укромных углах уровней.
+        if (!removed) this.spawnPickup('vessel', x, y, 1, e.id);
         break;
       case 'o':
         if (!removed) this.spawnPickup('oil', x, y, 40, e.id);
@@ -334,6 +383,23 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       const l = this.lighting.add({ radius: 26, follow: s, color: hex(P.fire2), intensity: 0.35, flicker: 0.1 });
       s.once(Phaser.GameObjects.Events.DESTROY, () => this.lighting.remove(l));
     }
+    if (kind === 'vessel') {
+      s.setTint(0xffd27a);
+      const l = this.lighting.add({ radius: 22, follow: s, color: hex(P.gold2), intensity: 0.35, flicker: 0.06 });
+      s.once(Phaser.GameObjects.Events.DESTROY, () => this.lighting.remove(l));
+    }
+    if (kind === 'echo') {
+      s.setTint(0xb49cff).setAlpha(0.85);
+      const l = this.lighting.add({ radius: 30, follow: s, color: hex(P.wisp2), intensity: 0.4, flicker: 0.12 });
+      const fx = this.add.particles(0, 0, 'ember', {
+        follow: s, lifespan: 1200, speedY: { min: -22, max: -8 }, speedX: { min: -5, max: 5 },
+        alpha: { start: 0.9, end: 0 }, tint: hex(P.wisp3), frequency: 140, blendMode: 'ADD',
+      }).setDepth(DEPTH.airFx);
+      s.once(Phaser.GameObjects.Events.DESTROY, () => {
+        this.lighting.remove(l);
+        fx.destroy();
+      });
+    }
     if (scatter) {
       const { x: tx, y: ty } = findDropPosition(this.grid, x, y);
       this.tweens.add({ targets: s, x: tx, duration: 350, ease: 'Quad.easeOut' });
@@ -348,18 +414,36 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys({
       W: 'W', A: 'A', S: 'S', D: 'D', UP: 'UP', DOWN: 'DOWN', LEFT: 'LEFT', RIGHT: 'RIGHT',
-      SHIFT: 'SHIFT', E: 'E', SPACE: 'SPACE', ESC: 'ESC', I: 'I', TAB: 'TAB', Q: 'Q',
+      SHIFT: 'SHIFT', E: 'E', SPACE: 'SPACE', ESC: 'ESC', I: 'I', TAB: 'TAB', Q: 'Q', F: 'F', R: 'R',
     }) as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.mouse?.disableContextMenu();
     this.pressed = new Set();
     onSceneKeyDown(this, (e) => {
-      if (!e.repeat) this.pressed.add(e.code);
+      if (e.repeat) return;
+      this.pressed.add(e.code);
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.shiftDownAt = this.time.now;
     });
+    // Shift: короткое нажатие — кувырок, удержание — бег (как в классических soulslike).
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (!this.sys.isActive()) return;
+      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && this.shiftDownAt >= 0) {
+        if (this.time.now - this.shiftDownAt <= ROLL_TAP_MS) this.rollQueued = true;
+        this.shiftDownAt = -1;
+      }
+    };
+    window.addEventListener('keyup', onKeyUp);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keyup', onKeyUp));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (!p.leftButtonDown() || this.dialogOpen || this.dead) return;
+      if (this.dialogOpen || this.dead) return;
       const wp = this.cameras.main.getWorldPoint(p.x, p.y);
-      this.queuedAim = Math.atan2(wp.y - (this.player.feetY - 3), wp.x - this.player.x);
-      this.queuedAttack = true;
+      const aim = Math.atan2(wp.y - (this.player.feetY - 3), wp.x - this.player.x);
+      if (p.leftButtonDown()) {
+        this.queuedAim = aim;
+        this.queuedAttack = true;
+      } else if (p.middleButtonDown()) {
+        this.queuedAim = aim;
+        this.heavyQueued = true;
+      }
     });
     this.game.events.on(Phaser.Core.Events.BLUR, this.onBlur, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.BLUR, this.onBlur, this));
@@ -421,7 +505,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     Session.runtime.stamina = this.player.stamina;
     Session.runtime.maxStamina = this.player.maxStamina;
     if (this.boss && !this.boss.dead && this.boss.activated) {
-      Session.runtime.boss = { name: this.boss.def.name, hp: Math.max(0, this.boss.hp), max: this.boss.maxHp };
+      Session.runtime.boss = {
+        name: this.boss.def.name, hp: Math.max(0, this.boss.hp), max: this.boss.maxHp,
+        posture: this.boss.posture.value, postureMax: this.boss.posture.max,
+      };
     }
 
     // Забираем нажатия этого кадра; всё, что не использовано, не переходит в следующий кадр.
@@ -444,22 +531,37 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       if (data.player.oil > 30) this.oilWarned = false;
     }
 
+    // Стоп-кадр при попадании: мир замирает на десятки миллисекунд — удар ощущается весомым.
+    if (time < this.hitstopUntil) {
+      this.drawGuardFx();
+      return;
+    }
+    if (this.physics.world.isPaused && !this.dialogOpen) this.physics.world.resume();
+
     const k = this.keys;
     const locked = time < this.inputLockUntil || this.dead;
     const mx = locked ? 0 : (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
     const my = locked ? 0 : (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
     const attack = !locked && (k.SPACE.isDown || pressed.has('Space') || this.queuedAttack);
+    const heavy = !locked && (pressed.has('KeyR') || this.heavyQueued);
+    const guard = !locked && (k.F.isDown || this.input.activePointer.rightButtonDown());
+    const roll = !locked && this.rollQueued;
+    const drink = !locked && pressed.has('KeyQ');
+    const aim = this.queuedAttack || this.heavyQueued ? this.queuedAim : undefined;
     this.player.setStaminaMax(derived.maxStamina);
-    this.player.updatePlayer(dt, { mx, my, sprint: k.SHIFT.isDown, attack, aim: this.queuedAttack ? this.queuedAim : undefined }, derived);
+    this.player.updatePlayer(dt, { mx, my, sprint: k.SHIFT.isDown, attack, heavy, guard, roll, drink, aim }, derived);
+    if (drink && this.player.pstate !== 'drink') this.drinkDenied();
     this.queuedAttack = false;
+    this.heavyQueued = false;
+    this.rollQueued = false;
     this.queuedAim = undefined;
+    this.drawGuardFx();
 
     for (const e of this.enemies) e.updateAI(dt);
     this.updatePickups();
     this.updateInteraction(locked, pressed.has('KeyE'));
 
     if (!locked) {
-      if (pressed.has('KeyQ')) this.drinkPotion();
       if (pressed.has('Escape')) {
         openOverlay(this, 'Pause');
         return;
@@ -515,39 +617,91 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   // ------------------------------------------------------------------ бой
-  private playerStrike(angle: number): void {
+  private playerStrike(info: StrikeInfo): void {
+    const { angle, heavy, combo } = info;
     const data = this.data_;
     const d = getDerived(data);
     const px = this.player.x;
     const py = this.player.feetY - 4;
-    const cx = px + Math.cos(angle) * 11;
-    const cy = py + Math.sin(angle) * 11;
+    const reach = heavy ? 13 : combo === 2 ? 12 : 11;
+    const size = heavy ? 28 : combo === 2 ? 24 : 22;
+    const cx = px + Math.cos(angle) * reach;
+    const cy = py + Math.sin(angle) * reach;
     const slash = this.add.sprite(cx, cy, 'slash', 0).setRotation(angle).setDepth(DEPTH.entityBase + 1000);
-    if (Math.cos(angle) < -0.1) slash.setFlipY(true);
+    if (Math.cos(angle) < -0.1 !== (combo === 1)) slash.setFlipY(true);
+    if (heavy) slash.setScale(1.5).setTint(0xffd9a0);
+    else if (combo === 2) slash.setScale(1.2);
     slash.play('slash:swing');
     slash.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => slash.destroy());
-    const hit = new Phaser.Geom.Rectangle(cx - 11, cy - 11, 22, 22);
+    const hit = new Phaser.Geom.Rectangle(cx - size / 2, cy - size / 2, size, size);
     let landed = false;
+    let stop = 0;
     for (const e of this.enemies.slice()) {
       if (e.dead) continue;
       const b = e.body as Phaser.Physics.Arcade.Body;
       const er = new Phaser.Geom.Rectangle(b.x - 2, b.y - 4, b.width + 4, b.height + 6);
       if (!Phaser.Geom.Intersects.RectangleToRectangle(hit, er)) continue;
       landed = true;
-      const crit = Math.random() < d.critChance;
-      const dmg = Math.round(d.damage * randRange(0.9, 1.1) * (crit ? 1.8 : 1));
-      const killed = e.takeHit(dmg, px, py);
-      this.floatText(e.cx, e.cy - 10, crit ? `${dmg}!` : `${dmg}`, crit ? P.gold2 : P.white);
-      this.burst(e.cx, e.cy - 2, e.def.type === 'slime' ? hex(P.slime2) : e.def.type === 'wisp' ? hex(P.wisp2) : hex(P.bone2), 7);
-      audio.play(crit ? 'crit' : 'hit');
-      if (crit) this.shake(90, 0.003);
+      const riposte = e.staggered;
+      const crit = !riposte && Math.random() < d.critChance;
+      const dmg = strikeDamage(d.damage, { combo, heavy, crit, riposte, roll: randRange(0.9, 1.1) });
+      const postureDmg = dmg * (heavy ? COMBAT.heavy.posture : COMBAT.light.posture[combo]);
+      const knock = heavy ? 190 : combo === 2 ? 160 : 120;
+      const killed = e.takeHit(dmg, px, py, knock, postureDmg);
+      if (riposte && !killed) e.endStagger();
+      const color = riposte ? P.gold3 : crit ? P.gold2 : P.white;
+      this.floatText(e.cx, e.cy - 10, riposte ? `${dmg}!!` : crit ? `${dmg}!` : `${dmg}`, color);
+      this.burst(e.cx, e.cy - 2, e.def.type === 'slime' ? hex(P.slime2) : e.def.type === 'wisp' ? hex(P.wisp2) : hex(P.bone2), riposte ? 16 : 7);
+      if (riposte) {
+        audio.play('riposte');
+        this.burst(e.cx, e.cy - 4, hex(P.gold2), 14);
+        this.shake(160, 0.006);
+        stop = Math.max(stop, COMBAT.hitstop.riposte);
+      } else {
+        audio.play(crit || heavy ? 'crit' : 'hit');
+        if (crit || heavy) this.shake(90, 0.003);
+        stop = Math.max(stop, heavy ? COMBAT.hitstop.heavy : COMBAT.hitstop.light);
+      }
       if (killed) this.killEnemy(e);
     }
     for (const br of this.breakables.slice()) {
       const r = new Phaser.Geom.Rectangle(br.sprite.x - 6, br.sprite.y - 6, 12, 12);
       if (Phaser.Geom.Intersects.RectangleToRectangle(hit, r)) this.breakPot(br);
     }
-    if (landed) this.cameras.main.shake(40, 0.0015);
+    if (landed) {
+      this.cameras.main.shake(40, 0.0015);
+      this.hitstop(stop);
+    }
+  }
+
+  /** Короткая остановка мира. */
+  private hitstop(ms: number): void {
+    if (ms <= 0 || this.dead) return;
+    this.hitstopUntil = Math.max(this.hitstopUntil, this.time.now + ms);
+    this.physics.world.pause();
+  }
+
+  /** Дуга света перед героем, пока поднята защита; вспышка в окне парирования. */
+  private drawGuardFx(): void {
+    const g = this.guardFx;
+    g.clear();
+    const gt = this.player.guardTime;
+    if (gt === null || this.dead) return;
+    const a = this.player.facingAngle;
+    const x = this.player.x;
+    const y = this.player.feetY - 5;
+    const parry = gt <= COMBAT.guard.parryWindow;
+    g.lineStyle(parry ? 2 : 1, parry ? 0xfff4c2 : 0xd49a22, parry ? 0.95 : 0.6);
+    g.beginPath();
+    g.arc(x, y, 10, a - 0.9, a + 0.9);
+    g.strokePath();
+  }
+
+  private drinkDenied(): void {
+    if (this.player.pstate === 'drink') return;
+    if (['attack', 'heavy', 'roll', 'hurt', 'stagger'].includes(this.player.pstate)) return;
+    audio.play('denied');
+    this.toast(this.data_.inventory.potions <= 0 ? 'Нет зелий' : 'Здоровье и так полное', P.gray3);
   }
 
   private killEnemy(e: Enemy): void {
@@ -608,11 +762,53 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   /** Игрок получает урон. */
-  private damagePlayer(amount: number, fromX: number, fromY: number): boolean {
+  private damagePlayer(
+    amount: number, fromX: number, fromY: number,
+    opts: { parryable?: boolean; blockable?: boolean; source?: Enemy; projectile?: Phaser.Physics.Arcade.Sprite } = {},
+  ): boolean {
     if (this.dead || this.dialogOpen || this.transitioning) return false;
-    if (!this.player.hurt(fromX, fromY)) return false;
+    if (this.player.untouchable) return false;
     const data = this.data_;
-    const dmg = Math.max(1, Math.round(amount * DIFFICULTY[Session.settings.difficulty].damageTaken * randRange(0.9, 1.1)));
+    let scaled = Math.max(1, Math.round(amount * DIFFICULTY[Session.settings.difficulty].damageTaken * randRange(0.9, 1.1)));
+    const guard = resolveGuard({
+      damage: scaled,
+      stamina: this.player.stamina,
+      facingAngle: this.player.facingAngle,
+      attackAngle: Math.atan2(fromY - this.player.feetY, fromX - this.player.x),
+      guardTime: this.player.guardTime,
+      parryable: opts.parryable !== false,
+      blockable: opts.blockable !== false,
+    });
+    if (guard.kind === 'parry') {
+      this.onParry(fromX, fromY, opts);
+      return true;
+    }
+    if (guard.kind === 'block') {
+      this.player.blocked(fromX, fromY, guard.staminaCost);
+      audio.play('block');
+      this.burst((this.player.x + fromX) / 2, (this.player.feetY + fromY) / 2 - 4, hex(P.gold2), 5);
+      this.hitstop(35);
+      if (guard.damage <= 0) return true;
+      data.player.hp = Math.max(0, data.player.hp - guard.damage);
+      currentLevel(data).damageTaken += guard.damage;
+      this.floatText(this.player.x, this.player.y - 12, `-${guard.damage}`, P.gray3);
+      if (data.player.hp <= 0) this.onPlayerDeath();
+      return true;
+    }
+    if (guard.kind === 'break') {
+      this.player.guardBroken(fromX, fromY);
+      audio.play('guardBreak');
+      this.toast('Защита пробита!', P.red3);
+      scaled = guard.damage;
+      data.player.hp = Math.max(0, data.player.hp - scaled);
+      currentLevel(data).damageTaken += scaled;
+      this.shake(160, 0.006);
+      this.floatText(this.player.x, this.player.y - 12, `-${scaled}`, P.red2);
+      if (data.player.hp <= 0) this.onPlayerDeath();
+      return true;
+    }
+    if (!this.player.hurt(fromX, fromY)) return false;
+    const dmg = scaled;
     data.player.hp = Math.max(0, data.player.hp - dmg);
     currentLevel(data).damageTaken += dmg;
     audio.play('hurt');
@@ -628,25 +824,65 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.player.die();
     Session.profile.deaths++;
     persistProfile();
+    // Монеты остаются отголоском на месте гибели; прежний отголосок пропадает. Прогресс сохраняется сразу,
+    // чтобы выход из игры не отменял смерть.
+    const data = this.data_;
+    const coins = data.inventory.coins;
+    const lost = dieAndDropEcho(data, this.player.x, this.player.feetY);
+    saveGame(Session.storage, SAVE_SLOTS[0], data);
+    data.player.hp = 0; // для экрана поражения; при возрождении — полное здоровье
+    Session.runtime.pendingToast = lost > 0
+      ? { msg: `Прежний отголосок развеялся: ${lost} монет потеряно`, color: P.red3 }
+      : coins > 0 ? { msg: `Ваши ${coins} монет остались на месте гибели`, color: P.wisp3 } : null;
     audio.stopMusic();
     this.cameras.main.flash(300, 120, 0, 0);
     this.time.delayedCall(1300, () => openOverlay(this, 'GameOver'));
+  }
+
+  /** Идеальное парирование: удар отбит, враг теряет стойку, снаряд летит обратно. */
+  private onParry(fromX: number, fromY: number, opts: { source?: Enemy; projectile?: Phaser.Physics.Arcade.Sprite }): void {
+    this.player.parried();
+    audio.play('parry');
+    const x = (this.player.x + fromX) / 2;
+    const y = (this.player.feetY + fromY) / 2 - 4;
+    this.burst(x, y, hex(P.gold3), 16);
+    const ring = this.add.graphics().setDepth(DEPTH.airFx);
+    const o = { r: 3, a: 1 };
+    this.tweens.add({
+      targets: o, r: 18, a: 0, duration: 260, ease: 'Quad.easeOut',
+      onUpdate: () => ring.clear().lineStyle(2, 0xfff4c2, o.a).strokeCircle(x, y, o.r),
+      onComplete: () => ring.destroy(),
+    });
+    this.hitstop(COMBAT.hitstop.parry);
+    this.shake(80, 0.003);
+    opts.source?.onParried();
+    const p = opts.projectile;
+    if (p?.active) {
+      // Отражённый снаряд летит туда, откуда пришёл, и ранит врагов.
+      const body = p.body as Phaser.Physics.Arcade.Body;
+      body.velocity.scale(-1.35);
+      p.setData('friendly', true);
+      p.setData('damage', Math.round((p.getData('damage') as number) * 1.5 + getDerived(this.data_).damage));
+      p.setTint(0xfff4c2);
+    }
+    Session.profile.parries++;
+    checkAchievements({ event: 'tick' });
   }
 
   // EnemyWorld ------------------------------------------------------
   enemyMelee(enemy: Enemy, rect: Phaser.Geom.Rectangle, damage: number): void {
     const b = this.player.body as Phaser.Physics.Arcade.Body;
     const pr = new Phaser.Geom.Rectangle(b.x, b.y - 6, b.width, b.height + 6);
-    if (Phaser.Geom.Intersects.RectangleToRectangle(rect, pr)) this.damagePlayer(damage, enemy.cx, enemy.cy);
+    if (Phaser.Geom.Intersects.RectangleToRectangle(rect, pr)) this.damagePlayer(damage, enemy.cx, enemy.cy, { source: enemy });
   }
 
-  enemyContact(enemy: Enemy, damage: number): boolean {
+  enemyContact(enemy: Enemy, damage: number, opts: { parryable?: boolean; blockable?: boolean } = {}): boolean {
     const eb = enemy.body as Phaser.Physics.Arcade.Body;
     const pb = this.player.body as Phaser.Physics.Arcade.Body;
     const er = new Phaser.Geom.Rectangle(eb.x - 2, eb.y - 4, eb.width + 4, eb.height + 6);
     const pr = new Phaser.Geom.Rectangle(pb.x, pb.y - 6, pb.width, pb.height + 6);
     const near = enemy.def.type === 'boss' && enemy.aiState === 'slam';
-    if (near || Phaser.Geom.Intersects.RectangleToRectangle(er, pr)) return this.damagePlayer(damage, enemy.cx, enemy.cy);
+    if (near || Phaser.Geom.Intersects.RectangleToRectangle(er, pr)) return this.damagePlayer(damage, enemy.cx, enemy.cy, { ...opts, source: enemy });
     return false;
   }
 
@@ -672,9 +908,21 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   private onProjectileHit(p: Phaser.Physics.Arcade.Sprite): void {
-    if (!p.active) return;
-    this.damagePlayer(p.getData('damage') as number, p.x, p.y);
+    if (!p.active || p.getData('friendly')) return;
+    if (this.player.untouchable) return; // снаряд пролетает сквозь кувырок
+    this.damagePlayer(p.getData('damage') as number, p.x, p.y, { projectile: p });
+    if (!p.getData('friendly')) this.destroyProjectile(p);
+  }
+
+  /** Отражённый парированием снаряд попадает во врага. */
+  private onReflectedHit(e: Enemy, p: Phaser.Physics.Arcade.Sprite): void {
+    if (!p.active || !p.getData('friendly') || e.dead) return;
+    const dmg = p.getData('damage') as number;
+    const killed = e.takeHit(dmg, p.x, p.y, 120, dmg * 1.2);
+    this.floatText(e.cx, e.cy - 10, `${dmg}`, P.gold2);
+    audio.play('crit');
     this.destroyProjectile(p);
+    if (killed) this.killEnemy(e);
   }
 
   spawnMinion(type: EnemyType, x: number, y: number): void {
@@ -904,7 +1152,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private drinkPotion(): void {
     const healed = usePotion(this.data_);
     if (healed > 0) {
-      audio.play('potion');
+      audio.play('flask');
       this.floatText(this.player.x, this.player.y - 12, `+${healed}`, P.slime3);
       this.burst(this.player.x, this.player.y, hex(P.slime3), 10);
     } else {
@@ -946,6 +1194,20 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         audio.play('pickup');
         this.toast('Получен ключ', P.gold2);
         break;
+      case 'vessel':
+        addFlaskMax(data);
+        audio.play('levelup');
+        this.toast(`Осколок сосуда: Флакон Угля вмещает ${data.player.flaskMax} глотков`, P.gold2);
+        this.burst(s.x, s.y, hex(P.gold2), 16);
+        break;
+      case 'echo': {
+        const n = recoverEcho(data);
+        audio.play('echo');
+        this.toast(`Вы вернули свой пепел: +${n} монет`, P.wisp3);
+        this.burst(s.x, s.y, hex(P.wisp2), 18);
+        saveGame(Session.storage, SAVE_SLOTS[0], data);
+        break;
+      }
       case 'shard':
         data.inventory.shards++;
         audio.play('quest');
@@ -954,7 +1216,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         this.questEvent({ type: 'shard', total: data.inventory.shards });
         break;
     }
-    if (id) markRemoved(data, id);
+    if (id && kind !== 'echo') markRemoved(data, id);
     s.destroy();
   }
 

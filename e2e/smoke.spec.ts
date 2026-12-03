@@ -24,7 +24,7 @@ test.describe('Смоук', () => {
     const s = await state(page);
     expect(s.levelIndex).toBe(0);
     expect(s.hp).toBe(60);
-    expect(s.inventory).toEqual({ coins: 0, potions: 1, keys: 0, shards: 0 });
+    expect(s.inventory).toEqual({ coins: 0, potions: 3, keys: 0, shards: 0 });
     expect(Object.keys(s.quests)).toEqual(['forest_shards', 'forest_beacon']);
     expect(s.enemies.length).toBeGreaterThan(10);
     // Автосохранение при входе на уровень

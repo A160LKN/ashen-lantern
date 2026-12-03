@@ -41,6 +41,7 @@ export class UIScene extends Phaser.Scene {
   private dialog: DialogState | null = null;
   private fpsText!: Phaser.GameObjects.Text;
   private questTimer = 0;
+  private staminaFlash = 0;
 
   constructor() {
     super('UI');
@@ -103,6 +104,9 @@ export class UIScene extends Phaser.Scene {
     });
     listen(this, 'dialog:open', (d: { name: string; lines: string[]; onClose?: () => void }) => this.openDialog(d));
     listen(this, 'quests:changed', () => this.refreshQuests());
+    listen(this, 'stamina:low', () => {
+      this.staminaFlash = 400;
+    });
 
     onSceneKeyDown(this, (e) => {
       if (!this.dialog) return;
@@ -115,6 +119,12 @@ export class UIScene extends Phaser.Scene {
 
     this.refreshQuests();
     this.showBanner();
+    // Сообщение от перезапущенного уровня (отдых, гибель).
+    const pending = Session.runtime.pendingToast;
+    if (pending) {
+      Session.runtime.pendingToast = null;
+      this.toast(pending.msg, pending.color);
+    }
   }
 
   private showBanner(): void {
@@ -231,6 +241,11 @@ export class UIScene extends Phaser.Scene {
     };
     bar(30, data.player.hp, der.maxHp, hex(P.red2), hex(P.red3), hex(P.red1));
     bar(56, Session.runtime.stamina, Session.runtime.maxStamina, hex(P.slime1), hex(P.slime3), hex(P.slime0));
+    if (this.staminaFlash > 0) {
+      // Нехватка выносливости: рамка полосы мигает красным.
+      this.staminaFlash -= delta;
+      if (Math.floor(this.staminaFlash / 100) % 2 === 0) g.lineStyle(3, hex(P.red2), 1).strokeRect(45, 56 - 11, 276, 21);
+    }
     bar(82, data.player.oil, 100, hex(P.gold1), hex(P.gold2), hex(P.gold0));
     // Опыт
     const need = xpToNext(data.player.level);
@@ -240,7 +255,7 @@ export class UIScene extends Phaser.Scene {
     this.lvlText.setText(`Ур. ${data.player.level}`);
 
     this.counters.coins.setText(String(data.inventory.coins));
-    this.counters.potions.setText(String(data.inventory.potions));
+    this.counters.potions.setText(`${data.inventory.potions}/${data.player.flaskMax}`);
     this.counters.keys.setText(String(data.inventory.keys));
     this.counters.shards.setText(`${data.inventory.shards}/${LEVELS[data.levelIndex].shardsRequired}`);
 
@@ -263,6 +278,11 @@ export class UIScene extends Phaser.Scene {
       const w = Math.round((540 * boss.hp) / boss.max / 3) * 3;
       g.fillStyle(hex(P.fire1), 1).fillRect(x, y, w, 12);
       g.fillStyle(hex(P.fire2), 1).fillRect(x, y, w, 3);
+      if (boss.posture > 0.5) {
+        // Стойка босса: золотая полоса растёт от центра; полная — босс оглушён.
+        const pw = Math.round((540 * boss.posture) / boss.postureMax / 3) * 3;
+        g.fillStyle(hex(P.gold2), 1).fillRect(x + (540 - pw) / 2, y + 15, pw, 3);
+      }
     }
 
     // Диалог — печатная машинка

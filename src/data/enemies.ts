@@ -24,6 +24,10 @@ export interface EnemyDef {
   body: { w: number; h: number; ox: number; oy: number };
   light?: { radius: number; color: number };
   keepDistance?: number;
+  /** Запас стойки: удары и парирования копят урон по стойке, при заполнении враг оглушён. */
+  posture: number;
+  /** Длительность оглушения, мс. */
+  staggerMs: number;
 }
 
 export const ENEMIES: Record<EnemyType, EnemyDef> = {
@@ -33,6 +37,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     attackRange: 34, attack: 'leap', cooldown: 1300, windup: 420,
     xp: 6, coins: [1, 3], dropPotion: 0.06, dropOil: 0.12,
     body: { w: 10, h: 7, ox: 3, oy: 8 },
+    posture: 26, staggerMs: 1300,
   },
   skeleton: {
     type: 'skeleton', name: 'Костяной страж', texture: 'skeleton',
@@ -40,6 +45,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     attackRange: 17, attack: 'melee', cooldown: 950, windup: 360,
     xp: 14, coins: [3, 6], dropPotion: 0.1, dropOil: 0.1,
     body: { w: 8, h: 6, ox: 4, oy: 10 },
+    posture: 40, staggerMs: 1400,
   },
   wisp: {
     type: 'wisp', name: 'Пепельный дух', texture: 'wisp',
@@ -49,6 +55,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     body: { w: 8, h: 8, ox: 4, oy: 6 },
     light: { radius: 34, color: 0x9a7cff },
     keepDistance: 60,
+    posture: 22, staggerMs: 1500,
   },
   boss: {
     type: 'boss', name: 'Пепельный Король', texture: 'boss',
@@ -57,5 +64,6 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     xp: 200, coins: [60, 80], dropPotion: 1, dropOil: 1,
     body: { w: 16, h: 10, ox: 8, oy: 21 },
     light: { radius: 64, color: 0xff6a30 },
+    posture: 190, staggerMs: 2200,
   },
 };
