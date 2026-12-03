@@ -13,11 +13,6 @@ async function frames(page: Page, n: number): Promise<void> {
   await A(page, 'A.pauseLoop(); A.stepLogic(arg); A.resumeLoop()', n);
 }
 
-const toasts = (page: Page) =>
-  page.evaluate(() =>
-    (window as any).__ashen.game.scene.getScene('UI').toasts.map((c: any) => c.list.find((o: any) => o.type === 'Text')?.text),
-  );
-
 test.beforeEach(async ({ page }) => {
   await openGame(page);
   await startNewGame(page);
@@ -184,6 +179,17 @@ test('отдых у святилища: здоровье, флакон, точк
   await A(page, 'A.cheats.damageNearestEnemy(9999)');
   expect((await state(page)).enemies.length).toBe(before - 1);
   await A(page, 'A.session.data.player.hp = 10; A.session.data.inventory.potions = 0');
+  // Журнал всех показанных уведомлений: на медленной машине CI уведомление (≈ 3 с) успевает исчезнуть до проверки.
+  await page.evaluate(() => {
+    const w = window as any;
+    const proto = Object.getPrototypeOf(w.__ashen.game.scene.getScene('UI'));
+    w.__toastLog = [];
+    const orig = proto.toast;
+    proto.toast = function (msg: string, ...rest: unknown[]) {
+      w.__toastLog.push(msg);
+      return orig.call(this, msg, ...rest);
+    };
+  });
   await teleport(page, 6, 14); // святилище на (6,13)
   await expect.poll(async () => (await state(page)).prompt).toBe('Отдохнуть у святилища');
   await page.keyboard.press('KeyE');
@@ -193,7 +199,7 @@ test('отдых у святилища: здоровье, флакон, точк
   expect(s.inventory.potions).toBe(3);
   expect(s.enemies.length).toBe(before);
   expect(await A(page, 'return A.session.data.levels[0].checkpoint')).toEqual({ x: 104, y: 232 });
-  expect(await toasts(page)).toContain('Вы отдохнули. Тьма вернула павших врагов');
+  expect(await page.evaluate(() => (window as any).__toastLog)).toContain('Вы отдохнули. Тьма вернула павших врагов');
 });
 
 test('осколок сосуда увеличивает Флакон Угля', async ({ page }) => {
