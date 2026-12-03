@@ -124,3 +124,15 @@ describe('петля смерти', () => {
     expect(d.player.oil).toBe(50);
   });
 });
+
+describe('мёртвая зона стика', () => {
+  it('малые отклонения игнорируются, полное отклонение даёт 1', async () => {
+    const { applyDeadzone } = await import('../src/systems/Gamepad');
+    expect(applyDeadzone(0.1, 0.1)).toEqual({ x: 0, y: 0 });
+    const full = applyDeadzone(1, 0);
+    expect(full.x).toBeCloseTo(1);
+    const mid = applyDeadzone(0, 0.6);
+    expect(mid.y).toBeGreaterThan(0.4);
+    expect(mid.y).toBeLessThan(0.6);
+  });
+});

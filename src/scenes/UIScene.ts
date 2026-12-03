@@ -7,6 +7,7 @@ import { LEVELS } from '../data/levels';
 import { ICON } from '../graphics/objects';
 import { hex, P } from '../graphics/palette';
 import { audio } from '../systems/Audio';
+import { gamepad } from '../systems/Gamepad';
 import { getDerived, xpToNext } from '../systems/GameState';
 import { levelQuests } from '../systems/Quests';
 import { bus } from '../core/EventBus';
@@ -31,6 +32,7 @@ export class UIScene extends Phaser.Scene {
   private questPanel!: Phaser.GameObjects.Image;
   private promptBox!: Phaser.GameObjects.Container;
   private promptText!: Phaser.GameObjects.Text;
+  private promptKey!: Phaser.GameObjects.Image;
   private toasts: Phaser.GameObjects.Container[] = [];
   private bossBox!: Phaser.GameObjects.Container;
   private bossName!: Phaser.GameObjects.Text;
@@ -79,7 +81,7 @@ export class UIScene extends Phaser.Scene {
     // Подсказка взаимодействия
     const pbg = panel(this, 0, 0, 420, 42, 'panel');
     this.promptText = text(this, 14, 0, '', 18).setOrigin(0.5);
-    const keyE = this.add.image(-182, 0, 'key-e', 0).setScale(3);
+    const keyE = (this.promptKey = this.add.image(-182, 0, 'key-e', 0).setScale(3));
     this.promptBox = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT - 120, [pbg, keyE, this.promptText]).setVisible(false);
 
     // Полоса босса
@@ -262,7 +264,12 @@ export class UIScene extends Phaser.Scene {
     // Подсказка
     const prompt = this.dialog ? '' : Session.runtime.prompt;
     this.promptBox.setVisible(!!prompt);
-    if (prompt) this.promptText.setText(prompt);
+    if (prompt) {
+      // С геймпада подсказываем кнопку A вместо клавиши E.
+      const pad = gamepad.lastDevice === 'gamepad';
+      this.promptKey.setVisible(!pad);
+      this.promptText.setText(pad ? `[A] ${prompt}` : prompt);
+    }
 
     // Босс
     const boss = Session.runtime.boss;
@@ -291,7 +298,8 @@ export class UIScene extends Phaser.Scene {
       const line = d.lines[d.index] ?? '';
       if (d.shown < line.length) d.shown = Math.min(line.length, d.shown + delta * 0.06);
       this.dialogText.setText(line.slice(0, Math.floor(d.shown)));
-      this.dialogHint.setText(d.index === d.lines.length - 1 && d.shown >= line.length ? 'E / Пробел — закрыть' : 'E / Пробел — далее');
+      const btn = gamepad.lastDevice === 'gamepad' ? 'A' : 'E / Пробел';
+      this.dialogHint.setText(d.index === d.lines.length - 1 && d.shown >= line.length ? `${btn} — закрыть` : `${btn} — далее`);
     }
 
     this.questTimer += delta;

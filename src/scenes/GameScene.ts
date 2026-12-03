@@ -12,6 +12,7 @@ import { charAnim } from '../graphics/TextureFactory';
 import { hex, P } from '../graphics/palette';
 import { audio } from '../systems/Audio';
 import { COMBAT, resolveGuard, strikeDamage } from '../systems/Combat';
+import { BTN, gamepad } from '../systems/Gamepad';
 import {
   addCoins, addFlaskMax, addKill, addOil, addPotion, addXp, advanceLevel, createNewGame, currentLevel, dieAndDropEcho, getDerived,
   isRemoved, markRemoved, recoverEcho, rest, usePotion, type GameData,
@@ -539,17 +540,23 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (this.physics.world.isPaused && !this.dialogOpen) this.physics.world.resume();
 
     const k = this.keys;
+    const pad = gamepad.state;
     const locked = time < this.inputLockUntil || this.dead;
-    const mx = locked ? 0 : (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
-    const my = locked ? 0 : (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
-    const attack = !locked && (k.SPACE.isDown || pressed.has('Space') || this.queuedAttack);
-    const heavy = !locked && (pressed.has('KeyR') || this.heavyQueued);
-    const guard = !locked && (k.F.isDown || this.input.activePointer.rightButtonDown());
-    const roll = !locked && this.rollQueued;
-    const drink = !locked && pressed.has('KeyQ');
+    // Геймпад: B — касание кувырок, удержание бег; RB/Y — удары, RT — тяжёлый, LB/LT — защита, X — флакон.
+    const padRoll = pad.released.has(BTN.B) && gamepad.heldFor(BTN.B) <= ROLL_TAP_MS;
+    const kmx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
+    const kmy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
+    const mx = locked ? 0 : kmx !== 0 || kmy !== 0 ? kmx : pad.lx;
+    const my = locked ? 0 : kmx !== 0 || kmy !== 0 ? kmy : pad.ly;
+    const attack = !locked && (k.SPACE.isDown || pressed.has('Space') || this.queuedAttack || pad.held.has(BTN.RB));
+    const heavy = !locked && (pressed.has('KeyR') || this.heavyQueued || pad.pressed.has(BTN.RT) || pad.pressed.has(BTN.Y));
+    const guard = !locked && (k.F.isDown || this.input.activePointer.rightButtonDown() || pad.held.has(BTN.LB) || pad.held.has(BTN.LT));
+    const roll = !locked && (this.rollQueued || padRoll);
+    const drink = !locked && (pressed.has('KeyQ') || pad.pressed.has(BTN.X));
+    const sprint = k.SHIFT.isDown || pad.held.has(BTN.B);
     const aim = this.queuedAttack || this.heavyQueued ? this.queuedAim : undefined;
     this.player.setStaminaMax(derived.maxStamina);
-    this.player.updatePlayer(dt, { mx, my, sprint: k.SHIFT.isDown, attack, heavy, guard, roll, drink, aim }, derived);
+    this.player.updatePlayer(dt, { mx, my, sprint, attack, heavy, guard, roll, drink, aim }, derived);
     if (drink && this.player.pstate !== 'drink') this.drinkDenied();
     this.queuedAttack = false;
     this.heavyQueued = false;
@@ -654,6 +661,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       this.burst(e.cx, e.cy - 2, e.def.type === 'slime' ? hex(P.slime2) : e.def.type === 'wisp' ? hex(P.wisp2) : hex(P.bone2), riposte ? 16 : 7);
       if (riposte) {
         audio.play('riposte');
+        gamepad.rumble(160, 0.9, 0.5);
         this.burst(e.cx, e.cy - 4, hex(P.gold2), 14);
         this.shake(160, 0.006);
         stop = Math.max(stop, COMBAT.hitstop.riposte);
@@ -808,6 +816,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       return true;
     }
     if (!this.player.hurt(fromX, fromY)) return false;
+    gamepad.rumble(140, 0.7, 0.4);
     const dmg = scaled;
     data.player.hp = Math.max(0, data.player.hp - dmg);
     currentLevel(data).damageTaken += dmg;
@@ -855,6 +864,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     });
     this.hitstop(COMBAT.hitstop.parry);
     this.shake(80, 0.003);
+    gamepad.rumble(90, 0.3, 0.8);
     opts.source?.onParried();
     const p = opts.projectile;
     if (p?.active) {

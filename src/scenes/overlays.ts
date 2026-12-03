@@ -6,6 +6,7 @@ import { LEVELS } from '../data/levels';
 import { UPGRADES, UPGRADE_MAX } from '../data/upgrades';
 import { ICON } from '../graphics/objects';
 import { audio } from '../systems/Audio';
+import { gamepad, setRumble } from '../systems/Gamepad';
 import { buyUpgrade, createNewGame, currentLevel, getDerived, totalKills, upgradeCost, usePotion, xpToNext } from '../systems/GameState';
 import { levelQuests } from '../systems/Quests';
 import { deleteSave, formatTime, listSlots, loadGame, saveGame } from '../systems/SaveSystem';
@@ -84,7 +85,7 @@ export class SettingsScene extends Overlay {
   }
 
   create(): void {
-    const { cx, top } = this.frame(560, 440, 'НАСТРОЙКИ');
+    const { cx, top } = this.frame(560, 490, 'НАСТРОЙКИ');
     const s = Session.settings;
     const diffs: Difficulty[] = ['easy', 'normal', 'hard'];
     const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -98,6 +99,12 @@ export class SettingsScene extends Overlay {
       apply();
       if (key === 'sfxVolume') audio.play('coin');
     };
+    const toggleVib = () => {
+      s.vibration = !s.vibration;
+      setRumble(s.vibration);
+      apply();
+      if (s.vibration) gamepad.rumble(120, 0.6);
+    };
     const cycleDiff = (d: number) => {
       s.difficulty = diffs[(diffs.indexOf(s.difficulty) + d + diffs.length) % diffs.length];
       apply();
@@ -108,6 +115,7 @@ export class SettingsScene extends Overlay {
       { label: 'Тряска экрана', value: () => (s.screenShake ? 'Вкл' : 'Выкл'), left: () => { s.screenShake = !s.screenShake; apply(); }, right: () => { s.screenShake = !s.screenShake; apply(); } },
       { label: 'Показывать FPS', value: () => (s.showFps ? 'Вкл' : 'Выкл'), left: () => { s.showFps = !s.showFps; apply(); }, right: () => { s.showFps = !s.showFps; apply(); } },
       { label: 'Сложность', value: () => DIFFICULTY[s.difficulty].label, left: () => cycleDiff(-1), right: () => cycleDiff(1) },
+      { label: 'Вибрация геймпада', value: () => (s.vibration ? 'Вкл' : 'Выкл'), left: () => toggleVib(), right: () => toggleVib() },
     ];
     const items: { btn: UIButton; onLeft?: () => void; onRight?: () => void }[] = [];
     const valueBtns: UIButton[] = [];
@@ -124,8 +132,8 @@ export class SettingsScene extends Overlay {
       plus.label.setFontSize(16);
     });
     const refresh = () => rows.forEach((r, i) => valueBtns[i].setLabel(r.value()));
-    text(this, cx, top + 382, 'Сложность влияет на здоровье врагов и получаемый урон', 14, COLORS.dim).setOrigin(0.5);
-    const back = new UIButton(this, cx, top + 412, 220, 40, 'Назад', () => this.close());
+    text(this, cx, top + 432, 'Сложность влияет на здоровье врагов и получаемый урон', 14, COLORS.dim).setOrigin(0.5);
+    const back = new UIButton(this, cx, top + 462, 220, 40, 'Назад', () => this.close());
     items.push({ btn: back });
     this.list = new MenuList(this, items, { onCancel: () => this.close() });
   }
@@ -267,6 +275,7 @@ export class HelpScene extends Overlay {
       'Погибнув, вы оставите монеты на месте смерти — вернитесь за ними, пока не погибли снова.',
       'Отдых у святилища лечит, наполняет флакон и сохраняет путь, но возвращает павших врагов.',
       'Соберите осколки угля и зажгите маяк — он откроет путь дальше. Масло фонаря не вечно.',
+      'Геймпад: A — действие, B — кувырок/бег, RB — удар, RT/Y — тяжёлый, LB/LT — защита, X — флакон, Start — пауза.',
     ];
     text(this, left + 40, top + 272, goal.join('\n'), 15, COLORS.text, { wordWrap: { width: 740 }, lineSpacing: 5 });
     const back = new UIButton(this, cx, top + 466, 220, 40, 'Назад', () => this.close());

@@ -9,6 +9,8 @@ export interface Settings {
   screenShake: boolean;
   showFps: boolean;
   difficulty: Difficulty;
+  /** Вибрация геймпада. */
+  vibration: boolean;
 }
 
 export const DIFFICULTY: Record<Difficulty, { label: string; enemyHp: number; damageTaken: number }> = {
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   screenShake: true,
   showFps: false,
   difficulty: 'normal',
+  vibration: true,
 };
 
 const KEY = `${STORAGE_PREFIX}.settings`;
@@ -38,6 +41,7 @@ export function loadSettings(storage: StorageLike): Settings {
       screenShake: typeof raw.screenShake === 'boolean' ? raw.screenShake : DEFAULT_SETTINGS.screenShake,
       showFps: typeof raw.showFps === 'boolean' ? raw.showFps : DEFAULT_SETTINGS.showFps,
       difficulty: raw.difficulty in DIFFICULTY ? raw.difficulty : DEFAULT_SETTINGS.difficulty,
+      vibration: typeof raw.vibration === 'boolean' ? raw.vibration : DEFAULT_SETTINGS.vibration,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
