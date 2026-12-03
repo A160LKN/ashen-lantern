@@ -58,6 +58,22 @@ test('удержание Shift — бег, а не кувырок', async ({ pag
   expect(await A(page, `${game} return g.player.pstate`)).not.toBe('roll');
 });
 
+test('долгое удержание Shift не превращается в кувырок, даже если часы сцены прыгнули назад', async ({ page }) => {
+  // Регрессия: длительность нажатия считалась по часам сцены; после прыжка часов (свёрнутая вкладка,
+  // ускоренные кадры) отпускание Shift засчитывалось как касание — лишний кувырок и −18 выносливости.
+  await A(page, 'A.pauseLoop()');
+  await page.keyboard.down('ShiftLeft');
+  await page.keyboard.down('KeyD');
+  await A(page, 'A.stepLogic(30)');
+  await page.keyboard.up('KeyD');
+  await A(page, `${game} g.time.now -= 2000;`);
+  const st = (await A(page, `${game} return g.player.stamina`)) as number;
+  await page.keyboard.up('ShiftLeft');
+  await A(page, 'A.stepLogic(4); A.resumeLoop()');
+  expect(await A(page, `${game} return g.player.pstate`)).not.toBe('roll');
+  expect((await A(page, `${game} return g.player.stamina`)) as number).toBeGreaterThanOrEqual(st - 1);
+});
+
 test('защита: блок спереди тратит выносливость, урон почти не проходит', async ({ page }) => {
   await A(page, 'A.pauseLoop()');
   await page.keyboard.down('KeyF');

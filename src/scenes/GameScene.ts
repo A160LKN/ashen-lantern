@@ -90,7 +90,13 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
    */
   private pressed = new Set<string>();
   private hitstopUntil = 0;
-  private shiftDownAt = -1;
+  /**
+   * Сколько игрового времени удерживаются Shift и кнопка B (мс; -1 — не нажата).
+   * Считаем накоплением кадров, а не по часам сцены: часы могут прыгнуть (свёрнутая вкладка),
+   * и долгое удержание засчитывалось как касание — лишний кувырок вместо бега.
+   */
+  private shiftHeld = -1;
+  private padBHeld = -1;
   private rollQueued = false;
   private heavyQueued = false;
   private guardFx!: Phaser.GameObjects.Graphics;
@@ -183,7 +189,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.promptIcon = this.add.image(0, 0, 'key-e', 0).setDepth(DEPTH.prompt).setVisible(false);
     this.guardFx = this.add.graphics().setDepth(DEPTH.airFx);
     this.hitstopUntil = 0;
-    this.shiftDownAt = -1;
+    this.shiftHeld = -1;
+    this.padBHeld = -1;
     this.rollQueued = false;
     this.heavyQueued = false;
 
@@ -430,14 +437,14 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     onSceneKeyDown(this, (e) => {
       if (e.repeat) return;
       this.pressed.add(e.code);
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.shiftDownAt = this.time.now;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.shiftHeld = 0;
     });
     // Shift: короткое нажатие — кувырок, удержание — бег (как в классических soulslike).
     const onKeyUp = (e: KeyboardEvent) => {
       if (!this.sys.isActive()) return;
-      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && this.shiftDownAt >= 0) {
-        if (this.time.now - this.shiftDownAt <= ROLL_TAP_MS) this.rollQueued = true;
-        this.shiftDownAt = -1;
+      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && this.shiftHeld >= 0) {
+        if (this.shiftHeld <= ROLL_TAP_MS) this.rollQueued = true;
+        this.shiftHeld = -1;
       }
     };
     window.addEventListener('keyup', onKeyUp);
@@ -495,6 +502,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   // ------------------------------------------------------------------ цикл
   update(time: number, delta: number): void {
     const dt = Math.min(delta, 50);
+    if (this.shiftHeld >= 0) this.shiftHeld += dt;
+    if (gamepad.state.pressed.has(BTN.B)) this.padBHeld = 0;
+    else if (this.padBHeld >= 0 && gamepad.state.held.has(BTN.B)) this.padBHeld += dt;
     const data = this.data_;
     const derived = getDerived(data);
     const cam = this.cameras.main;
@@ -551,7 +561,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const pad = gamepad.state;
     const locked = time < this.inputLockUntil || this.dead;
     // Геймпад: B — касание кувырок, удержание бег; RB/Y — удары, RT — тяжёлый, LB/LT — защита, X — флакон.
-    const padRoll = pad.released.has(BTN.B) && gamepad.heldFor(BTN.B) <= ROLL_TAP_MS;
+    const padRoll = pad.released.has(BTN.B) && this.padBHeld >= 0 && this.padBHeld <= ROLL_TAP_MS;
+    if (!pad.held.has(BTN.B)) this.padBHeld = -1;
     const kmx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
     const kmy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
     const mx = locked ? 0 : kmx !== 0 || kmy !== 0 ? kmx : pad.lx;

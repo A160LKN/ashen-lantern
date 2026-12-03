@@ -19,8 +19,6 @@ export interface PadState {
   held: Set<number>;
   pressed: Set<number>;
   released: Set<number>;
-  /** Когда кнопка была нажата (performance.now), для различения касания и удержания. */
-  downAt: Map<number, number>;
 }
 
 /** Мёртвая зона стика с плавным выходом: малые отклонения игнорируются, дальше — линейно до 1. */
@@ -34,7 +32,7 @@ export function applyDeadzone(x: number, y: number, dz = DEADZONE): { x: number;
 type PadSource = () => (Gamepad | null)[];
 
 class GamepadInput {
-  state: PadState = { connected: false, lx: 0, ly: 0, held: new Set(), pressed: new Set(), released: new Set(), downAt: new Map() };
+  state: PadState = { connected: false, lx: 0, ly: 0, held: new Set(), pressed: new Set(), released: new Set() };
   /** Последнее устройство ввода — для подсказок в интерфейсе. */
   lastDevice: 'keyboard' | 'gamepad' = 'keyboard';
   /** true, когда игровой процесс читает геймпад сам (сцена игры активна и не на паузе). */
@@ -82,10 +80,7 @@ class GamepadInput {
       if (b && (b.pressed || b.value > 0.5)) held.add(i);
     });
     for (const b of held) {
-      if (!st.held.has(b)) {
-        st.pressed.add(b);
-        st.downAt.set(b, now);
-      }
+      if (!st.held.has(b)) st.pressed.add(b);
     }
     for (const b of st.held) if (!held.has(b)) st.released.add(b);
     st.held = held;
@@ -96,12 +91,6 @@ class GamepadInput {
     st.ly = dy !== 0 ? dy : stick.y;
     if (held.size > 0 || st.lx !== 0 || st.ly !== 0) this.lastDevice = 'gamepad';
     this.emitKeys(now);
-  }
-
-  /** Сколько мс кнопка удерживалась до отпускания (или удерживается). */
-  heldFor(b: number, now = performance.now()): number {
-    const t = this.state.downAt.get(b);
-    return t === undefined ? 0 : now - t;
   }
 
   private key(code: string): void {
