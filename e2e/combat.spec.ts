@@ -108,12 +108,14 @@ test('парирование ломает стойку скелета, рипо�
 });
 
 test('отражённый парированием снаряд ранит врага', async ({ page }) => {
-  await A(page, `${game}
-    g.player.facing = 'right';
-    g.spawnProjectile(g.player.x + 30, g.player.feetY, Math.PI, 105, 10, 'orb');`);
+  await A(page, `${game} g.player.facing = 'right';`);
   await A(page, 'A.pauseLoop()');
   await page.keyboard.down('KeyF');
-  await A(page, 'A.stepLogic(14)');
+  await A(page, 'A.stepLogic(2)');
+  expect(await A(page, `${game} return g.player.guardTime`)).not.toBeNull();
+  // Сфера в 14 px летит ≈ 0,1 с — точно внутри окна парирования (190 мс) от поднятия защиты.
+  await A(page, `${game} g.spawnProjectile(g.player.x + 14, g.player.feetY, Math.PI, 105, 10, 'orb');`);
+  await A(page, 'A.stepLogic(8)');
   await page.keyboard.up('KeyF');
   const p = await A(page, `${game} const p = g.projectiles.getChildren()[0]; return p ? { friendly: !!p.getData('friendly'), vx: p.body.velocity.x } : null`) as { friendly: boolean; vx: number } | null;
   await A(page, 'A.resumeLoop()');
