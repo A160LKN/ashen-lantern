@@ -65,6 +65,8 @@ export function generateAllTextures(scene: Phaser.Scene): void {
 
   addStrip(scene, 'chest', O.chestFrames());
   addSingle(scene, 'door', O.doorFrame());
+  addSingle(scene, 'gate', O.gateFrame());
+  addStrip(scene, 'lever', O.leverFrames());
   addStrip(scene, 'brazier', O.brazierFrames());
   anim(scene, 'brazier:burn', 'brazier', [0, 1, 2, 3], 8);
   addStrip(scene, 'beacon', O.beaconFrames());

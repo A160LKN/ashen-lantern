@@ -43,6 +43,38 @@ export const doorFrame = (): HTMLCanvasElement =>
     p.px(7, 10, P.black);
   });
 
+/** Решётка шортката: поднимается рычагом с дальней стороны. */
+export const gateFrame = (): HTMLCanvasElement =>
+  frame(16, 16, (p) => {
+    p.rect(0, 0, 16, 2, P.stone3);
+    for (let x = 1; x < 16; x += 3) {
+      p.rect(x, 2, 2, 14, P.steel0);
+      p.rect(x, 2, 1, 14, P.steel1);
+    }
+    p.rect(0, 6, 16, 1, P.steel0);
+    p.rect(0, 11, 16, 1, P.steel0);
+    for (let x = 1; x < 16; x += 3) p.px(x, 15, P.steel2);
+  });
+
+/** Рычаг: кадр 0 — поднят, 1 — опущен (решётка открыта). */
+export const leverFrames = (): HTMLCanvasElement[] =>
+  [0, 1].map((i) =>
+    frame(16, 16, (p) => {
+      p.rect(4, 11, 8, 4, P.stone2);
+      p.rect(4, 11, 8, 1, P.stone3);
+      p.px(7, 12, P.stone0);
+      p.px(8, 12, P.stone0);
+      if (i === 0) {
+        p.rect(7, 4, 2, 8, P.wood1);
+        p.rect(6, 2, 4, 3, P.red1);
+        p.px(7, 2, P.red2);
+      } else {
+        p.rect(9, 8, 4, 2, P.wood1);
+        p.rect(12, 7, 3, 3, P.red1);
+      }
+    }),
+  );
+
 export const brazierFrames = (): HTMLCanvasElement[] =>
   [0, 1, 2, 3].map((i) =>
     frame(16, 16, (p) => {

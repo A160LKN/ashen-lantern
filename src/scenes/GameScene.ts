@@ -31,6 +31,7 @@ import { setSolid, type Grid } from '../world/grid';
 import { animateTiles, buildLevel, type BuiltLevel } from '../world/LevelBuilder';
 import { findDropPosition, magnetVelocity, splitCoins } from '../world/loot';
 import { buildGrid, ENEMY_CHARS, parseLevel, type ParsedEntity, type ParsedLevel } from '../world/levelParser';
+import { TID } from '../graphics/tiles';
 import { Lighting, type LightSource } from '../world/Lighting';
 
 interface Interactable {
@@ -85,6 +86,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private baseDarkness = 0;
   /** Арена погашена (3-я фаза Короля): отложенные гашения жаровен срабатывают только пока это так. */
   private arenaDark = false;
+  /** Решётки шорткатов уровня — их поднимает рычаг. */
+  private gates: { e: ParsedEntity; sprite: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone }[] = [];
+  /** Стены-иллюзии: выглядят как обычная стена, рассыпаются от удара. */
+  private fakeWalls: { e: ParsedEntity; zone: Phaser.GameObjects.Zone }[] = [];
   private dialogOpen = false;
   private transitioning = false;
   private dead = false;
@@ -128,6 +133,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.choir = null;
     this.braziers = [];
     this.arenaDark = false;
+    this.gates = [];
+    this.fakeWalls = [];
     this.dialogOpen = false;
     this.transitioning = false;
     this.dead = false;
@@ -145,7 +152,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.def = LEVELS[data.levelIndex];
     this.parsed = parseLevel(this.def.map, this.def.fill);
     const lp = currentLevel(data);
-    this.grid = buildGrid(this.parsed, (e) => !((e.ch === 'D' || e.ch === 'p') && lp.removed.includes(e.id)));
+    this.grid = buildGrid(this.parsed, (e) => !(['D', 'p', 'g', 'i'].includes(e.ch) && lp.removed.includes(e.id)));
     this.built = buildLevel(this, this.parsed, this.def.theme);
     const W = this.parsed.w * TILE;
     const H = this.parsed.h * TILE;
@@ -350,6 +357,43 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
           act: () => this.openDoor(e, s, zone, it),
         };
         this.interactables.push(it);
+        break;
+      }
+      case 'g': {
+        if (removed) break;
+        const sprite = this.add.image(x, y, 'gate', 0).setDepth(DEPTH.solid + 1);
+        const zone = this.addSolidZone(x, y, 16, 16);
+        this.gates.push({ e, sprite, zone });
+        this.interactables.push({
+          x, y, range: 22,
+          label: () => (this.gates.some((gt) => gt.e === e) ? 'Решётка поднимается с другой стороны' : null),
+          act: () => {
+            audio.play('denied');
+            this.toast('Не поднять отсюда. Где-то должен быть рычаг', P.gray3);
+          },
+        });
+        break;
+      }
+      case 'v': {
+        const s = this.add.image(x, y, 'lever', removed ? 1 : 0).setDepth(DEPTH.entityBase + y + 6);
+        this.addSolidZone(x, y + 4, 10, 6);
+        this.interactables.push({
+          x, y, range: 20,
+          label: () => (isRemoved(this.data_, e.id) ? null : 'Потянуть рычаг'),
+          act: () => this.pullLever(e, s),
+        });
+        break;
+      }
+      case 'i': {
+        if (removed) break;
+        // Стена-иллюзия рисуется тем же тайлом, что и настоящая, с едва заметным оттенком — для внимательных.
+        const theme = this.def.theme;
+        const below = this.parsed.terrain[e.y + 1]?.[e.x];
+        const tileId = theme === 'forest' ? TID.TREE_BASE : below === '#' ? TID.WALL_TOP[theme] : TID.WALL_FACE[theme];
+        const tile = this.built.solid.putTileAt(tileId, e.x, e.y);
+        tile.tint = 0xe6ded6;
+        if (theme === 'forest' && e.y > 0) this.built.above.putTileAt(TID.TREE_TOP, e.x, e.y - 1);
+        this.fakeWalls.push({ e, zone: this.addSolidZone(x, y, 16, 16) });
         break;
       }
       case 'K':
@@ -747,6 +791,13 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         stop = Math.max(stop, heavy ? COMBAT.hitstop.heavy : COMBAT.hitstop.light);
       }
       if (killed) this.killEnemy(e);
+    }
+    for (const w of this.fakeWalls.slice()) {
+      const r = new Phaser.Geom.Rectangle(w.e.x * TILE, w.e.y * TILE, TILE, TILE);
+      if (Phaser.Geom.Intersects.RectangleToRectangle(hit, r)) {
+        this.revealWall(w);
+        landed = true;
+      }
     }
     for (const br of this.breakables.slice()) {
       const r = new Phaser.Geom.Rectangle(br.sprite.x - 6, br.sprite.y - 6, 12, 12);
@@ -1220,6 +1271,42 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.interactables = this.interactables.filter((i) => i !== it);
     this.tweens.add({ targets: s, alpha: 0, y: s.y - 4, duration: 400, onComplete: () => s.destroy() });
     this.toast('Дверь отперта', P.cloak3);
+  }
+
+  /** Рычаг шортката: поднимает все решётки уровня навсегда. */
+  private pullLever(e: ParsedEntity, s: Phaser.GameObjects.Image): void {
+    const data = this.data_;
+    if (isRemoved(data, e.id)) return;
+    markRemoved(data, e.id);
+    s.setFrame(1);
+    audio.play('door');
+    this.shake(200, 0.003);
+    for (const gt of this.gates) {
+      markRemoved(data, gt.e.id);
+      gt.zone.destroy();
+      setSolid(this.grid, gt.e.x, gt.e.y, false);
+      this.tweens.add({ targets: gt.sprite, y: gt.sprite.y - 14, alpha: 0, duration: 900, ease: 'Quad.easeIn', onComplete: () => gt.sprite.destroy() });
+    }
+    this.gates = [];
+    this.toast('Где-то поднялась решётка — путь срезан', P.cloak3);
+    saveGame(Session.storage, SAVE_SLOTS[0], data);
+  }
+
+  /** Удар по стене-иллюзии: она рассыпается и открывает тайник. */
+  private revealWall(w: { e: ParsedEntity; zone: Phaser.GameObjects.Zone }): void {
+    const data = this.data_;
+    markRemoved(data, w.e.id);
+    this.fakeWalls = this.fakeWalls.filter((f) => f !== w);
+    w.zone.destroy();
+    setSolid(this.grid, w.e.x, w.e.y, false);
+    this.built.solid.removeTileAt(w.e.x, w.e.y);
+    if (this.def.theme === 'forest' && w.e.y > 0) this.built.above.removeTileAt(w.e.x, w.e.y - 1);
+    const x = w.e.x * TILE + 8;
+    const y = w.e.y * TILE + 8;
+    audio.play('break');
+    this.burst(x, y, hex(P.stone3), 18);
+    this.shake(120, 0.003);
+    this.toast('Стена оказалась иллюзией!', P.wisp3);
   }
 
   private breakPot(br: Breakable): void {
