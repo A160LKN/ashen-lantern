@@ -83,6 +83,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   /** Жаровни уровня — Король гасит ближние в третьей фазе. */
   private braziers: { sprite: Phaser.GameObjects.Sprite; light: LightSource }[] = [];
   private baseDarkness = 0;
+  /** Арена погашена (3-я фаза Короля): отложенные гашения жаровен срабатывают только пока это так. */
+  private arenaDark = false;
   private dialogOpen = false;
   private transitioning = false;
   private dead = false;
@@ -125,6 +127,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.boss = null;
     this.choir = null;
     this.braziers = [];
+    this.arenaDark = false;
     this.dialogOpen = false;
     this.transitioning = false;
     this.dead = false;
@@ -1136,10 +1139,12 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.toast('Король гасит пламя! Остался лишь свет вашего фонаря', P.red3);
     this.cameras.main.flash(300, 40, 10, 10);
     audio.playMusic('bossFinal');
+    this.arenaDark = true;
     const near = this.braziers.filter((b) => Phaser.Math.Distance.Between(b.sprite.x, b.sprite.y, boss.cx, boss.cy) < 220);
     near.forEach((b, i) => {
       this.time.delayedCall(i * 120, () => {
-        if (!b.sprite.active) return;
+        // Короля могли добить раньше, чем погасла последняя жаровня, — тогда пламя уже вернулось.
+        if (!b.sprite.active || !this.arenaDark) return;
         b.light.enabled = false;
         b.sprite.stop().setFrame(0).setTint(0x3a3438);
         this.burst(b.sprite.x, b.sprite.y - 4, hex(P.gray2), 6);
@@ -1151,6 +1156,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   /** Победа над Королём: пламя возвращается. */
   private relightArena(): void {
+    this.arenaDark = false;
     for (const b of this.braziers) {
       if (!b.sprite.active || b.light.enabled) continue;
       b.light.enabled = true;

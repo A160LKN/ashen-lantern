@@ -34,8 +34,11 @@ test('с четверти здоровья Король гасит жаровн�
 test('после победы над Королём жаровни разгораются снова', async ({ page }) => {
   const before = (await A(page, lit)) as number;
   await A(page, `${king} k.takeHit(k.hp - k.maxHp * 0.4, k.cx, k.cy - 20); k.takeHit(k.hp - k.maxHp * 0.2, k.cx, k.cy - 20);`);
+  // Добиваем сразу, пока гаснут не все жаровни: отложенные гашения не должны сработать после победы.
   await expect.poll(() => A(page, lit)).toBeLessThan(before);
   await A(page, 'A.cheats.damageNearestEnemy(99999)');
   await expect.poll(async () => (await state(page)).bossDefeated).toBe(true);
+  expect(await A(page, lit)).toBe(before);
+  await page.waitForTimeout(1000); // все отложенные гашения уже прошли бы
   expect(await A(page, lit)).toBe(before);
 });
