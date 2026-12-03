@@ -12,7 +12,7 @@
  *          C  Хор Летописцев (мини-босс: три призрака)
  */
 export type Theme = 'forest' | 'crypt' | 'citadel';
-export type MusicTrack = 'menu' | 'forest' | 'crypt' | 'citadel' | 'boss' | 'victory';
+export type MusicTrack = 'menu' | 'forest' | 'crypt' | 'citadel' | 'boss' | 'bossFinal' | 'victory';
 
 export interface NpcDef {
   name: string;

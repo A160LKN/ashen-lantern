@@ -38,6 +38,8 @@ const TRACKS: Record<MusicTrack, TrackDef> = {
   crypt: { bpm: 60, root: 50, scale: PHRYGIAN, prog: [0, 1, 0, 6], arp: [0, -1, 4, -1, 2, -1, -1, 7], steps: 8, padWave: 'sawtooth', arpWave: 'triangle', padVol: 0.05, arpVol: 0.04, bassVol: 0.09, drums: false, cutoff: 700 },
   citadel: { bpm: 92, root: 52, scale: HARM, prog: [0, 5, 3, 4], arp: [0, 2, 4, 7, 4, 2, 0, -1], steps: 8, padWave: 'sawtooth', arpWave: 'square', padVol: 0.05, arpVol: 0.022, bassVol: 0.09, drums: false, cutoff: 1000 },
   boss: { bpm: 138, root: 52, scale: HARM, prog: [0, 0, 5, 4], arp: [0, 2, 4, 2, 7, 4, 2, 4, 0, 2, 4, 2, 6, 4, 2, 4], steps: 16, padWave: 'sawtooth', arpWave: 'square', padVol: 0.04, arpVol: 0.028, bassVol: 0.11, drums: true, cutoff: 1800 },
+  // Третья фаза Короля: ниже, быстрее, фригийский лад — тьма сгущается.
+  bossFinal: { bpm: 150, root: 47, scale: PHRYGIAN, prog: [0, 1, 0, 6], arp: [0, 1, 4, 1, 7, 4, 1, 4, 0, 1, 4, 1, 8, 7, 4, 1], steps: 16, padWave: 'sawtooth', arpWave: 'square', padVol: 0.05, arpVol: 0.03, bassVol: 0.12, drums: true, cutoff: 1300 },
   victory: { bpm: 96, root: 60, scale: MAJOR, prog: [0, 4, 5, 3], arp: [0, 2, 4, 7, 4, 2, 4, 7], steps: 8, padWave: 'triangle', arpWave: 'square', padVol: 0.06, arpVol: 0.03, bassVol: 0.07, drums: false, cutoff: 2200 },
 };
 

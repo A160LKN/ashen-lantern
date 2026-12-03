@@ -80,6 +80,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private boss: (Enemy & { activated: boolean }) | null = null;
   /** Хор Летописцев: три врага с общей полосой здоровья. */
   private choir: Choir | null = null;
+  /** Жаровни уровня — Король гасит ближние в третьей фазе. */
+  private braziers: { sprite: Phaser.GameObjects.Sprite; light: LightSource }[] = [];
+  private baseDarkness = 0;
   private dialogOpen = false;
   private transitioning = false;
   private dead = false;
@@ -121,6 +124,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.breakables = [];
     this.boss = null;
     this.choir = null;
+    this.braziers = [];
     this.dialogOpen = false;
     this.transitioning = false;
     this.dead = false;
@@ -150,6 +154,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.projectiles = this.physics.add.group();
     this.pickups = this.physics.add.group();
     this.lighting = new Lighting(this, W, H, this.def.darkness, this.def.darkColor);
+    this.baseDarkness = this.def.darkness;
 
     // Игрок
     const cp = lp.checkpoint;
@@ -295,9 +300,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         break;
       }
       case 't': {
-        this.add.sprite(x, y, 'brazier', 0).play({ key: 'brazier:burn', startFrame: randInt(0, 3) }).setDepth(DEPTH.entityBase + y + 6);
+        const sprite = this.add.sprite(x, y, 'brazier', 0).play({ key: 'brazier:burn', startFrame: randInt(0, 3) }).setDepth(DEPTH.entityBase + y + 6);
         this.addSolidZone(x, y + 3, 10, 8);
-        this.lighting.add({ x, y: y - 2, radius: 72, color: hex(P.fire2), intensity: 0.32, flicker: 0.07 });
+        const light = this.lighting.add({ x, y: y - 2, radius: 72, color: hex(P.fire2), intensity: 0.32, flicker: 0.07 });
+        this.braziers.push({ sprite, light });
         this.add.particles(x, y - 7, 'ember', {
           lifespan: 900, speedY: { min: -26, max: -10 }, speedX: { min: -6, max: 6 },
           alpha: { start: 1, end: 0 }, frequency: 240, blendMode: 'ADD',
@@ -825,6 +831,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.spawnPickup('shard', bx, by, 1, 'boss-shard', true);
     this.questEvent({ type: 'boss' });
     this.toast('Пепельный Король повержен! Подберите осколок его сердца', P.gold2);
+    this.relightArena();
     audio.playMusic(this.def.music);
     for (const m of this.enemies.slice()) {
       if (m.minion) {
@@ -1116,8 +1123,40 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   onBossPhase(enemy: Enemy): void {
+    if (enemy instanceof Boss && enemy.phase === 3) {
+      this.darkenArena(enemy);
+      return;
+    }
     this.toast(enemy.def.type === 'boss' ? 'Король в ярости! Он призывает мёртвых' : `${enemy.def.name} в ярости!`, P.red3);
     this.cameras.main.flash(250, 255, 90, 40);
+  }
+
+  /** Третья фаза Короля: жаровни арены гаснут одна за другой, тьма гуще, остаётся свет фонаря героя. */
+  private darkenArena(boss: Enemy): void {
+    this.toast('Король гасит пламя! Остался лишь свет вашего фонаря', P.red3);
+    this.cameras.main.flash(300, 40, 10, 10);
+    audio.playMusic('bossFinal');
+    const near = this.braziers.filter((b) => Phaser.Math.Distance.Between(b.sprite.x, b.sprite.y, boss.cx, boss.cy) < 220);
+    near.forEach((b, i) => {
+      this.time.delayedCall(i * 120, () => {
+        if (!b.sprite.active) return;
+        b.light.enabled = false;
+        b.sprite.stop().setFrame(0).setTint(0x3a3438);
+        this.burst(b.sprite.x, b.sprite.y - 4, hex(P.gray2), 6);
+        audio.play('echoLost');
+      });
+    });
+    this.tweens.add({ targets: this.lighting, darkness: Math.min(0.97, this.baseDarkness + 0.14), duration: 900 });
+  }
+
+  /** Победа над Королём: пламя возвращается. */
+  private relightArena(): void {
+    for (const b of this.braziers) {
+      if (!b.sprite.active || b.light.enabled) continue;
+      b.light.enabled = true;
+      b.sprite.clearTint().play({ key: 'brazier:burn', startFrame: randInt(0, 3) });
+    }
+    this.tweens.add({ targets: this.lighting, darkness: this.baseDarkness, duration: 1200 });
   }
 
   // ------------------------------------------------------------------ взаимодействия
