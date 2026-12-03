@@ -33,8 +33,8 @@ Stack: **TypeScript + Phaser 3.90 + Vite**. Graphics and sound are generated in 
 
 | What | How much | Where |
 | --- | --- | --- |
-| Unit and contract tests of game logic (Vitest) | 72 tests, 97.9 % line coverage, 89.6 % branch coverage | [tests/](tests) |
-| Playwright E2E scenarios, Chromium and Firefox | 35 scenarios: from the menu to defeating the boss, mechanics, saves, leaks | [e2e/](e2e) |
+| Unit and contract tests of game logic (Vitest) | 90 tests, 96.9 % line coverage, 89.1 % branch coverage | [tests/](tests) |
+| Playwright E2E scenarios, Chromium and Firefox | 48 scenarios: from the menu to defeating the boss, combat (roll, parry, riposte), gamepad, saves, leaks | [e2e/](e2e) |
 | Save file contract | JSON Schema + fuzzing with 500 random inputs | [schemas/](schemas), [tests/saveContract.test.ts](tests/saveContract.test.ts) |
 | Static level check | every goal is reachable, with keys and doors simulated | [tests/levels.test.ts](tests/levels.test.ts) |
 | Test cases and checklists | 71 cases, 7 checklists | [docs/qa](docs/qa/README.md) |
@@ -66,17 +66,21 @@ Separately: `npm test` (unit), `npm run test:coverage`, `npm run test:e2e` (serv
 
 ## Controls
 
-| Key | Action |
-|---|---|
-| WASD / arrows | move |
-| Shift | run (uses stamina) |
-| Space | sword strike in the facing direction |
-| Left mouse button | strike towards the cursor |
-| E | interact (NPC, chest, door, shrine, beacon) |
-| Q | drink a potion |
-| I / Tab | inventory, stats, quest log |
-| Esc | pause |
-| Mouse / arrows + Enter | menu navigation |
+| Keyboard / mouse | Gamepad | Action |
+|---|---|---|
+| WASD / arrows | left stick / d-pad | move |
+| Shift: hold / tap | B: hold / tap | run / dodge roll (invulnerable mid-roll) |
+| Space / LMB | RB | strike; repeat for a three-hit combo (LMB aims at the cursor) |
+| R / MMB | RT / Y | heavy strike — breaks posture faster |
+| F / RMB | LB / LT | guard; raised right as a blow lands — parry |
+| E | A | interact (NPC, chest, door, shrine, beacon) |
+| Q | X | drink from the Ember Flask |
+| I / Tab | Back | inventory, stats, quest log |
+| Esc | Start | pause |
+| Mouse / arrows + Enter | stick + A, B — back | menu navigation |
+
+The soulslike mechanics (roll, parry, posture and riposte, echo, shrine rest) are described in the
+[design document](docs/design/GDD.md) (Russian). Current state and roadmap: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ---
 
@@ -211,7 +215,7 @@ Current results are in the [test report](docs/qa/test-report.md) and in the
   Sound does not start before the first key press or click (browser policy).
 - Real FPS on a typical PC and playthroughs by players were not measured; balance (damage, boss health, prices) was set
   by calculation, not playtests. Sound was not checked by ear. What exactly is not covered is in the [traceability matrix](docs/qa/traceability.md).
-- Gamepad and touch controls are not supported; the game is designed for a PC with keyboard and mouse.
+- Touch controls are not supported. The gamepad is covered by tests with a virtual controller; not yet checked on real controllers.
 
 ## Authorship and license
 
