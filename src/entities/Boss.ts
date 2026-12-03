@@ -189,6 +189,10 @@ export class Boss extends Enemy {
     return killed;
   }
 
+  get isBossLike(): boolean {
+    return true;
+  }
+
   onParried(): void {
     super.onParried();
     // Отбитый рывок обрывается — короткое окно для контратаки.

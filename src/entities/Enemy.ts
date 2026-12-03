@@ -56,6 +56,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   protected leapDir = new Phaser.Math.Vector2();
   /** Враги-«призванные» не дают лута. */
   minion = false;
+  /** Идентификатор клетки карты, откуда враг появился (для мини-боссов, которые не возрождаются). */
+  spawnId?: string;
   /** Стойка: заполняется ударами и парированиями; полная — враг оглушён и открыт для рипоста. */
   posture: Posture;
 
@@ -73,7 +75,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.damage = Math.round(def.damage * mult.dmg);
     this.home = { x, y };
     this.posture = { value: 0, max: def.posture, idle: 0 };
-    this.shadow = scene.add.image(x, y, type === 'boss' ? 'shadow-big' : 'shadow', 0).setDepth(DEPTH.entityBase - 1);
+    this.shadow = scene.add.image(x, y, type === 'boss' || type === 'broodmother' ? 'shadow-big' : 'shadow', 0).setDepth(DEPTH.entityBase - 1);
     this.hpBar = scene.add.graphics().setDepth(DEPTH.text - 1);
     this.alertIcon = scene.add.image(x, y - 14, 'alert', 0).setDepth(DEPTH.text).setVisible(false);
     this.lastPos.set(x, y);
@@ -179,6 +181,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     };
   }
 
+  /** Босс или мини-босс: полоса здоровья внизу экрана, а не над головой. */
+  get isBossLike(): boolean {
+    return false;
+  }
+
   get staggered(): boolean {
     return this.aiState === 'stagger';
   }
@@ -199,7 +206,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const a = Math.atan2(this.cy - p.feetY, this.cx - p.x);
     this.b.setVelocity(Math.cos(a) * 60, Math.sin(a) * 60);
     // Обычные враги ломаются с одного парирования, босс — копит.
-    if (this.def.type === 'boss') {
+    if (this.isBossLike) {
       if (addPosture(this.posture, this.posture.max * 0.34)) this.breakPosture();
       else this.hitThisAttack = true;
     } else this.breakPosture();
@@ -452,7 +459,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.alertIcon.setPosition(Math.round(this.x), Math.round(this.y - this.height / 2 - 6));
     this.hpBarTimer -= dt;
     this.hpBar.clear();
-    const isBoss = this.def.type === 'boss';
+    const isBoss = this.isBossLike;
     const showPosture = this.posture.value > 0.5 && !isBoss;
     if ((this.hpBarTimer > 0 || showPosture) && !isBoss) {
       const w = 14;

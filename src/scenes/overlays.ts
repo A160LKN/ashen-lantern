@@ -236,9 +236,9 @@ export class AchievementsScene extends Overlay {
       const col = i % 2;
       const row = Math.floor(i / 2);
       const x = left + 30 + col * 400;
-      const y = top + 104 + row * 54;
+      const y = top + 100 + row * 50;
       const ok = !!un[a.id];
-      panel(this, x + 190, y, 384, 48, ok ? 'slotActive' : 'slot');
+      panel(this, x + 190, y, 384, 44, ok ? 'slotActive' : 'slot');
       icon(this, x + 24, y, ok ? ICON.star : ICON.lock);
       text(this, x + 46, y - 10, a.title, 17, ok ? COLORS.gold : COLORS.dim).setOrigin(0, 0.5);
       text(this, x + 46, y + 11, a.desc, 13, ok ? COLORS.text : '#6c6482').setOrigin(0, 0.5);

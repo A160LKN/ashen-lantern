@@ -6,6 +6,7 @@ import { randInt, randRange } from '../core/rng';
 import { LEVELS, LEVEL_COUNT, type LevelDef } from '../data/levels';
 import type { EnemyType } from '../data/enemies';
 import { Boss } from '../entities/Boss';
+import { Broodmother } from '../entities/Broodmother';
 import { Enemy, type EnemyWorld } from '../entities/Enemy';
 import { Player, type StrikeInfo } from '../entities/Player';
 import { charAnim } from '../graphics/TextureFactory';
@@ -71,7 +72,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private ambientZone = new Phaser.Geom.Rectangle(0, 0, 320, 180);
   private promptIcon!: Phaser.GameObjects.Image;
-  private boss: Boss | null = null;
+  /** Активный босс уровня (Пепельный Король или мини-босс) — для полосы здоровья. */
+  private boss: (Enemy & { activated: boolean }) | null = null;
   private dialogOpen = false;
   private transitioning = false;
   private dead = false;
@@ -343,7 +345,13 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       default: {
         const type = ENEMY_CHARS[e.ch];
         if (!type) break;
-        if (type === 'boss') {
+        if (type === 'broodmother') {
+          if (removed) break;
+          const m = new Broodmother(this, this, x, y, this.enemyMult('broodmother'));
+          m.spawnId = e.id;
+          this.boss = m;
+          this.registerEnemy(m);
+        } else if (type === 'boss') {
           if (currentLevel(data).bossDefeated) break;
           this.boss = new Boss(this, this, x, y, this.enemyMult('boss'));
           this.registerEnemy(this.boss);
@@ -731,6 +739,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.questEvent({ type: 'kill', enemy: e.def.type });
     this.enemies = this.enemies.filter((x) => x !== e);
     if (isBoss) this.onBossDefeated(e);
+    else if (e.def.type === 'broodmother') this.onMiniBossDefeated(e);
     e.destroy();
     checkAchievements({ event: 'tick' });
   }
@@ -766,6 +775,29 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
     this.enemies = this.enemies.filter((m) => !m.minion);
     checkAchievements({ event: 'boss' });
+    saveGame(Session.storage, SAVE_SLOTS[0], data);
+  }
+
+  /** Мини-босс повержен: не возрождается, оставляет осколок сосуда. */
+  private onMiniBossDefeated(e: Enemy): void {
+    const data = this.data_;
+    if (e.spawnId) markRemoved(data, e.spawnId);
+    Session.runtime.boss = null;
+    this.boss = null;
+    this.shake(500, 0.008);
+    this.cameras.main.flash(300, 200, 255, 160);
+    const vesselId = `vessel-${e.spawnId ?? e.def.type}`;
+    this.spawnPickup('vessel', e.cx, e.cy, 1, vesselId, true);
+    for (const m of this.enemies.slice()) {
+      if (m.minion) {
+        m.dead = true;
+        this.burst(m.cx, m.cy, hex(P.slime2), 8);
+        m.destroy();
+      }
+    }
+    this.enemies = this.enemies.filter((m) => !m.minion);
+    this.toast(`${e.def.name} повержена! Из её чрева выпал осколок сосуда`, P.gold2);
+    audio.playMusic(this.def.music);
     saveGame(Session.storage, SAVE_SLOTS[0], data);
   }
 
@@ -991,13 +1023,13 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.burst(x, y, hex(P.fire2), 18);
   }
 
-  onBossActivate(): void {
+  onBossActivate(enemy: Enemy): void {
     audio.playMusic('boss');
-    this.toast('Пепельный Король пробудился!', P.red3);
+    this.toast(enemy.def.type === 'boss' ? 'Пепельный Король пробудился!' : `${enemy.def.name} выползает из тьмы!`, P.red3);
   }
 
-  onBossPhase(): void {
-    this.toast('Король в ярости! Он призывает мёртвых', P.red3);
+  onBossPhase(enemy: Enemy): void {
+    this.toast(enemy.def.type === 'boss' ? 'Король в ярости! Он призывает мёртвых' : `${enemy.def.name} в ярости!`, P.red3);
     this.cameras.main.flash(250, 255, 90, 40);
   }
 

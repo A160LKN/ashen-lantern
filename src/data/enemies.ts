@@ -1,5 +1,5 @@
 /** Параметры противников. Скорости — пиксели/с, дистанции — пиксели, время — мс. */
-export type EnemyType = 'slime' | 'skeleton' | 'wisp' | 'boss';
+export type EnemyType = 'slime' | 'skeleton' | 'wisp' | 'boss' | 'broodmother';
 export type AttackKind = 'leap' | 'melee' | 'ranged' | 'boss';
 
 export interface EnemyDef {
@@ -56,6 +56,15 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     light: { radius: 34, color: 0x9a7cff },
     keepDistance: 60,
     posture: 22, staggerMs: 1500,
+  },
+  broodmother: {
+    type: 'broodmother', name: 'Матка Тлени', texture: 'slime',
+    hp: 170, damage: 14, speed: 24, chaseSpeed: 34, detect: 96, lose: 9999, leash: 9999,
+    attackRange: 0, attack: 'boss', cooldown: 1000, windup: 600,
+    xp: 70, coins: [35, 45], dropPotion: 1, dropOil: 1,
+    body: { w: 10, h: 7, ox: 3, oy: 8 },
+    light: { radius: 40, color: 0x9ad06a },
+    posture: 70, staggerMs: 1800,
   },
   boss: {
     type: 'boss', name: 'Пепельный Король', texture: 'boss',

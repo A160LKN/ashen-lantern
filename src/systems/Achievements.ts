@@ -64,6 +64,7 @@ const CHECKS: Record<string, (c: AchContext) => boolean> = {
   veteran: (c) => c.data.player.level >= 6,
   first_beacon: (c) => c.data.levels.some((l) => l.beaconLit),
   untouchable: (c) => c.event === 'level_complete' && c.levelDamageTaken === 0,
+  broodbane: (c) => (c.data.stats.kills.broodmother ?? 0) >= 1,
   kingslayer: (c) => c.data.levels.some((l) => l.bossDefeated),
   swift: (c) => c.event === 'victory' && c.data.stats.playTimeMs < 25 * 60 * 1000,
 };
