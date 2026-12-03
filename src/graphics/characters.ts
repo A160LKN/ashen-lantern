@@ -73,6 +73,11 @@ export const LOOKS: Record<string, Look> = {
     body: P.wisp1, bodyDark: P.wisp0, trim: P.wisp3, legs: P.wisp0, boots: P.wisp0,
     weapon: null, item: 'staff', beard: P.wisp3,
   },
+  chronicler: {
+    hood: P.wisp1, hoodDark: P.wisp0, skin: '#a8b8f0', skinDark: P.wisp1, eye: P.wisp3,
+    body: P.wisp0, bodyDark: P.purple0, trim: P.wisp3, legs: P.wisp0, boots: P.wisp0,
+    weapon: null, item: 'staff', beard: P.wisp2,
+  },
   lamplighter: {
     hood: P.purple2, hoodDark: P.purple1, skin: P.skin2, skinDark: P.stone2, eye: P.wisp3,
     body: P.wisp0, bodyDark: P.purple0, trim: P.wisp2, legs: P.purple1, boots: P.ash0,

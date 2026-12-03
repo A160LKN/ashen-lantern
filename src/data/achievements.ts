@@ -16,6 +16,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'first_beacon', title: 'Первый свет', desc: 'Зажечь первый маяк' },
   { id: 'untouchable', title: 'Неуязвимый', desc: 'Пройти уровень, не получив урона' },
   { id: 'broodbane', title: 'Выжигатель тлени', desc: 'Одолеть Матку Тлени' },
+  { id: 'silence', title: 'Тишина в склепе', desc: 'Заставить умолкнуть Хор Летописцев' },
   { id: 'kingslayer', title: 'Цареубийца', desc: 'Сразить Пепельного Короля' },
   { id: 'swift', title: 'Быстрый свет', desc: 'Пройти игру быстрее чем за 25 минут' },
 ];

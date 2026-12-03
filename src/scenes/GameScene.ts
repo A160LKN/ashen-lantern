@@ -8,6 +8,7 @@ import type { EnemyType } from '../data/enemies';
 import { Boss } from '../entities/Boss';
 import { AshKnight } from '../entities/AshKnight';
 import { Broodmother } from '../entities/Broodmother';
+import { Choir, Chronicler } from '../entities/Chronicler';
 import { Lamplighter } from '../entities/Lamplighter';
 import { Enemy, type EnemyWorld } from '../entities/Enemy';
 import { Player, type StrikeInfo } from '../entities/Player';
@@ -77,6 +78,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private promptIcon!: Phaser.GameObjects.Image;
   /** Активный босс уровня (Пепельный Король или мини-босс) — для полосы здоровья. */
   private boss: (Enemy & { activated: boolean }) | null = null;
+  /** Хор Летописцев: три врага с общей полосой здоровья. */
+  private choir: Choir | null = null;
   private dialogOpen = false;
   private transitioning = false;
   private dead = false;
@@ -117,6 +120,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.interactables = [];
     this.breakables = [];
     this.boss = null;
+    this.choir = null;
     this.dialogOpen = false;
     this.transitioning = false;
     this.dead = false;
@@ -364,6 +368,12 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
           m.spawnId = e.id;
           this.boss = m;
           this.registerEnemy(m);
+        } else if (type === 'chronicler') {
+          if (removed) break;
+          const choir = new Choir();
+          choir.spawnId = e.id;
+          this.choir = choir;
+          for (const [dx, dy] of [[-22, -6], [22, -6], [0, 16]]) this.registerEnemy(new Chronicler(this, this, x + dx, y + dy, this.enemyMult(type), choir));
         } else if (type === 'lamplighter') {
           this.registerEnemy(new Lamplighter(this, this, x, y, this.enemyMult(type)));
         } else if (type === 'ashknight') {
@@ -535,7 +545,14 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     Session.runtime.stamina = this.player.stamina;
     Session.runtime.maxStamina = this.player.maxStamina;
-    if (this.boss && !this.boss.dead && this.boss.activated) {
+    const choir = this.choir;
+    if (choir?.activated && !choir.defeated) {
+      const a = choir.alive;
+      Session.runtime.boss = {
+        name: 'Хор Летописцев', hp: choir.hp, max: choir.maxHp,
+        posture: Math.max(...a.map((m) => m.posture.value)), postureMax: a[0].posture.max,
+      };
+    } else if (this.boss && !this.boss.dead && this.boss.activated) {
       Session.runtime.boss = {
         name: this.boss.def.name, hp: Math.max(0, this.boss.hp), max: this.boss.maxHp,
         posture: this.boss.posture.value, postureMax: this.boss.posture.max,
@@ -782,6 +799,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.enemies = this.enemies.filter((x) => x !== e);
     if (isBoss) this.onBossDefeated(e);
     else if (e.def.type === 'broodmother') this.onMiniBossDefeated(e);
+    else if (e instanceof Chronicler && e.choir.defeated) this.onChoirDefeated(e);
     e.destroy();
     checkAchievements({ event: 'tick' });
   }
@@ -839,6 +857,20 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
     this.enemies = this.enemies.filter((m) => !m.minion);
     this.toast(`${e.def.name} повержена! Из её чрева выпал осколок сосуда`, P.gold2);
+    audio.playMusic(this.def.music);
+    saveGame(Session.storage, SAVE_SLOTS[0], data);
+  }
+
+  /** Последний голос Хора Летописцев умолк: награда — осколок сосуда, хор больше не появится. */
+  private onChoirDefeated(e: Chronicler): void {
+    const data = this.data_;
+    if (e.choir.spawnId) markRemoved(data, e.choir.spawnId);
+    Session.runtime.boss = null;
+    this.choir = null;
+    this.shake(500, 0.008);
+    this.cameras.main.flash(300, 190, 170, 255);
+    this.spawnPickup('vessel', e.cx, e.cy, 1, `vessel-${e.choir.spawnId ?? 'choir'}`, true);
+    this.toast('Хор Летописцев умолк. Среди праха — осколок сосуда', P.gold2);
     audio.playMusic(this.def.music);
     saveGame(Session.storage, SAVE_SLOTS[0], data);
   }
@@ -1067,7 +1099,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   onBossActivate(enemy: Enemy): void {
     audio.playMusic('boss');
-    this.toast(enemy.def.type === 'boss' ? 'Пепельный Король пробудился!' : `${enemy.def.name} выползает из тьмы!`, P.red3);
+    const msg = enemy.def.type === 'boss' ? 'Пепельный Король пробудился!'
+      : enemy.def.type === 'chronicler' ? 'Хор Летописцев запевает во тьме!'
+      : `${enemy.def.name} выползает из тьмы!`;
+    this.toast(msg, P.red3);
   }
 
   snuffLight(ms: number): void {

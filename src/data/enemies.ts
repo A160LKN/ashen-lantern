@@ -1,5 +1,5 @@
 /** Параметры противников. Скорости — пиксели/с, дистанции — пиксели, время — мс. */
-export type EnemyType = 'slime' | 'skeleton' | 'wisp' | 'boss' | 'broodmother' | 'ashknight' | 'lamplighter';
+export type EnemyType = 'slime' | 'skeleton' | 'wisp' | 'boss' | 'broodmother' | 'ashknight' | 'lamplighter' | 'chronicler';
 export type AttackKind = 'leap' | 'melee' | 'ranged' | 'boss';
 
 export interface EnemyDef {
@@ -56,6 +56,16 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     light: { radius: 34, color: 0x9a7cff },
     keepDistance: 60,
     posture: 22, staggerMs: 1500,
+  },
+  chronicler: {
+    type: 'chronicler', name: 'Хор Летописцев', texture: 'chronicler',
+    hp: 52, damage: 12, speed: 30, chaseSpeed: 46, detect: 100, lose: 9999, leash: 9999,
+    attackRange: 110, attack: 'ranged', cooldown: 500, windup: 480,
+    xp: 24, coins: [8, 12], dropPotion: 0, dropOil: 0.3,
+    body: { w: 8, h: 6, ox: 4, oy: 10 },
+    light: { radius: 26, color: 0x9a7cff },
+    keepDistance: 44,
+    posture: 30, staggerMs: 2400,
   },
   lamplighter: {
     type: 'lamplighter', name: 'Фонарщик-отступник', texture: 'lamplighter',
