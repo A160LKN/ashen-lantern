@@ -23,6 +23,10 @@ export const Session = {
     openShrine: null as null | { x: number; y: number },
     /** Сообщение, которое покажет перезапущенный уровень (например, о потерянном отголоске). */
     pendingToast: null as null | { msg: string; color: string },
+    /** Концовка, которую показывает экран финала: свет (маяк зажжён) или «Пепельный Покой» (фонарь погашен у трона). */
+    ending: 'light' as 'light' | 'ash',
+    /** Выбор у трона сделан в оверлее — сцена игры подхватывает его в следующем кадре. */
+    choseAsh: false,
   },
 };
 
@@ -45,7 +49,7 @@ export function checkAchievements(ctx: Omit<AchContext, 'data'> & { data?: GameD
   }
 }
 
-const OVERLAYS = ['Pause', 'Inventory', 'Shop', 'Settings', 'SaveLoad', 'GameOver', 'Victory', 'Achievements', 'Help'];
+const OVERLAYS = ['Pause', 'Inventory', 'Shop', 'Settings', 'SaveLoad', 'GameOver', 'Victory', 'Achievements', 'Help', 'Throne'];
 
 /** Запускает игровую сцену с указанными данными, закрывая все остальные экраны. */
 export function launchGame(scene: Phaser.Scene, data: GameData): void {

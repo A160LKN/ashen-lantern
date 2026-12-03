@@ -216,3 +216,14 @@ describe('настройки и достижения', () => {
     expect(Object.keys(loadProfile(s).unlocked)).toEqual(['first_blood', 'untouchable']);
   });
 });
+
+describe('концовки', () => {
+  it('«Пепельный Покой» открывается только финалом с погашенным фонарём', () => {
+    const d = createNewGame();
+    const ids = (ending?: 'light' | 'ash') => evaluateAchievements(defaultProfile(), { data: d, event: 'victory', ending }).map((a) => a.id);
+    expect(ids('ash')).toContain('ashen_peace');
+    expect(ids('light')).not.toContain('ashen_peace');
+    expect(ids()).not.toContain('ashen_peace');
+    expect(evaluateAchievements(defaultProfile(), { data: d, event: 'tick', ending: 'ash' }).map((a) => a.id)).not.toContain('ashen_peace');
+  });
+});

@@ -6,7 +6,7 @@ import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { MenuScene } from './scenes/MenuScene';
 import {
-  AchievementsScene, GameOverScene, HelpScene, InventoryScene, PauseScene, SaveLoadScene, SettingsScene, ShopScene, VictoryScene,
+  AchievementsScene, GameOverScene, HelpScene, InventoryScene, PauseScene, SaveLoadScene, SettingsScene, ShopScene, ThroneScene, VictoryScene,
 } from './scenes/overlays';
 import { UIScene } from './scenes/UIScene';
 import { gamepad, setRumble } from './systems/Gamepad';
@@ -45,7 +45,7 @@ async function start(): Promise<void> {
     // Порядок важен: сцены ниже по списку рисуются поверх.
     scene: [
       BootScene, MenuScene, GameScene, UIScene, GameOverScene, VictoryScene, PauseScene,
-      InventoryScene, ShopScene, SettingsScene, SaveLoadScene, AchievementsScene, HelpScene,
+      InventoryScene, ShopScene, SettingsScene, SaveLoadScene, AchievementsScene, HelpScene, ThroneScene,
     ],
   });
   installTestHooks(game);

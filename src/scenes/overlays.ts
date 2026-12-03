@@ -455,6 +455,26 @@ export class GameOverScene extends Overlay {
   }
 }
 
+// ------------------------------------------------------------------ Пустой трон (выбор концовки)
+export class ThroneScene extends Overlay {
+  constructor() {
+    super('Throne');
+  }
+
+  create(): void {
+    const { cx, top } = this.frame(640, 330, 'ПУСТОЙ ТРОН');
+    text(this, cx, top + 82, 'Король говорил: свет — это цепь. Маяки держат мир — и того, кто их зажигает.', 15, COLORS.dim, { wordWrap: { width: 560 }, align: 'center' }).setOrigin(0.5);
+    text(this, cx, top + 128, 'Погасить свой фонарь здесь — значит отпустить мир в пепел. Пути назад не будет.', 15, COLORS.text, { wordWrap: { width: 560 }, align: 'center' }).setOrigin(0.5);
+    // Безопасный выбор — первым и в фокусе: случайное нажатие не закончит игру.
+    const back = new UIButton(this, cx, top + 196, 380, 44, 'Отойти от трона', () => this.close());
+    const ash = new UIButton(this, cx, top + 256, 380, 44, 'Погасить свой фонарь', () => {
+      Session.runtime.choseAsh = true;
+      this.close();
+    });
+    this.list = new MenuList(this, [{ btn: back }, { btn: ash }], { onCancel: () => this.close() });
+  }
+}
+
 // ------------------------------------------------------------------ Победа
 export class VictoryScene extends Overlay {
   constructor() {
@@ -462,9 +482,15 @@ export class VictoryScene extends Overlay {
   }
 
   create(): void {
-    const { cx, top } = this.frame(640, 470, 'МАЯКИ ЗАЖЖЕНЫ');
+    const ash = Session.runtime.ending === 'ash';
+    const { cx, top } = this.frame(640, 470, ash ? 'ПЕПЕЛЬНЫЙ ПОКОЙ' : 'МАЯКИ ЗАЖЖЕНЫ');
     const d = Session.data!;
-    text(this, cx, top + 84, 'Пепельный Король пал, и свет вернулся в мир.', 20).setOrigin(0.5);
+    text(this, cx, top + 76, ash ? 'Вы погасили фонарь у пустого трона.' : 'Пепельный Король пал, и свет вернулся в мир.', 20).setOrigin(0.5);
+    text(
+      this, cx, top + 104,
+      ash ? 'Маяки остыли. Мир уснул в пепле — без боли и без света.' : 'Хранитель греет руки у маяка. Надолго ли хватит этого света?',
+      15, COLORS.dim,
+    ).setOrigin(0.5);
     const got = ACHIEVEMENTS.filter((a) => Session.profile.unlocked[a.id]).length;
     const lines = [
       ['Время', formatTime(d.stats.playTimeMs)],
@@ -478,10 +504,12 @@ export class VictoryScene extends Overlay {
       text(this, cx - 200, top + 140 + i * 34, k, 18, COLORS.dim).setOrigin(0, 0.5);
       text(this, cx + 200, top + 140 + i * 34, v, 18, COLORS.gold).setOrigin(1, 0.5);
     });
-    this.add.particles(0, 0, 'ember', {
-      x: { min: 0, max: GAME_WIDTH }, y: GAME_HEIGHT + 10, lifespan: 6000, speedY: { min: -90, max: -40 },
-      scale: { start: 3, end: 1 }, alpha: { start: 1, end: 0 }, frequency: 60, blendMode: 'ADD',
-    });
+    // Свет — тёплые искры вверх; пепел — серые хлопья, медленно падающие вниз.
+    this.add.particles(0, 0, 'ember', ash
+      ? { x: { min: 0, max: GAME_WIDTH }, y: -10, lifespan: 9000, speedY: { min: 15, max: 40 }, speedX: { min: -10, max: 10 },
+        scale: { start: 2, end: 1 }, alpha: { start: 0.7, end: 0 }, tint: 0x8a8590, frequency: 90 }
+      : { x: { min: 0, max: GAME_WIDTH }, y: GAME_HEIGHT + 10, lifespan: 6000, speedY: { min: -90, max: -40 },
+        scale: { start: 3, end: 1 }, alpha: { start: 1, end: 0 }, frequency: 60, blendMode: 'ADD' });
     const menu = new UIButton(this, cx, top + 420, 300, 46, 'Главное меню', () => goToMenu(this));
     this.list = new MenuList(this, [{ btn: menu }]);
   }

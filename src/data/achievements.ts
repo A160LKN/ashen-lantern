@@ -18,5 +18,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'broodbane', title: 'Выжигатель тлени', desc: 'Одолеть Матку Тлени' },
   { id: 'silence', title: 'Тишина в склепе', desc: 'Заставить умолкнуть Хор Летописцев' },
   { id: 'kingslayer', title: 'Цареубийца', desc: 'Сразить Пепельного Короля' },
+  { id: 'ashen_peace', title: 'Пепельный Покой', desc: 'Погасить свой фонарь у пустого трона' },
   { id: 'swift', title: 'Быстрый свет', desc: 'Пройти игру быстрее чем за 25 минут' },
 ];

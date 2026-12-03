@@ -19,6 +19,7 @@ export interface AchContext {
   data: GameData;
   event: AchievementEvent;
   levelDamageTaken?: number;
+  ending?: 'light' | 'ash';
 }
 
 const KEY = `${STORAGE_PREFIX}.profile`;
@@ -67,6 +68,7 @@ const CHECKS: Record<string, (c: AchContext) => boolean> = {
   broodbane: (c) => (c.data.stats.kills.broodmother ?? 0) >= 1,
   silence: (c) => (c.data.stats.kills.chronicler ?? 0) >= 3,
   kingslayer: (c) => c.data.levels.some((l) => l.bossDefeated),
+  ashen_peace: (c) => c.event === 'victory' && c.ending === 'ash',
   swift: (c) => c.event === 'victory' && c.data.stats.playTimeMs < 25 * 60 * 1000,
 };
 

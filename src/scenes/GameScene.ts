@@ -57,6 +57,9 @@ const ROLL_TAP_MS = 220;
 
 const ITEM_FRAME: Record<Exclude<PickupKind, 'coin'>, number> = { potion: 0, oil: 1, key: 2, shard: 3, vessel: 0, echo: 6 };
 
+/** Отметка в списке «убранного» уровня: концовка «Пепельный Покой» уже была (без смены формата сохранения). */
+const ASH_ENDING_ID = 'ending-ash';
+
 export class GameScene extends Phaser.Scene implements EnemyWorld {
   grid!: Grid;
   player!: Player;
@@ -86,6 +89,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private baseDarkness = 0;
   /** Арена погашена (3-я фаза Короля): отложенные гашения жаровен срабатывают только пока это так. */
   private arenaDark = false;
+  /** Концовка «Пепельный Покой» запущена: фонарь гаснет, свет больше не пересчитывается. */
+  private endingStarted = false;
   /** Решётки шорткатов уровня — их поднимает рычаг. */
   private gates: { e: ParsedEntity; sprite: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone }[] = [];
   /** Стены-иллюзии: выглядят как обычная стена, рассыпаются от удара. */
@@ -133,6 +138,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.choir = null;
     this.braziers = [];
     this.arenaDark = false;
+    this.endingStarted = false;
+    Session.runtime.choseAsh = false;
     this.gates = [];
     this.fakeWalls = [];
     this.dialogOpen = false;
@@ -432,7 +439,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         } else if (type === 'ashknight') {
           this.registerEnemy(new AshKnight(this, this, x, y, this.enemyMult(type)));
         } else if (type === 'boss') {
-          if (currentLevel(data).bossDefeated) break;
+          if (currentLevel(data).bossDefeated) {
+            this.addThrone(x, y);
+            break;
+          }
           this.boss = new Boss(this, this, x, y, this.enemyMult('boss'));
           this.registerEnemy(this.boss);
         } else {
@@ -590,10 +600,11 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
 
     // Свет фонаря зависит от масла.
+    if (Session.runtime.choseAsh && !this.endingStarted) this.extinguishLantern();
     const oilK = 0.45 + 0.55 * (data.player.oil / 100);
     // Фонарщики-отступники пьют свет: аура ближайшего и «гашение».
     const thieves = this.enemies.filter((e) => e.def.type === 'lamplighter' && !e.dead).map((e) => Phaser.Math.Distance.Between(e.cx, e.cy, this.player.x, this.player.feetY));
-    this.playerLight.radius = derived.lightRadius * oilK * playerLightMult(thieves, this.snuffLeft);
+    if (!this.endingStarted) this.playerLight.radius = derived.lightRadius * oilK * playerLightMult(thieves, this.snuffLeft);
     this.lighting.update(time, cam);
 
     Session.runtime.stamina = this.player.stamina;
@@ -886,6 +897,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.questEvent({ type: 'boss' });
     this.toast('Пепельный Король повержен! Подберите осколок его сердца', P.gold2);
     this.relightArena();
+    this.time.delayedCall(3400, () => this.toast('Король, угасая: «Свет — это цепь, Носитель. Погаси свой — и мир наконец уснёт»', P.gray3));
+    this.addThrone(e.home.x, e.home.y);
     audio.playMusic(this.def.music);
     for (const m of this.enemies.slice()) {
       if (m.minion) {
@@ -1391,22 +1404,59 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     });
   }
 
-  /** firstTime=false — повторный просмотр финала: статистика побед не увеличивается. */
-  private onVictory(firstTime = true): void {
+  /** Пустой трон после победы над Королём: выбор концовки «Пепельный Покой». */
+  private addThrone(x: number, y: number): void {
+    this.interactables.push({
+      x, y, range: 26,
+      label: () => {
+        const lp = currentLevel(this.data_);
+        if (lp.beaconLit) return null; // свет уже выбран
+        return isRemoved(this.data_, ASH_ENDING_ID) ? 'Пустой трон — вспомнить Пепельный Покой' : 'Пустой трон';
+      },
+      act: () => {
+        if (isRemoved(this.data_, ASH_ENDING_ID)) this.onVictory(false, 'ash');
+        else openOverlay(this, 'Throne');
+      },
+    });
+  }
+
+  /** Концовка «Пепельный Покой»: герой гасит свой фонарь, мир погружается во тьму. */
+  private extinguishLantern(): void {
     const data = this.data_;
+    this.endingStarted = true;
+    Session.runtime.choseAsh = false;
+    this.transitioning = true;
+    this.player.setVelocity(0, 0);
+    data.player.oil = 0;
+    audio.play('echoLost');
+    audio.playMusic(null);
+    this.toast('Вы гасите свой фонарь...', P.gray3);
+    this.tweens.add({ targets: this.playerLight, radius: 0, duration: 2400, ease: 'Quad.easeIn' });
+    this.tweens.add({ targets: this.lighting, darkness: 1, duration: 2600 });
+    this.time.delayedCall(3000, () => {
+      markRemoved(data, ASH_ENDING_ID);
+      this.onVictory(true, 'ash');
+    });
+  }
+
+  /** firstTime=false — повторный просмотр финала: статистика побед не увеличивается. */
+  private onVictory(firstTime = true, ending: 'light' | 'ash' = 'light'): void {
+    const data = this.data_;
+    Session.runtime.ending = ending;
+    const music = ending === 'ash' ? 'menu' : 'victory';
     if (!firstTime) {
-      audio.playMusic('victory');
+      audio.playMusic(music);
       openOverlay(this, 'Victory');
       return;
     }
     checkAchievements({ event: 'level_complete', levelDamageTaken: currentLevel(data).damageTaken });
-    checkAchievements({ event: 'victory' });
+    checkAchievements({ event: 'victory', ending });
     Session.profile.wins++;
     const t = data.stats.playTimeMs;
     if (Session.profile.bestTimeMs === null || t < Session.profile.bestTimeMs) Session.profile.bestTimeMs = t;
     persistProfile();
     saveGame(Session.storage, SAVE_SLOTS[0], data);
-    audio.playMusic('victory');
+    audio.playMusic(music);
     openOverlay(this, 'Victory');
   }
 
