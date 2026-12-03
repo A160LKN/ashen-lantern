@@ -30,6 +30,8 @@ export interface EnemyWorld {
   shockwave(x: number, y: number, radius: number): void;
   onBossActivate(enemy: Enemy): void;
   onBossPhase(enemy: Enemy): void;
+  /** Фонарщик-отступник: свет героя почти гаснет на ms. */
+  snuffLight(ms: number): void;
 }
 
 export class Enemy extends Phaser.Physics.Arcade.Sprite {

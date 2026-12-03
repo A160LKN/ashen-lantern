@@ -8,12 +8,14 @@ import type { EnemyType } from '../data/enemies';
 import { Boss } from '../entities/Boss';
 import { AshKnight } from '../entities/AshKnight';
 import { Broodmother } from '../entities/Broodmother';
+import { Lamplighter } from '../entities/Lamplighter';
 import { Enemy, type EnemyWorld } from '../entities/Enemy';
 import { Player, type StrikeInfo } from '../entities/Player';
 import { charAnim } from '../graphics/TextureFactory';
 import { hex, P } from '../graphics/palette';
 import { audio } from '../systems/Audio';
 import { COMBAT, resolveGuard, strikeDamage } from '../systems/Combat';
+import { DARKNESS, playerLightMult } from '../systems/Darkness';
 import { BTN, gamepad } from '../systems/Gamepad';
 import {
   addCoins, addFlaskMax, addKill, addOil, addPotion, addXp, advanceLevel, createNewGame, currentLevel, dieAndDropEcho, getDerived,
@@ -84,6 +86,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private tileTimer = 0;
   private achTimer = 0;
   private oilWarned = false;
+  /** Сколько ещё свет героя погашен Фонарщиком-отступником, мс (копится из длительности кадров). */
+  snuffLeft = 0;
   private bagFullToastAt = 0;
   /**
    * Разовые нажатия, собранные из событий клавиатуры между кадрами.
@@ -117,6 +121,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.transitioning = false;
     this.dead = false;
     this.oilWarned = false;
+    this.snuffLeft = 0;
     this.beaconSprite = null;
     this.beaconLight = null;
     this.inputLockUntil = this.time.now + 250;
@@ -359,6 +364,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
           m.spawnId = e.id;
           this.boss = m;
           this.registerEnemy(m);
+        } else if (type === 'lamplighter') {
+          this.registerEnemy(new Lamplighter(this, this, x, y, this.enemyMult(type)));
         } else if (type === 'ashknight') {
           this.registerEnemy(new AshKnight(this, this, x, y, this.enemyMult(type)));
         } else if (type === 'boss') {
@@ -521,7 +528,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     // Свет фонаря зависит от масла.
     const oilK = 0.45 + 0.55 * (data.player.oil / 100);
-    this.playerLight.radius = derived.lightRadius * oilK;
+    // Фонарщики-отступники пьют свет: аура ближайшего и «гашение».
+    const thieves = this.enemies.filter((e) => e.def.type === 'lamplighter' && !e.dead).map((e) => Phaser.Math.Distance.Between(e.cx, e.cy, this.player.x, this.player.feetY));
+    this.playerLight.radius = derived.lightRadius * oilK * playerLightMult(thieves, this.snuffLeft);
     this.lighting.update(time, cam);
 
     Session.runtime.stamina = this.player.stamina;
@@ -545,7 +554,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     data.stats.playTimeMs += dt;
     if (!this.dead) {
-      data.player.oil = Math.max(0, data.player.oil - derived.oilDrainPerSec * (dt / 1000));
+      const inAura = thieves.some((d) => d < DARKNESS.auraRadius);
+      data.player.oil = Math.max(0, data.player.oil - derived.oilDrainPerSec * (inAura ? DARKNESS.oilDrainMult : 1) * (dt / 1000));
+      if (this.snuffLeft > 0) this.snuffLeft = Math.max(0, this.snuffLeft - dt);
       if (data.player.oil < 15 && !this.oilWarned) {
         this.oilWarned = true;
         this.toast('Масло на исходе — свет фонаря слабеет', P.gold2);
@@ -1057,6 +1068,16 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   onBossActivate(enemy: Enemy): void {
     audio.playMusic('boss');
     this.toast(enemy.def.type === 'boss' ? 'Пепельный Король пробудился!' : `${enemy.def.name} выползает из тьмы!`, P.red3);
+  }
+
+  snuffLight(ms: number): void {
+    if (this.dead) return;
+    const first = this.snuffLeft <= 0;
+    this.snuffLeft = Math.max(this.snuffLeft, ms);
+    if (!first) return;
+    audio.play('echoLost');
+    this.shake(160, 0.003);
+    this.floatText(this.player.x, this.player.y - 14, 'Свет гаснет!', P.wisp3);
   }
 
   onBossPhase(enemy: Enemy): void {

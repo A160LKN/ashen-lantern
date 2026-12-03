@@ -45,7 +45,7 @@ export interface Look {
   legs: string;
   boots: string;
   weapon: string | null;
-  item: 'lantern' | 'staff' | 'shield' | null;
+  item: 'lantern' | 'darklantern' | 'staff' | 'shield' | null;
   skull?: boolean;
   beard?: string;
   helmet?: boolean;
@@ -73,6 +73,11 @@ export const LOOKS: Record<string, Look> = {
     body: P.wisp1, bodyDark: P.wisp0, trim: P.wisp3, legs: P.wisp0, boots: P.wisp0,
     weapon: null, item: 'staff', beard: P.wisp3,
   },
+  lamplighter: {
+    hood: P.purple2, hoodDark: P.purple1, skin: P.skin2, skinDark: P.stone2, eye: P.wisp3,
+    body: P.wisp0, bodyDark: P.purple0, trim: P.wisp2, legs: P.purple1, boots: P.ash0,
+    weapon: null, item: 'darklantern',
+  },
   ashknight: {
     hood: P.stone4, hoodDark: P.stone2, skin: null, skinDark: P.stone2, eye: P.fire3,
     body: P.stone3, bodyDark: P.stone1, trim: P.fire2, legs: P.stone2, boots: P.ash0,
@@ -91,6 +96,13 @@ function drawItem(p: Painter, look: Look, x: number, y: number): void {
     p.rect(x, y + 1, 3, 3, P.stone1);
     p.px(x + 1, y + 2, P.fire3);
     p.px(x + 1, y + 1, P.fire2);
+  } else if (look.item === 'darklantern') {
+    // Фонарь отступника: холодное синее пламя — чужой свет, выпитый у других.
+    p.px(x + 1, y - 1, P.stone0);
+    p.px(x + 1, y, P.stone0);
+    p.rect(x, y + 1, 3, 3, P.stone1);
+    p.px(x + 1, y + 2, P.wisp3);
+    p.px(x + 1, y + 1, P.wisp2);
   } else if (look.item === 'shield') {
     // Пепельный щит: тёмный металл с тлеющей каймой — читается как «спереди не пробить».
     p.rect(x - 1, y - 3, 4, 6, P.stone1);

@@ -1,6 +1,7 @@
 /** Правила боя и петли смерти: парирование, блок, стойка, урон ударов, отголосок. */
 import { describe, expect, it } from 'vitest';
 import { addPosture, angleDiff, COMBAT, POSTURE_REGEN_DELAY, resolveGuard, resolveShield, strikeDamage, tickPosture, turnToward } from '../src/systems/Combat';
+import { auraMult, DARKNESS, playerLightMult } from '../src/systems/Darkness';
 import { advanceLevel, createNewGame, dieAndDropEcho, getDerived, recoverEcho, rest } from '../src/systems/GameState';
 
 const base = { damage: 10, stamina: 100, facingAngle: 0, attackAngle: 0, parryable: true, blockable: true };
@@ -156,5 +157,22 @@ describe('щит Пепельного рыцаря', () => {
     expect(turnToward(0, 0.1, 0.3)).toBe(0.1);
     expect(turnToward(3, -3, 0.1)).toBeCloseTo(3.1); // через ±π, а не назад через 0
     expect(turnToward(-3, 3, 0.1)).toBeCloseTo(-3.1);
+  });
+});
+
+describe('тьма Фонарщика-отступника', () => {
+  it('аура: вне радиуса свет полный, вплотную — минимальный, между — плавно', () => {
+    expect(auraMult(DARKNESS.auraRadius + 1)).toBe(1);
+    expect(auraMult(0)).toBe(DARKNESS.minMult);
+    const mid = auraMult((DARKNESS.auraRadius + DARKNESS.innerRadius) / 2);
+    expect(mid).toBeGreaterThan(DARKNESS.minMult);
+    expect(mid).toBeLessThan(1);
+    expect(auraMult(40)).toBeLessThan(auraMult(60));
+  });
+  it('несколько отступников не перемножают ауры, гашение сильнее любой ауры', () => {
+    expect(playerLightMult([], 0)).toBe(1);
+    expect(playerLightMult([0, 0], 0)).toBe(DARKNESS.minMult);
+    expect(playerLightMult([200], 1)).toBe(DARKNESS.snuffMult);
+    expect(playerLightMult([0], 1)).toBe(DARKNESS.snuffMult);
   });
 });

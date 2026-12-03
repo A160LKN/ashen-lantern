@@ -46,7 +46,7 @@ function characterAnims(scene: Phaser.Scene, tex: string, rates = { idle: 3, wal
 export function generateAllTextures(scene: Phaser.Scene): void {
   addSingle(scene, 'tiles', buildTileset());
 
-  for (const k of ['player', 'skeleton', 'keeper', 'ghost', 'knight', 'ashknight']) {
+  for (const k of ['player', 'skeleton', 'keeper', 'ghost', 'knight', 'ashknight', 'lamplighter']) {
     addStrip(scene, k, buildHumanoidFrames(LOOKS[k]));
     characterAnims(scene, k);
   }
