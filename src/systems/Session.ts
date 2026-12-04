@@ -5,6 +5,7 @@ import type { GameData } from './GameState';
 import { loadSettings, saveSettings, type Settings } from './Settings';
 import { getBrowserStorage, type StorageLike } from './Storage';
 import { bus } from '../core/EventBus';
+import { setLang } from '../i18n';
 
 const storage: StorageLike = getBrowserStorage();
 
@@ -29,6 +30,8 @@ export const Session = {
     choseAsh: false,
   },
 };
+
+setLang(Session.settings.lang);
 
 export function persistSettings(): void {
   saveSettings(storage, Session.settings);

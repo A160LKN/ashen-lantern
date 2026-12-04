@@ -1,5 +1,6 @@
 /** Игровой интерфейс поверх мира: показатели, задания, подсказки, диалоги и уведомления. */
 import Phaser from 'phaser';
+import { tr } from '../i18n';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { listen } from '../core/EventBus';
 import type { AchievementDef } from '../data/achievements';
@@ -78,7 +79,7 @@ export class UIScene extends Phaser.Scene {
 
     // Задания
     this.questPanel = panel(this, GAME_WIDTH - 156, 70, 300, 120, 'dark');
-    text(this, GAME_WIDTH - 292, 22, 'ЗАДАНИЯ', 16, COLORS.gold).setOrigin(0, 0.5);
+    text(this, GAME_WIDTH - 292, 22, tr('ЗАДАНИЯ'), 16, COLORS.gold).setOrigin(0, 0.5);
 
     // Подсказка взаимодействия
     const pbg = panel(this, 0, 0, 420, 42, 'panel');
@@ -96,7 +97,7 @@ export class UIScene extends Phaser.Scene {
     const dbg = panel(this, 0, 0, 780, 150, 'panel');
     this.dialogName = text(this, -370, -56, '', 20, COLORS.gold).setOrigin(0, 0.5);
     this.dialogText = text(this, -370, -36, '', 20, COLORS.text, { wordWrap: { width: 740 }, lineSpacing: 6 }).setOrigin(0, 0);
-    this.dialogHint = text(this, 370, 56, 'E / Пробел — далее', 14, COLORS.dim).setOrigin(1, 0.5);
+    this.dialogHint = text(this, 370, 56, '', 14, COLORS.dim).setOrigin(1, 0.5);
     this.dialogBox = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT - 100, [dbg, this.dialogName, this.dialogText, this.dialogHint]).setVisible(false).setDepth(10);
 
     this.fpsText = text(this, GAME_WIDTH - 10, GAME_HEIGHT - 10, '', 14, COLORS.dim).setOrigin(1, 1);
@@ -104,9 +105,9 @@ export class UIScene extends Phaser.Scene {
     listen(this, 'toast', (t: { msg: string; color: string }) => this.toast(t.msg, t.color));
     listen(this, 'achievement', (a: AchievementDef) => {
       audio.play('levelup');
-      this.toast(`Достижение: ${a.title}`, P.gold3, ICON.star);
+      this.toast(tr('Достижение: {name}', { name: tr(a.title) }), P.gold3, ICON.star);
     });
-    listen(this, 'dialog:open', (d: { name: string; lines: string[]; onClose?: () => void }) => this.openDialog(d));
+    listen(this, 'dialog:open', (d: { name: string; lines: string[]; onClose?: () => void }) => this.openDialog({ ...d, name: tr(d.name), lines: d.lines.map((l) => tr(l)) }));
     listen(this, 'quests:changed', () => this.refreshQuests());
     listen(this, 'stamina:low', () => {
       this.staminaFlash = 400;
@@ -135,8 +136,8 @@ export class UIScene extends Phaser.Scene {
     const data = Session.data;
     if (!data) return;
     const def = LEVELS[data.levelIndex];
-    const sub = text(this, GAME_WIDTH / 2, 170, def.subtitle.toUpperCase(), 20, COLORS.gold).setOrigin(0.5).setAlpha(0);
-    const title = text(this, GAME_WIDTH / 2, 210, def.name, 44).setOrigin(0.5).setAlpha(0);
+    const sub = text(this, GAME_WIDTH / 2, 170, tr(def.subtitle).toUpperCase(), 20, COLORS.gold).setOrigin(0.5).setAlpha(0);
+    const title = text(this, GAME_WIDTH / 2, 210, tr(def.name), 44).setOrigin(0.5).setAlpha(0);
     this.tweens.add({ targets: [sub, title], alpha: 1, duration: 600, delay: 300, hold: 1800, yoyo: true, onComplete: () => { sub.destroy(); title.destroy(); } });
   }
 
@@ -158,7 +159,7 @@ export class UIScene extends Phaser.Scene {
       const mark = st.done ? '✓' : '•';
       const prog = q.count > 1 ? ` ${Math.min(st.progress, q.count)}/${q.count}` : '';
       const color = st.done ? COLORS.green : q.optional ? COLORS.blue : COLORS.text;
-      const t = text(this, GAME_WIDTH - 292, y, `${mark} ${q.title}${prog}${q.optional ? ' (доп.)' : ''}`, 15, color).setOrigin(0, 0.5);
+      const t = text(this, GAME_WIDTH - 292, y, `${mark} ${tr(q.title)}${prog}${q.optional ? tr(' (доп.)') : ''}`, 15, color).setOrigin(0, 0.5);
       if (st.done) t.setAlpha(0.7);
       this.questTexts.push(t);
       y += 22;
@@ -256,7 +257,7 @@ export class UIScene extends Phaser.Scene {
     g.fillStyle(hex(P.ui2), 1).fillRect(130, 102, 186, 6);
     g.fillStyle(hex(P.wisp2), 1).fillRect(130, 102, Math.round((186 * data.player.xp) / need), 6);
     this.hpText.setText(`${Math.ceil(data.player.hp)} / ${der.maxHp}`).setPosition(183, 30);
-    this.lvlText.setText(`Ур. ${data.player.level}`);
+    this.lvlText.setText(tr('Ур. {n}', { n: data.player.level }));
 
     this.counters.coins.setText(String(data.inventory.coins));
     this.counters.potions.setText(`${data.inventory.potions}/${data.player.flaskMax}`);
@@ -281,7 +282,7 @@ export class UIScene extends Phaser.Scene {
     this.bossG.clear();
     if (boss) {
       const g = this.bossG;
-      this.bossName.setText(boss.name);
+      this.bossName.setText(tr(boss.name));
       const x = GAME_WIDTH / 2 - 270;
       const y = GAME_HEIGHT - 32;
       g.fillStyle(0x0b0910, 1).fillRect(x - 3, y - 3, 546, 18);
@@ -302,8 +303,8 @@ export class UIScene extends Phaser.Scene {
       const line = d.lines[d.index] ?? '';
       if (d.shown < line.length) d.shown = Math.min(line.length, d.shown + delta * 0.06);
       this.dialogText.setText(line.slice(0, Math.floor(d.shown)));
-      const btn = gamepad.lastDevice === 'gamepad' ? 'A' : 'E / Пробел';
-      this.dialogHint.setText(d.index === d.lines.length - 1 && d.shown >= line.length ? `${btn} — закрыть` : `${btn} — далее`);
+      const btn = gamepad.lastDevice === 'gamepad' ? 'A' : `${keyLabel(Session.settings.bindings.interact)} / ${keyLabel('Space')}`;
+      this.dialogHint.setText(d.index === d.lines.length - 1 && d.shown >= line.length ? tr('{btn} — закрыть', { btn }) : tr('{btn} — далее', { btn }));
     }
 
     this.questTimer += delta;

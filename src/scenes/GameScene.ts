@@ -1,5 +1,6 @@
 /** Игровая сцена: мир, бой, предметы, взаимодействия, задания, переходы между уровнями. */
 import Phaser from 'phaser';
+import { tr } from '../i18n';
 import { DEPTH, FONT, SAVE_SLOTS, TILE, WORLD_ZOOM } from '../config';
 import { bus, listen } from '../core/EventBus';
 import { randInt, randRange } from '../core/rng';
@@ -277,7 +278,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     audio.play('save');
     this.transitioning = true;
     Session.runtime.openShrine = cp;
-    Session.runtime.pendingToast = { msg: 'Вы отдохнули. Тьма вернула павших врагов', color: P.cloak3 };
+    Session.runtime.pendingToast = { msg: tr('Вы отдохнули. Тьма вернула павших врагов'), color: P.cloak3 };
     this.cameras.main.fadeOut(350, 30, 20, 40);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart());
   }
@@ -305,7 +306,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         }
         this.add.image(x, y + 7, 'shadow', 0).setDepth(DEPTH.entityBase - 1);
         this.addSolidZone(x, y + 4, 10, 6);
-        this.interactables.push({ x, y, range: 22, label: () => `Говорить: ${npc.name}`, act: () => this.talkToNpc() });
+        this.interactables.push({ x, y, range: 22, label: () => tr('Говорить: {name}', { name: tr(npc.name) }), act: () => this.talkToNpc() });
         break;
       }
       case 'S': {
@@ -314,7 +315,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         this.addSolidZone(x, y + 3, 14, 8);
         this.lighting.add({ x, y, radius: 40, color: hex(P.cloak3), intensity: 0.3, flicker: 0.03 });
         this.interactables.push({
-          x, y, range: 22, label: () => 'Отдохнуть у святилища',
+          x, y, range: 22, label: () => tr('Отдохнуть у святилища'),
           act: () => this.restAtShrine(x, y),
         });
         break;
@@ -345,7 +346,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         this.addSolidZone(x, y + 3, 12, 8);
         this.interactables.push({
           x, y, range: 20,
-          label: () => (isRemoved(this.data_, e.id) ? null : 'Открыть сундук'),
+          label: () => (isRemoved(this.data_, e.id) ? null : tr('Открыть сундук')),
           act: () => this.openChest(e, s),
         });
         break;
@@ -363,7 +364,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         const zone = this.addSolidZone(x, y, 16, 16);
         const it: Interactable = {
           x, y, range: 22,
-          label: () => (this.data_.inventory.keys > 0 ? 'Отпереть дверь' : 'Дверь заперта'),
+          label: () => (this.data_.inventory.keys > 0 ? tr('Отпереть дверь') : tr('Дверь заперта')),
           act: () => this.openDoor(e, s, zone, it),
         };
         this.interactables.push(it);
@@ -376,10 +377,10 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         this.gates.push({ e, sprite, zone });
         this.interactables.push({
           x, y, range: 22,
-          label: () => (this.gates.some((gt) => gt.e === e) ? 'Решётка поднимается с другой стороны' : null),
+          label: () => (this.gates.some((gt) => gt.e === e) ? tr('Решётка поднимается с другой стороны') : null),
           act: () => {
             audio.play('denied');
-            this.toast('Не поднять отсюда. Где-то должен быть рычаг', P.gray3);
+            this.toast(tr('Не поднять отсюда. Где-то должен быть рычаг'), P.gray3);
           },
         });
         break;
@@ -389,7 +390,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         this.addSolidZone(x, y + 4, 10, 6);
         this.interactables.push({
           x, y, range: 20,
-          label: () => (isRemoved(this.data_, e.id) ? null : 'Потянуть рычаг'),
+          label: () => (isRemoved(this.data_, e.id) ? null : tr('Потянуть рычаг')),
           act: () => this.pullLever(e, s),
         });
         break;
@@ -670,7 +671,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       if (this.snuffLeft > 0) this.snuffLeft = Math.max(0, this.snuffLeft - dt);
       if (data.player.oil < 15 && !this.oilWarned) {
         this.oilWarned = true;
-        this.toast('Масло на исходе — свет фонаря слабеет', P.gold2);
+        this.toast(tr('Масло на исходе — свет фонаря слабеет'), P.gold2);
       }
       if (data.player.oil > 30) this.oilWarned = false;
     }
@@ -806,14 +807,14 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       if (shield === 'block') {
         // Удар в щит: искры, звон, здоровье цело — часть урона уходит в стойку.
         e.absorbOnShield(postureDmg * COMBAT.shield.blockPosture);
-        this.floatText(e.cx, e.cy - 10, 'Щит', P.gray3);
+        this.floatText(e.cx, e.cy - 10, tr('Щит'), P.gray3);
         this.burst(e.cx + Math.cos(angle + Math.PI) * 4, e.cy - 3, hex(P.fire3), 6);
         stop = Math.max(stop, COMBAT.hitstop.light);
         continue;
       }
       if (shield === 'break') {
         dmg = Math.max(1, Math.round(dmg * COMBAT.shield.breakDamage));
-        this.floatText(e.cx, e.cy - 18, 'Щит выбит!', P.gold2);
+        this.floatText(e.cx, e.cy - 18, tr('Щит выбит!'), P.gold2);
         this.burst(e.cx, e.cy - 3, hex(P.fire2), 12);
       } else if (shield === 'back') {
         dmg = Math.round(dmg * COMBAT.shield.backDamage);
@@ -882,7 +883,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (this.player.pstate === 'drink') return;
     if (['attack', 'heavy', 'roll', 'hurt', 'stagger'].includes(this.player.pstate)) return;
     audio.play('denied');
-    this.toast(this.data_.inventory.potions <= 0 ? 'Нет зелий' : 'Здоровье и так полное', P.gray3);
+    this.toast(this.data_.inventory.potions <= 0 ? tr('Нет зелий') : tr('Здоровье и так полное'), P.gray3);
   }
 
   private killEnemy(e: Enemy): void {
@@ -897,7 +898,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       if (Math.random() < e.def.dropPotion) this.spawnPickup('potion', e.cx, e.cy, 1, undefined, true);
       if (Math.random() < e.def.dropOil) this.spawnPickup('oil', e.cx, e.cy, 30, undefined, true);
       const lv = addXp(data, e.def.xp);
-      this.floatText(e.cx, e.cy - 18, `+${e.def.xp} опыта`, P.wisp3);
+      this.floatText(e.cx, e.cy - 18, tr('+{n} опыта', { n: e.def.xp }), P.wisp3);
       if (lv > 0) this.onLevelUp();
     }
     addKill(data, e.def.type);
@@ -912,7 +913,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   private onLevelUp(): void {
     audio.play('levelup');
-    this.toast(`Новый уровень: ${this.data_.player.level}! Здоровье восстановлено`, P.gold2);
+    this.toast(tr('Новый уровень: {n}! Здоровье восстановлено', { n: this.data_.player.level }), P.gold2);
     this.burst(this.player.x, this.player.y, hex(P.gold2), 20);
   }
 
@@ -930,9 +931,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
     this.spawnPickup('shard', bx, by, 1, 'boss-shard', true);
     this.questEvent({ type: 'boss' });
-    this.toast('Пепельный Король повержен! Подберите осколок его сердца', P.gold2);
+    this.toast(tr('Пепельный Король повержен! Подберите осколок его сердца'), P.gold2);
     this.relightArena();
-    this.time.delayedCall(3400, () => this.toast('Король, угасая: «Свет — это цепь, Носитель. Погаси свой — и мир наконец уснёт»', P.gray3));
+    this.time.delayedCall(3400, () => this.toast(tr('Король, угасая: «Свет — это цепь, Носитель. Погаси свой — и мир наконец уснёт»'), P.gray3));
     this.addThrone(e.home.x, e.home.y);
     audio.playMusic(this.def.music);
     for (const m of this.enemies.slice()) {
@@ -965,7 +966,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       }
     }
     this.enemies = this.enemies.filter((m) => !m.minion);
-    this.toast(`${e.def.name} повержена! Из её чрева выпал осколок сосуда`, P.gold2);
+    this.toast(tr('{name} повержена! Из её чрева выпал осколок сосуда', { name: tr(e.def.name) }), P.gold2);
     audio.playMusic(this.def.music);
     saveGame(Session.storage, SAVE_SLOTS[0], data);
   }
@@ -980,7 +981,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.cameras.main.flash(300, 190, 170, 255);
     this.spawnPickup('vessel', e.cx, e.cy, 1, `vessel-${e.choir.spawnId ?? 'choir'}`, true);
     this.spawnPickup('gear', e.cx + 12, e.cy, GEAR_CHOIR, `gear-${e.choir.spawnId ?? 'choir'}`, true);
-    this.toast('Хор Летописцев умолк. Среди праха — осколок сосуда и фонарь хора', P.gold2);
+    this.toast(tr('Хор Летописцев умолк. Среди праха — осколок сосуда и фонарь хора'), P.gold2);
     audio.playMusic(this.def.music);
     saveGame(Session.storage, SAVE_SLOTS[0], data);
   }
@@ -1023,7 +1024,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (guard.kind === 'break') {
       this.player.guardBroken(fromX, fromY);
       audio.play('guardBreak');
-      this.toast('Защита пробита!', P.red3);
+      this.toast(tr('Защита пробита!'), P.red3);
       scaled = guard.damage;
       data.player.hp = Math.max(0, data.player.hp - scaled);
       currentLevel(data).damageTaken += scaled;
@@ -1058,8 +1059,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     saveGame(Session.storage, SAVE_SLOTS[0], data);
     data.player.hp = 0; // для экрана поражения; при возрождении — полное здоровье
     Session.runtime.pendingToast = lost > 0
-      ? { msg: `Прежний отголосок развеялся: ${lost} монет потеряно`, color: P.red3 }
-      : coins > 0 ? { msg: `Ваши ${coins} монет остались на месте гибели`, color: P.wisp3 } : null;
+      ? { msg: tr('Прежний отголосок развеялся: {n} монет потеряно', { n: lost }), color: P.red3 }
+      : coins > 0 ? { msg: tr('Ваши {n} монет остались на месте гибели', { n: coins }), color: P.wisp3 } : null;
     audio.stopMusic();
     this.cameras.main.flash(300, 120, 0, 0);
     this.time.delayedCall(1300, () => openOverlay(this, 'GameOver'));
@@ -1210,9 +1211,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   onBossActivate(enemy: Enemy): void {
     audio.playMusic('boss');
-    const msg = enemy.def.type === 'boss' ? 'Пепельный Король пробудился!'
-      : enemy.def.type === 'chronicler' ? 'Хор Летописцев запевает во тьме!'
-      : `${enemy.def.name} выползает из тьмы!`;
+    const msg = enemy.def.type === 'boss' ? tr('Пепельный Король пробудился!')
+      : enemy.def.type === 'chronicler' ? tr('Хор Летописцев запевает во тьме!')
+      : tr('{name} выползает из тьмы!', { name: tr(enemy.def.name) });
     this.toast(msg, P.red3);
   }
 
@@ -1223,7 +1224,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     if (!first) return;
     audio.play('echoLost');
     this.shake(160, 0.003);
-    this.floatText(this.player.x, this.player.y - 14, 'Свет гаснет!', P.wisp3);
+    this.floatText(this.player.x, this.player.y - 14, tr('Свет гаснет!'), P.wisp3);
   }
 
   onBossPhase(enemy: Enemy): void {
@@ -1231,13 +1232,13 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       this.darkenArena(enemy);
       return;
     }
-    this.toast(enemy.def.type === 'boss' ? 'Король в ярости! Он призывает мёртвых' : `${enemy.def.name} в ярости!`, P.red3);
+    this.toast(enemy.def.type === 'boss' ? tr('Король в ярости! Он призывает мёртвых') : tr('{name} в ярости!', { name: tr(enemy.def.name) }), P.red3);
     this.cameras.main.flash(250, 255, 90, 40);
   }
 
   /** Третья фаза Короля: жаровни арены гаснут одна за другой, тьма гуще, остаётся свет фонаря героя. */
   private darkenArena(boss: Enemy): void {
-    this.toast('Король гасит пламя! Остался лишь свет вашего фонаря', P.red3);
+    this.toast(tr('Король гасит пламя! Остался лишь свет вашего фонаря'), P.red3);
     this.cameras.main.flash(300, 40, 10, 10);
     audio.playMusic('bossFinal');
     this.arenaDark = true;
@@ -1277,7 +1278,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       onClose = () => {
         if (startQuest(data, npc.questId!)) {
           audio.play('quest');
-          this.toast(`Новое задание: ${questById(npc.questId!)?.title}`, P.gold2);
+          this.toast(tr('Новое задание: {q}', { q: tr(questById(npc.questId!)?.title ?? '') }), P.gold2);
           bus.emit('quests:changed');
         }
       };
@@ -1310,7 +1311,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const data = this.data_;
     if (data.inventory.keys <= 0) {
       audio.play('denied');
-      this.toast('Заперто. Нужен ключ', P.red3);
+      this.toast(tr('Заперто. Нужен ключ'), P.red3);
       return;
     }
     data.inventory.keys--;
@@ -1320,7 +1321,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     setSolid(this.grid, e.x, e.y, false);
     this.interactables = this.interactables.filter((i) => i !== it);
     this.tweens.add({ targets: s, alpha: 0, y: s.y - 4, duration: 400, onComplete: () => s.destroy() });
-    this.toast('Дверь отперта', P.cloak3);
+    this.toast(tr('Дверь отперта'), P.cloak3);
   }
 
   /** Рычаг шортката: поднимает все решётки уровня навсегда. */
@@ -1338,7 +1339,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       this.tweens.add({ targets: gt.sprite, y: gt.sprite.y - 14, alpha: 0, duration: 900, ease: 'Quad.easeIn', onComplete: () => gt.sprite.destroy() });
     }
     this.gates = [];
-    this.toast('Где-то поднялась решётка — путь срезан', P.cloak3);
+    this.toast(tr('Где-то поднялась решётка — путь срезан'), P.cloak3);
     saveGame(Session.storage, SAVE_SLOTS[0], data);
   }
 
@@ -1356,7 +1357,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     audio.play('break');
     this.burst(x, y, hex(P.stone3), 18);
     this.shake(120, 0.003);
-    this.toast('Стена оказалась иллюзией!', P.wisp3);
+    this.toast(tr('Стена оказалась иллюзией!'), P.wisp3);
   }
 
   private breakPot(br: Breakable): void {
@@ -1375,8 +1376,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   private beaconLabel(): string {
     const data = this.data_;
-    if (currentLevel(data).beaconLit) return data.levelIndex >= LEVEL_COUNT - 1 ? 'Последний маяк горит — посмотреть финал' : 'Войти в портал';
-    return `Зажечь маяк (${data.inventory.shards}/${this.def.shardsRequired})`;
+    if (currentLevel(data).beaconLit) return data.levelIndex >= LEVEL_COUNT - 1 ? tr('Последний маяк горит — посмотреть финал') : tr('Войти в портал');
+    return tr('Зажечь маяк ({n}/{m})', { n: data.inventory.shards, m: this.def.shardsRequired });
   }
 
   private useBeacon(): void {
@@ -1392,7 +1393,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const need = this.def.shardsRequired - data.inventory.shards;
     if (need > 0) {
       audio.play('denied');
-      this.toast(`Маяк холоден. Нужно ещё осколков: ${need}`, P.red3);
+      this.toast(tr('Маяк холоден. Нужно ещё осколков: {n}', { n: need }), P.red3);
       return;
     }
     lp.beaconLit = true;
@@ -1403,11 +1404,11 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.questEvent({ type: 'beacon' });
     checkAchievements({ event: 'tick' });
     if (last) {
-      this.toast('Последний маяк зажжён! Тьма отступает...', P.gold2);
+      this.toast(tr('Последний маяк зажжён! Тьма отступает...'), P.gold2);
       this.transitioning = true;
       this.time.delayedCall(2600, () => this.onVictory(true));
     } else {
-      this.toast('Маяк зажжён! Портал открыт — войдите в него', P.gold2);
+      this.toast(tr('Маяк зажжён! Портал открыт — войдите в него'), P.gold2);
       saveGame(Session.storage, SAVE_SLOTS[0], data);
     }
   }
@@ -1448,7 +1449,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       label: () => {
         const lp = currentLevel(this.data_);
         if (lp.beaconLit) return null; // свет уже выбран
-        return isRemoved(this.data_, ASH_ENDING_ID) ? 'Пустой трон — вспомнить Пепельный Покой' : 'Пустой трон';
+        return isRemoved(this.data_, ASH_ENDING_ID) ? tr('Пустой трон — вспомнить Пепельный Покой') : tr('Пустой трон');
       },
       act: () => {
         if (isRemoved(this.data_, ASH_ENDING_ID)) this.onVictory(false, 'ash');
@@ -1467,7 +1468,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     data.player.oil = 0;
     audio.play('echoLost');
     audio.playMusic(null);
-    this.toast('Вы гасите свой фонарь...', P.gray3);
+    this.toast(tr('Вы гасите свой фонарь...'), P.gray3);
     this.tweens.add({ targets: this.playerLight, radius: 0, duration: 2400, ease: 'Quad.easeIn' });
     this.tweens.add({ targets: this.lighting, darkness: 1, duration: 2600 });
     this.time.delayedCall(3000, () => {
@@ -1505,7 +1506,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       this.burst(this.player.x, this.player.y, hex(P.slime3), 10);
     } else {
       audio.play('denied');
-      this.toast(this.data_.inventory.potions <= 0 ? 'Нет зелий' : 'Здоровье и так полное', P.gray3);
+      this.toast(this.data_.inventory.potions <= 0 ? tr('Нет зелий') : tr('Здоровье и так полное'), P.gray3);
     }
   }
 
@@ -1525,34 +1526,34 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         if (!addPotion(data)) {
           if (this.time.now > this.bagFullToastAt) {
             this.bagFullToastAt = this.time.now + 3000;
-            this.toast('Сумка полна: больше 9 зелий не унести', P.gray3);
+            this.toast(tr('Сумка полна: больше 9 зелий не унести'), P.gray3);
           }
           return;
         }
         audio.play('pickup');
-        this.toast(`Зелье здоровья (${keyLabel(Session.settings.bindings.drink)} — выпить)`, P.red3);
+        this.toast(tr('Зелье здоровья ({key} — выпить)', { key: keyLabel(Session.settings.bindings.drink) }), P.red3);
         break;
       case 'oil':
         addOil(data, value);
         audio.play('pickup');
-        this.toast(`Масло для фонаря +${value}`, P.gold2);
+        this.toast(tr('Масло для фонаря +{n}', { n: value }), P.gold2);
         break;
       case 'key':
         data.inventory.keys++;
         audio.play('pickup');
-        this.toast('Получен ключ', P.gold2);
+        this.toast(tr('Получен ключ'), P.gold2);
         break;
       case 'vessel':
         addFlaskMax(data);
         audio.play('levelup');
-        this.toast(`Осколок сосуда: Флакон Угля вмещает ${data.player.flaskMax} глотков`, P.gold2);
+        this.toast(tr('Осколок сосуда: Флакон Угля вмещает {n} глотков', { n: data.player.flaskMax }), P.gold2);
         this.burst(s.x, s.y, hex(P.gold2), 16);
         break;
       case 'echo': {
         const n = recoverEcho(data);
         Session.profile.echoes++;
         audio.play('echo');
-        this.toast(`Вы вернули свой пепел: +${n} монет`, P.wisp3);
+        this.toast(tr('Вы вернули свой пепел: +{n} монет', { n }), P.wisp3);
         this.burst(s.x, s.y, hex(P.wisp2), 18);
         saveGame(Session.storage, SAVE_SLOTS[0], data);
         break;
@@ -1562,7 +1563,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         addGear(data, g.kind, g.id);
         const def = g.kind === 'blade' ? BLADES[g.id as BladeId] : LANTERNS[g.id as LanternId];
         audio.play('levelup');
-        this.toast(`${def.name}: ${def.desc} (${keyLabel(Session.settings.bindings.inventory)} — снаряжение)`, P.gold2);
+        this.toast(tr('{name}: {desc} ({key} — снаряжение)', { name: tr(def.name), desc: tr(def.desc), key: keyLabel(Session.settings.bindings.inventory) }), P.gold2);
         this.burst(s.x, s.y, hex(P.steel2), 14);
         saveGame(Session.storage, SAVE_SLOTS[0], data);
         break;
@@ -1570,7 +1571,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
       case 'shard':
         data.inventory.shards++;
         audio.play('quest');
-        this.toast(`Осколок угля (${data.inventory.shards}/${this.def.shardsRequired})`, P.fire3);
+        this.toast(tr('Осколок угля ({n}/{m})', { n: data.inventory.shards, m: this.def.shardsRequired }), P.fire3);
         this.burst(s.x, s.y, hex(P.fire3), 14);
         this.questEvent({ type: 'shard', total: data.inventory.shards });
         break;
@@ -1583,8 +1584,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     const res = applyQuestEvent(this.data_, ev);
     for (const q of res.completed) {
       audio.play('quest');
-      const reward = q.reward ? ` Награда: ${[q.reward.coins ? `${q.reward.coins} монет` : '', q.reward.potions ? `зелья ×${q.reward.potions}` : '', q.reward.xp ? `${q.reward.xp} опыта` : ''].filter(Boolean).join(', ')}` : '';
-      this.toast(`Задание выполнено: ${q.title}.${reward}`, P.slime3);
+      const parts = q.reward ? [q.reward.coins ? tr('{n} монет', { n: q.reward.coins }) : '', q.reward.potions ? tr('зелья ×{n}', { n: q.reward.potions }) : '', q.reward.xp ? tr('{n} опыта', { n: q.reward.xp }) : ''].filter(Boolean) : [];
+      const reward = parts.length ? tr(' Награда: {list}', { list: parts.join(', ') }) : '';
+      this.toast(tr('Задание выполнено: {q}.', { q: tr(q.title) }) + reward, P.slime3);
     }
     if (res.levelsGained > 0) this.onLevelUp();
     bus.emit('quests:changed');

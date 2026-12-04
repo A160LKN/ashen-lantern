@@ -3,6 +3,8 @@
  * Чистая логика без Phaser: значения по умолчанию, проверка, обмен при конфликте, подписи клавиш.
  * Стрелки всегда двигают героя, Esc — всегда пауза/назад, мышь не переназначается.
  */
+import { tr } from '../i18n';
+
 export type Action = 'up' | 'down' | 'left' | 'right' | 'attack' | 'heavy' | 'guard' | 'roll' | 'interact' | 'drink' | 'inventory';
 
 export type Bindings = Record<Action, string>;
@@ -91,7 +93,7 @@ const NAMES: Record<string, string> = {
 /** Короткая подпись клавиши для подсказок: KeyE → E, Digit1 → 1, Space → Пробел. */
 export function keyLabel(code: string): string {
   const c = normalizeModifier(code);
-  if (NAMES[c]) return NAMES[c];
+  if (NAMES[c]) return tr(NAMES[c]);
   const m = /^(?:Key|Digit)(.)$/.exec(c) ?? /^Numpad([0-9])$/.exec(c);
   if (m) return c.startsWith('Numpad') ? `Num${m[1]}` : m[1];
   return c;

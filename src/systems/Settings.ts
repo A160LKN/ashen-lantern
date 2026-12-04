@@ -1,4 +1,5 @@
 import { STORAGE_PREFIX } from '../config';
+import { detectLang, type Lang } from '../i18n';
 import { DEFAULT_BINDINGS, sanitizeBindings, type Bindings } from './Bindings';
 import type { StorageLike } from './Storage';
 
@@ -14,6 +15,8 @@ export interface Settings {
   vibration: boolean;
   /** Привязки клавиш (переназначаются в «Настройки → Управление»). */
   bindings: Bindings;
+  /** Язык интерфейса. */
+  lang: Lang;
 }
 
 export const DIFFICULTY: Record<Difficulty, { label: string; enemyHp: number; damageTaken: number }> = {
@@ -30,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   difficulty: 'normal',
   vibration: true,
   bindings: DEFAULT_BINDINGS,
+  lang: detectLang(typeof navigator === 'undefined' ? undefined : navigator.language),
 };
 
 const KEY = `${STORAGE_PREFIX}.settings`;
@@ -47,6 +51,7 @@ export function loadSettings(storage: StorageLike): Settings {
       difficulty: raw.difficulty in DIFFICULTY ? raw.difficulty : DEFAULT_SETTINGS.difficulty,
       vibration: typeof raw.vibration === 'boolean' ? raw.vibration : DEFAULT_SETTINGS.vibration,
       bindings: sanitizeBindings(raw.bindings),
+      lang: raw.lang === 'ru' || raw.lang === 'en' ? raw.lang : DEFAULT_SETTINGS.lang,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, bindings: { ...DEFAULT_BINDINGS } };
