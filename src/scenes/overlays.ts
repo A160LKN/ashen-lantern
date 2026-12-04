@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, SAVE_SLOTS } from '../config';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { BLADES, LANTERNS } from '../data/gear';
+import { ACTIONS, canBind, DEFAULT_BINDINGS, keyLabel, rebind, type Action } from '../systems/Bindings';
 import { LEVELS } from '../data/levels';
 import { UPGRADES, UPGRADE_MAX } from '../data/upgrades';
 import { ICON } from '../graphics/objects';
@@ -121,7 +122,7 @@ export class SettingsScene extends Overlay {
     const items: { btn: UIButton; onLeft?: () => void; onRight?: () => void }[] = [];
     const valueBtns: UIButton[] = [];
     rows.forEach((r, i) => {
-      const y = top + 100 + i * 56;
+      const y = top + 92 + i * 50;
       text(this, cx - 240, y, r.label, 20).setOrigin(0, 0.5);
       const minus = new UIButton(this, cx + 40, y, 42, 42, '◄', r.left);
       const val = new UIButton(this, cx + 140, y, 140, 42, r.value(), r.right);
@@ -134,9 +135,74 @@ export class SettingsScene extends Overlay {
     });
     const refresh = () => rows.forEach((r, i) => valueBtns[i].setLabel(r.value()));
     text(this, cx, top + 432, 'Сложность влияет на здоровье врагов и получаемый урон', 14, COLORS.dim).setOrigin(0.5);
+    const controls = new UIButton(this, cx, top + 396, 300, 40, 'Управление…', () => openOverlay(this, 'Controls'));
+    items.push({ btn: controls });
     const back = new UIButton(this, cx, top + 462, 220, 40, 'Назад', () => this.close());
     items.push({ btn: back });
     this.list = new MenuList(this, items, { onCancel: () => this.close() });
+  }
+}
+
+// ------------------------------------------------------------------ Управление (переназначение клавиш)
+export class ControlsScene extends Overlay {
+  /** Действие, ждущее новую клавишу. */
+  private listening: Action | null = null;
+
+  constructor() {
+    super('Controls');
+  }
+
+  create(): void {
+    this.listening = null;
+    const { cx, top } = this.frame(640, 500, 'УПРАВЛЕНИЕ');
+    const s = Session.settings;
+    const status = text(this, cx, top + 412, '', 14, COLORS.dim).setOrigin(0.5);
+    const idle = 'Выберите действие и нажмите новую клавишу. Стрелки, мышь и Esc закреплены';
+    status.setText(idle);
+    const btns: UIButton[] = [];
+    const refresh = () => ACTIONS.forEach((a, i) => btns[i].setLabel(this.listening === a.id ? '…' : keyLabel(s.bindings[a.id])));
+    ACTIONS.forEach((a, i) => {
+      const y = top + 82 + i * 29;
+      text(this, cx - 270, y, a.label, 16).setOrigin(0, 0.5);
+      btns.push(new UIButton(this, cx + 190, y, 160, 26, '', () => {
+        this.listening = a.id;
+        status.setText(`«${a.label}»: нажмите клавишу (Esc — отмена)`).setColor(COLORS.gold);
+        refresh();
+      }, 16));
+    });
+    const intercept = (e: KeyboardEvent): boolean => {
+      const act = this.listening;
+      if (!act) return false;
+      e.preventDefault();
+      if (e.code !== 'Escape') {
+        if (!canBind(e.code)) {
+          status.setText(`Клавишу «${keyLabel(e.code)}» назначить нельзя`).setColor(COLORS.red);
+          audio.play('denied');
+          return true;
+        }
+        const res = rebind(s.bindings, act, e.code);
+        s.bindings = res.bindings;
+        persistSettings();
+        audio.play('button');
+        const swappedLabel = res.swapped ? ACTIONS.find((x) => x.id === res.swapped)!.label : '';
+        status.setText(res.swapped ? `Клавиши обменялись: «${swappedLabel}» теперь на ${keyLabel(s.bindings[res.swapped!])}` : idle)
+          .setColor(res.swapped ? COLORS.gold : COLORS.dim);
+      } else {
+        status.setText(idle).setColor(COLORS.dim);
+      }
+      this.listening = null;
+      refresh();
+      return true;
+    };
+    const reset = new UIButton(this, cx - 120, top + 456, 220, 40, 'По умолчанию', () => {
+      s.bindings = { ...DEFAULT_BINDINGS };
+      persistSettings();
+      status.setText('Привязки сброшены').setColor(COLORS.dim);
+      refresh();
+    });
+    const back = new UIButton(this, cx + 120, top + 456, 220, 40, 'Назад', () => this.close());
+    refresh();
+    this.list = new MenuList(this, [...btns.map((btn) => ({ btn })), { btn: reset }, { btn: back }], { onCancel: () => this.close(), intercept });
   }
 }
 
@@ -257,14 +323,17 @@ export class HelpScene extends Overlay {
 
   create(): void {
     const { cx, top, left } = this.frame(820, 500, 'КАК ИГРАТЬ');
+    // Клавиши берутся из текущих привязок: после переназначения справка не врёт.
+    const b = Session.settings.bindings;
+    const k = (a: Action) => keyLabel(b[a]);
     const controls = [
-      ['WASD / стрелки', 'движение'],
-      ['Shift', 'удержать — бег, коснуться — кувырок'],
-      ['Пробел / ЛКМ', 'удар; повторяйте для серии из трёх'],
-      ['R / СКМ', 'тяжёлый удар — ломает стойку'],
-      ['F / ПКМ', 'защита; вовремя — парирование'],
-      ['E · Q', 'взаимодействие · Флакон Угля'],
-      ['I / Tab · Esc', 'инвентарь · пауза'],
+      [`${k('up')}${k('left')}${k('down')}${k('right')} / стрелки`, 'движение'],
+      [k('roll'), 'удержать — бег, коснуться — кувырок'],
+      [`${k('attack')} / ЛКМ`, 'удар; повторяйте для серии из трёх'],
+      [`${k('heavy')} / СКМ`, 'тяжёлый удар — ломает стойку'],
+      [`${k('guard')} / ПКМ`, 'защита; вовремя — парирование'],
+      [`${k('interact')} · ${k('drink')}`, 'взаимодействие · Флакон Угля'],
+      [`${k('inventory')} / Tab · Esc`, 'инвентарь · пауза'],
     ];
     controls.forEach(([k, v], i) => {
       text(this, left + 40, top + 84 + i * 30, k, 17, COLORS.gold).setOrigin(0, 0.5);

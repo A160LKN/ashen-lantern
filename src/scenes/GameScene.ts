@@ -18,6 +18,7 @@ import { hex, P } from '../graphics/palette';
 import { audio } from '../systems/Audio';
 import { COMBAT, resolveGuard, strikeDamage } from '../systems/Combat';
 import { DARKNESS, playerLightMult } from '../systems/Darkness';
+import { keyLabel } from '../systems/Bindings';
 import { BTN, gamepad } from '../systems/Gamepad';
 import {
   addCoins, addFlaskMax, addGear, addKill, addOil, addPotion, addXp, advanceLevel, createNewGame, currentLevel, dieAndDropEcho, getDerived,
@@ -77,7 +78,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private solids!: Phaser.Physics.Arcade.StaticGroup;
   private interactables: Interactable[] = [];
   private breakables: Breakable[] = [];
-  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  /** Зажатые клавиши (коды; правые модификаторы приведены к левым). */
+  private held = new Set<string>();
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private ambientZone = new Phaser.Geom.Rectangle(0, 0, 320, 180);
   private promptIcon!: Phaser.GameObjects.Image;
@@ -527,22 +529,24 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   // ------------------------------------------------------------------ ввод
   private setupInput(): void {
-    const kb = this.input.keyboard!;
-    this.keys = kb.addKeys({
-      W: 'W', A: 'A', S: 'S', D: 'D', UP: 'UP', DOWN: 'DOWN', LEFT: 'LEFT', RIGHT: 'RIGHT',
-      SHIFT: 'SHIFT', E: 'E', SPACE: 'SPACE', ESC: 'ESC', I: 'I', TAB: 'TAB', Q: 'Q', F: 'F', R: 'R',
-    }) as Record<string, Phaser.Input.Keyboard.Key>;
+    // Пробел, Tab и стрелки не должны прокручивать страницу и уводить фокус из игры.
+    this.input.keyboard?.addCapture('SPACE,TAB,UP,DOWN,LEFT,RIGHT');
     this.input.mouse?.disableContextMenu();
     this.pressed = new Set();
+    this.held = new Set();
+    // Привязки читаются из настроек при каждом нажатии: смена в меню паузы действует сразу.
+    const code = (e: KeyboardEvent) => e.code.replace(/^(Shift|Control|Alt)Right$/, '$1Left');
     onSceneKeyDown(this, (e) => {
+      this.held.add(code(e));
       if (e.repeat) return;
-      this.pressed.add(e.code);
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.shiftHeld = 0;
+      this.pressed.add(code(e));
+      if (code(e) === Session.settings.bindings.roll) this.shiftHeld = 0;
     });
-    // Shift: короткое нажатие — кувырок, удержание — бег (как в классических soulslike).
+    // Кувырок: короткое нажатие — кувырок, удержание — бег (как в классических soulslike).
     const onKeyUp = (e: KeyboardEvent) => {
+      this.held.delete(code(e));
       if (!this.sys.isActive()) return;
-      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && this.shiftHeld >= 0) {
+      if (code(e) === Session.settings.bindings.roll && this.shiftHeld >= 0) {
         if (this.shiftHeld <= ROLL_TAP_MS) this.rollQueued = true;
         this.shiftHeld = -1;
       }
@@ -568,6 +572,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private onBlur(): void {
     this.input.keyboard?.resetKeys();
     this.pressed.clear();
+    this.held.clear();
+    this.shiftHeld = -1;
   }
 
   private setupParticles(): void {
@@ -672,22 +678,23 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
     if (this.physics.world.isPaused && !this.dialogOpen) this.physics.world.resume();
 
-    const k = this.keys;
+    const b = Session.settings.bindings;
+    const down = (c: string) => this.held.has(c);
     const pad = gamepad.state;
     const locked = time < this.inputLockUntil || this.dead;
     // Геймпад: B — касание кувырок, удержание бег; RB/Y — удары, RT — тяжёлый, LB/LT — защита, X — флакон.
     const padRoll = pad.released.has(BTN.B) && this.padBHeld >= 0 && this.padBHeld <= ROLL_TAP_MS;
     if (!pad.held.has(BTN.B)) this.padBHeld = -1;
-    const kmx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
-    const kmy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
+    const kmx = (down(b.right) || down('ArrowRight') ? 1 : 0) - (down(b.left) || down('ArrowLeft') ? 1 : 0);
+    const kmy = (down(b.down) || down('ArrowDown') ? 1 : 0) - (down(b.up) || down('ArrowUp') ? 1 : 0);
     const mx = locked ? 0 : kmx !== 0 || kmy !== 0 ? kmx : pad.lx;
     const my = locked ? 0 : kmx !== 0 || kmy !== 0 ? kmy : pad.ly;
-    const attack = !locked && (k.SPACE.isDown || pressed.has('Space') || this.queuedAttack || pad.held.has(BTN.RB));
-    const heavy = !locked && (pressed.has('KeyR') || this.heavyQueued || pad.pressed.has(BTN.RT) || pad.pressed.has(BTN.Y));
-    const guard = !locked && (k.F.isDown || this.input.activePointer.rightButtonDown() || pad.held.has(BTN.LB) || pad.held.has(BTN.LT));
+    const attack = !locked && (down(b.attack) || pressed.has(b.attack) || this.queuedAttack || pad.held.has(BTN.RB));
+    const heavy = !locked && (pressed.has(b.heavy) || this.heavyQueued || pad.pressed.has(BTN.RT) || pad.pressed.has(BTN.Y));
+    const guard = !locked && (down(b.guard) || this.input.activePointer.rightButtonDown() || pad.held.has(BTN.LB) || pad.held.has(BTN.LT));
     const roll = !locked && (this.rollQueued || padRoll);
-    const drink = !locked && (pressed.has('KeyQ') || pad.pressed.has(BTN.X));
-    const sprint = k.SHIFT.isDown || pad.held.has(BTN.B);
+    const drink = !locked && (pressed.has(b.drink) || pad.pressed.has(BTN.X));
+    const sprint = down(b.roll) || pad.held.has(BTN.B);
     const aim = this.queuedAttack || this.heavyQueued ? this.queuedAim : undefined;
     this.player.setStaminaMax(derived.maxStamina);
     this.player.updatePlayer(dt, { mx, my, sprint, attack, heavy, guard, roll, drink, aim }, derived);
@@ -700,14 +707,14 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
     for (const e of this.enemies) e.updateAI(dt);
     this.updatePickups();
-    this.updateInteraction(locked, pressed.has('KeyE'));
+    this.updateInteraction(locked, pressed.has(b.interact));
 
     if (!locked) {
       if (pressed.has('Escape')) {
         openOverlay(this, 'Pause');
         return;
       }
-      if (pressed.has('KeyI') || pressed.has('Tab')) {
+      if (pressed.has(b.inventory) || pressed.has('Tab')) {
         openOverlay(this, 'Inventory');
         return;
       }
@@ -749,6 +756,9 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
     if (best && !this.dead) {
       Session.runtime.prompt = bestLabel!;
+      // Над предметом — колпачок «E»; при другой привязке или геймпаде — пустой (точная кнопка в подсказке HUD).
+      const plainE = gamepad.lastDevice !== 'gamepad' && Session.settings.bindings.interact === 'KeyE';
+      this.promptIcon.setTexture(plainE ? 'key-e' : 'key-blank');
       this.promptIcon.setVisible(true).setPosition(best.x, best.y - 16 + Math.sin(this.time.now / 200) * 1.5);
       if (!locked && interactPressed) best.act();
     } else {
@@ -1516,7 +1526,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
           return;
         }
         audio.play('pickup');
-        this.toast('Зелье здоровья (Q — выпить)', P.red3);
+        this.toast(`Зелье здоровья (${keyLabel(Session.settings.bindings.drink)} — выпить)`, P.red3);
         break;
       case 'oil':
         addOil(data, value);
@@ -1547,7 +1557,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         addGear(data, g.kind, g.id);
         const def = g.kind === 'blade' ? BLADES[g.id as BladeId] : LANTERNS[g.id as LanternId];
         audio.play('levelup');
-        this.toast(`${def.name}: ${def.desc} (I — снаряжение)`, P.gold2);
+        this.toast(`${def.name}: ${def.desc} (${keyLabel(Session.settings.bindings.inventory)} — снаряжение)`, P.gold2);
         this.burst(s.x, s.y, hex(P.steel2), 14);
         saveGame(Session.storage, SAVE_SLOTS[0], data);
         break;

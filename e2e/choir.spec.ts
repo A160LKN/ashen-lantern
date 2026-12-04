@@ -60,7 +60,8 @@ test('победа: осколок сосуда, достижение, хор н
   expect((await state(page)).boss).toBeNull();
   expect(await A(page, 'return !!A.session.profile.unlocked.silence')).toBe(true);
   const flask0 = (await state(page)).flaskMax;
-  await A(page, `${game} const p = g.pickups.getChildren().find(c => c.getData('kind') === 'vessel' && String(c.getData('id')).startsWith('vessel-C')); g.player.body.reset(p.x, p.y - 3)`);
+  // Подбираем только сосуд: герой не идёт к нему, иначе мог бы заодно подобрать лежащий рядом фонарь Хора.
+  await A(page, `${game} const p = g.pickups.getChildren().find(c => c.getData('kind') === 'vessel' && String(c.getData('id')).startsWith('vessel-C')); p.setData('readyAt', 0); g.tryCollect(p)`);
   await frames(page, 5);
   expect((await state(page)).flaskMax).toBe(flask0 + 1);
   await A(page, 'A.game.scene.getScene("Game").scene.restart()');

@@ -1,4 +1,5 @@
 import { STORAGE_PREFIX } from '../config';
+import { DEFAULT_BINDINGS, sanitizeBindings, type Bindings } from './Bindings';
 import type { StorageLike } from './Storage';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
@@ -11,6 +12,8 @@ export interface Settings {
   difficulty: Difficulty;
   /** Вибрация геймпада. */
   vibration: boolean;
+  /** Привязки клавиш (переназначаются в «Настройки → Управление»). */
+  bindings: Bindings;
 }
 
 export const DIFFICULTY: Record<Difficulty, { label: string; enemyHp: number; damageTaken: number }> = {
@@ -26,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showFps: false,
   difficulty: 'normal',
   vibration: true,
+  bindings: DEFAULT_BINDINGS,
 };
 
 const KEY = `${STORAGE_PREFIX}.settings`;
@@ -33,7 +37,7 @@ const KEY = `${STORAGE_PREFIX}.settings`;
 export function loadSettings(storage: StorageLike): Settings {
   try {
     const raw = JSON.parse(storage.getItem(KEY) ?? 'null');
-    if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS };
+    if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS, bindings: { ...DEFAULT_BINDINGS } };
     const vol = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
     return {
       musicVolume: vol(raw.musicVolume, DEFAULT_SETTINGS.musicVolume),
@@ -42,9 +46,10 @@ export function loadSettings(storage: StorageLike): Settings {
       showFps: typeof raw.showFps === 'boolean' ? raw.showFps : DEFAULT_SETTINGS.showFps,
       difficulty: raw.difficulty in DIFFICULTY ? raw.difficulty : DEFAULT_SETTINGS.difficulty,
       vibration: typeof raw.vibration === 'boolean' ? raw.vibration : DEFAULT_SETTINGS.vibration,
+      bindings: sanitizeBindings(raw.bindings),
     };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return { ...DEFAULT_SETTINGS, bindings: { ...DEFAULT_BINDINGS } };
   }
 }
 

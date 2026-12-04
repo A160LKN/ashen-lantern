@@ -49,7 +49,7 @@ export function checkAchievements(ctx: Omit<AchContext, 'data'> & { data?: GameD
   }
 }
 
-const OVERLAYS = ['Pause', 'Inventory', 'Shop', 'Settings', 'SaveLoad', 'GameOver', 'Victory', 'Achievements', 'Help', 'Throne'];
+const OVERLAYS = ['Pause', 'Inventory', 'Shop', 'Settings', 'SaveLoad', 'GameOver', 'Victory', 'Achievements', 'Help', 'Throne', 'Controls'];
 
 /** Запускает игровую сцену с указанными данными, закрывая все остальные экраны. */
 export function launchGame(scene: Phaser.Scene, data: GameData): void {

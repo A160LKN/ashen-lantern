@@ -337,7 +337,7 @@ export const iconFrames = (): HTMLCanvasElement[] => {
   ];
 };
 
-export const keyPromptFrame = (letter: 'E'): HTMLCanvasElement =>
+export const keyPromptFrame = (letter: 'E' | ''): HTMLCanvasElement =>
   frame(9, 10, (p) => {
     p.rect(0, 0, 9, 9, P.ui2);
     p.rect(0, 8, 9, 2, P.ui0);

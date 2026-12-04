@@ -7,12 +7,13 @@ import { LEVELS } from '../data/levels';
 import { ICON } from '../graphics/objects';
 import { hex, P } from '../graphics/palette';
 import { audio } from '../systems/Audio';
+import { keyLabel } from '../systems/Bindings';
 import { gamepad } from '../systems/Gamepad';
 import { getDerived, xpToNext } from '../systems/GameState';
 import { levelQuests } from '../systems/Quests';
 import { bus } from '../core/EventBus';
 import { Session } from '../systems/Session';
-import { COLORS, icon, onSceneKeyDown, panel, text } from '../ui/widgets';
+import { ButtonGlyph, COLORS, icon, onSceneKeyDown, panel, text } from '../ui/widgets';
 
 interface DialogState {
   name: string;
@@ -32,7 +33,8 @@ export class UIScene extends Phaser.Scene {
   private questPanel!: Phaser.GameObjects.Image;
   private promptBox!: Phaser.GameObjects.Container;
   private promptText!: Phaser.GameObjects.Text;
-  private promptKey!: Phaser.GameObjects.Image;
+  private promptKey!: ButtonGlyph;
+  private drinkKey!: ButtonGlyph;
   private toasts: Phaser.GameObjects.Container[] = [];
   private bossBox!: Phaser.GameObjects.Container;
   private bossName!: Phaser.GameObjects.Text;
@@ -72,7 +74,7 @@ export class UIScene extends Phaser.Scene {
       icon(this, x, 150, ic);
       this.counters[k] = text(this, x + 18, 150, '0', 18).setOrigin(0, 0.5);
     }
-    text(this, 140, 150, 'Q', 12, COLORS.dim).setOrigin(0, 0.5).setPosition(138, 160);
+    this.drinkKey = new ButtonGlyph(this, 152, 158, 'Q', 'key', 7);
 
     // Задания
     this.questPanel = panel(this, GAME_WIDTH - 156, 70, 300, 120, 'dark');
@@ -81,8 +83,8 @@ export class UIScene extends Phaser.Scene {
     // Подсказка взаимодействия
     const pbg = panel(this, 0, 0, 420, 42, 'panel');
     this.promptText = text(this, 14, 0, '', 18).setOrigin(0.5);
-    const keyE = (this.promptKey = this.add.image(-182, 0, 'key-e', 0).setScale(3));
-    this.promptBox = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT - 120, [pbg, keyE, this.promptText]).setVisible(false);
+    this.promptKey = new ButtonGlyph(this, -182, 0, 'E');
+    this.promptBox = this.add.container(GAME_WIDTH / 2, GAME_HEIGHT - 120, [pbg, this.promptKey, this.promptText]).setVisible(false);
 
     // Полоса босса
     const bbg = panel(this, 0, 0, 600, 54, 'dark');
@@ -112,7 +114,7 @@ export class UIScene extends Phaser.Scene {
 
     onSceneKeyDown(this, (e) => {
       if (!this.dialog) return;
-      if (['KeyE', 'Space', 'Enter'].includes(e.code)) this.advanceDialog();
+      if (['KeyE', 'Space', 'Enter', Session.settings.bindings.interact].includes(e.code)) this.advanceDialog();
       if (e.code === 'Escape') this.closeDialog();
     });
     this.input.on('pointerdown', () => {
@@ -265,11 +267,13 @@ export class UIScene extends Phaser.Scene {
     const prompt = this.dialog ? '' : Session.runtime.prompt;
     this.promptBox.setVisible(!!prompt);
     if (prompt) {
-      // С геймпада подсказываем кнопку A вместо клавиши E.
-      const pad = gamepad.lastDevice === 'gamepad';
-      this.promptKey.setVisible(!pad);
-      this.promptText.setText(pad ? `[A] ${prompt}` : prompt);
+      this.promptText.setText(prompt);
     }
+    // Значки кнопок следуют за последним устройством ввода и переназначенными клавишами.
+    const pad = gamepad.lastDevice === 'gamepad';
+    const b = Session.settings.bindings;
+    this.promptKey.set(pad ? 'A' : keyLabel(b.interact), pad ? 'pad' : 'key');
+    this.drinkKey.set(pad ? 'X' : keyLabel(b.drink), pad ? 'pad' : 'key');
 
     // Босс
     const boss = Session.runtime.boss;

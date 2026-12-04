@@ -97,5 +97,6 @@ export function generateAllTextures(scene: Phaser.Scene): void {
   addSingle(scene, 'glow', O.glowStamp(64));
   addSingle(scene, 'alert', O.alertFrame());
   addSingle(scene, 'key-e', O.keyPromptFrame('E'));
+  addSingle(scene, 'key-blank', O.keyPromptFrame(''));
   addStrip(scene, 'icons', O.iconFrames());
 }
