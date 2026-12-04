@@ -6,8 +6,10 @@ import { loadSettings, saveSettings, type Settings } from './Settings';
 import { getBrowserStorage, type StorageLike } from './Storage';
 import { bus } from '../core/EventBus';
 import { setLang } from '../i18n';
+import { getDesktop } from '../platform/desktop';
 
-const storage: StorageLike = getBrowserStorage();
+/** В настольной оболочке — файлы в папке пользователя, в браузере — localStorage. */
+const storage: StorageLike = getDesktop()?.storage ?? getBrowserStorage();
 
 export const Session = {
   storage,
@@ -32,6 +34,8 @@ export const Session = {
 };
 
 setLang(Session.settings.lang);
+// Достижения, открытые до подключения Steam (или в другой сборке), догоняются при запуске.
+for (const id of Object.keys(Session.profile.unlocked)) getDesktop()?.unlockAchievement(id);
 
 export function persistSettings(): void {
   saveSettings(storage, Session.settings);
@@ -48,7 +52,10 @@ export function checkAchievements(ctx: Omit<AchContext, 'data'> & { data?: GameD
   const got = evaluateAchievements(Session.profile, { ...ctx, data });
   if (got.length) {
     persistProfile();
-    for (const a of got) bus.emit('achievement', a);
+    for (const a of got) {
+      getDesktop()?.unlockAchievement(a.id);
+      bus.emit('achievement', a);
+    }
   }
 }
 

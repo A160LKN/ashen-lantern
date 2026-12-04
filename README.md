@@ -64,6 +64,11 @@ npm run test:all     # линтер, типы, юнит с покрытием, E
 Отдельно: `npm test` (юнит), `npm run test:coverage`, `npm run test:e2e` (поднимет production-сборку на порту 4173),
 `npm run build` (сборка в `dist/`). Перед первым запуском E2E: `npx playwright install chromium firefox`.
 
+**Настольная версия (Windows/Linux, Electron):** после `npm run build` — `cd desktop && npm install && npm start`.
+Сохранения хранятся файлами, полный экран — F11. Steam подключается по желанию. Подробнее — [desktop/README.md](desktop/README.md).
+
+**Языки:** русский и английский, выбор в «Настройки → Язык / Language» (по умолчанию — язык системы).
+
 ## Управление
 
 | Клавиатура / мышь | Геймпад | Действие |

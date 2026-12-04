@@ -23,7 +23,7 @@ test('переключение языка в настройках перестр
   await press(page, 'Enter');
   await waitForScene(page, 'Settings');
   await page.waitForTimeout(250);
-  await press(page, 'ArrowDown', 6); // «Язык / Language»
+  await press(page, 'ArrowDown', 7); // «Язык / Language»
   await press(page, 'ArrowRight');
   await expect.poll(() => A(page, 'return A.session.settings.lang')).toBe('en');
   await expect.poll(() => texts(page, 'Settings')).toContain('SETTINGS');

@@ -326,4 +326,5 @@ export const EN: Record<string, string> = {
   "Недостаточно монет": "Not enough coins",
   "Лечит 45% здоровья ({key})": "Heals 45% health ({key})",
   "Начать новую игру?\nАвтосохранение будет перезаписано.\nРучные слоты 1–3 сохранятся.": "Start a new game?\nThe autosave will be overwritten.\nManual slots 1–3 are kept.",
+  "Полный экран": "Fullscreen",
 };

@@ -23,7 +23,7 @@ async function openControls(page: Page): Promise<void> {
   await press(page, 'Enter');
   await waitForScene(page, 'Settings');
   await page.waitForTimeout(250);
-  await press(page, 'ArrowDown', 7); // после строки «Язык»
+  await press(page, 'ArrowDown', 8); // после строк «Полный экран» и «Язык»
   await press(page, 'Enter');
   await waitForScene(page, 'Controls');
   await page.waitForTimeout(250);

@@ -8,6 +8,7 @@ import { ACTIONS, canBind, DEFAULT_BINDINGS, keyLabel, rebind, type Action } fro
 import { LEVELS } from '../data/levels';
 import { UPGRADES, UPGRADE_MAX } from '../data/upgrades';
 import { ICON } from '../graphics/objects';
+import { isFullscreen, setFullscreen } from '../platform/desktop';
 import { audio } from '../systems/Audio';
 import { gamepad, setRumble } from '../systems/Gamepad';
 import { buyUpgrade, createNewGame, currentLevel, cycleGear, getDerived, totalKills, upgradeCost, usePotion, xpToNext } from '../systems/GameState';
@@ -103,7 +104,7 @@ export class SettingsScene extends Overlay {
   }
 
   create(): void {
-    const { cx, top } = this.frame(560, 490, tr('НАСТРОЙКИ'));
+    const { cx, top } = this.frame(560, 530, tr('НАСТРОЙКИ'));
     const s = Session.settings;
     const diffs: Difficulty[] = ['easy', 'normal', 'hard'];
     const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -122,6 +123,11 @@ export class SettingsScene extends Overlay {
       setRumble(s.vibration);
       apply();
       if (s.vibration) gamepad.rumble(120, 0.6);
+    };
+    const toggleFull = () => {
+      setFullscreen(!isFullscreen());
+      // Браузер и окно переключаются асинхронно — подпись обновляется чуть позже.
+      this.time.delayedCall(250, refresh);
     };
     const cycleLang = () => {
       s.lang = s.lang === 'ru' ? 'en' : 'ru';
@@ -142,16 +148,17 @@ export class SettingsScene extends Overlay {
       { label: tr('Показывать FPS'), value: () => (s.showFps ? tr('Вкл') : tr('Выкл')), left: () => { s.showFps = !s.showFps; apply(); }, right: () => { s.showFps = !s.showFps; apply(); } },
       { label: tr('Сложность'), value: () => tr(DIFFICULTY[s.difficulty].label), left: () => cycleDiff(-1), right: () => cycleDiff(1) },
       { label: tr('Вибрация геймпада'), value: () => (s.vibration ? tr('Вкл') : tr('Выкл')), left: () => toggleVib(), right: () => toggleVib() },
+      { label: tr('Полный экран'), value: () => (isFullscreen() ? tr('Вкл') : tr('Выкл')), left: toggleFull, right: toggleFull },
       { label: 'Язык / Language', value: () => LANGS.find((l) => l.id === s.lang)!.label, left: cycleLang, right: cycleLang },
     ];
     const items: { btn: UIButton; onLeft?: () => void; onRight?: () => void }[] = [];
     const valueBtns: UIButton[] = [];
     rows.forEach((r, i) => {
-      const y = top + 86 + i * 44;
+      const y = top + 80 + i * 42;
       text(this, cx - 240, y, r.label, 20).setOrigin(0, 0.5);
-      const minus = new UIButton(this, cx + 40, y, 38, 38, '◄', r.left);
-      const val = new UIButton(this, cx + 140, y, 140, 38, r.value(), r.right);
-      const plus = new UIButton(this, cx + 240, y, 38, 38, '►', r.right);
+      const minus = new UIButton(this, cx + 40, y, 36, 36, '◄', r.left);
+      const val = new UIButton(this, cx + 140, y, 140, 36, r.value(), r.right);
+      const plus = new UIButton(this, cx + 240, y, 36, 36, '►', r.right);
       valueBtns.push(val);
       items.push({ btn: val, onLeft: r.left, onRight: r.right });
       // Боковые кнопки управляются мышью; клавиатура — стрелками влево/вправо.
@@ -159,10 +166,10 @@ export class SettingsScene extends Overlay {
       plus.label.setFontSize(16);
     });
     const refresh = () => rows.forEach((r, i) => valueBtns[i].setLabel(r.value()));
-    text(this, cx, top + 432, tr('Сложность влияет на здоровье врагов и получаемый урон'), 14, COLORS.dim).setOrigin(0.5);
-    const controls = new UIButton(this, cx, top + 396, 300, 40, tr('Управление…'), () => openOverlay(this, 'Controls'));
+    text(this, cx, top + 464, tr('Сложность влияет на здоровье врагов и получаемый урон'), 14, COLORS.dim).setOrigin(0.5);
+    const controls = new UIButton(this, cx, top + 424, 300, 40, tr('Управление…'), () => openOverlay(this, 'Controls'));
     items.push({ btn: controls });
-    const back = new UIButton(this, cx, top + 462, 220, 40, tr('Назад'), () => this.close());
+    const back = new UIButton(this, cx, top + 500, 220, 40, tr('Назад'), () => this.close());
     items.push({ btn: back });
     this.list = new MenuList(this, items, { onCancel: () => this.close() });
   }

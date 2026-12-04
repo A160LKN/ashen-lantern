@@ -15,15 +15,18 @@
 | Tauri | маленькая сборка | системный WebView (WebKitGTK на Linux/Steam Deck — другая производительность WebGL и звука), интеграция Steam через Rust | запасной вариант |
 | NW.js | похож на Electron | меньше сообщество | нет |
 
-Оверлей Steam в Electron требует запуска с `--in-process-gpu` и отключённого `sandbox` для окна игры —
-проверяется вручную на Windows (автоматически не проверить).
+**Сделано (04.12.2026) — `desktop/`, подробности в [desktop/README.md](../../desktop/README.md):**
+1. ✅ Electron-оболочка: окно 1280×720, полный экран (F11 / Alt+Enter / настройки) с запоминанием, загрузка `dist/`.
+2. ✅ Слой платформы `src/platform/desktop.ts`: хранилище, полный экран, `unlockAchievement`. В вебе — заглушка.
+3. ✅ Сохранения в файлах в папке пользователя вместо `localStorage`. Для Steam Cloud достаточно включить
+   Auto-Cloud на папку `saves` (настройка в Steamworks, без кода).
+4. ✅ `electron-builder`: `npm run dist:dir` (Linux) и `npm run dist:win` (Windows x64) собираются,
+   Linux-сборка проверена смоук-тестом. Windows-сборка на железе не запускалась.
+5. ✅ steamworks.js (необязательная зависимость). Достижения открываются в Steam, если задан App ID и запущен
+   клиент, иначе ничего не делают. Оверлей включает `electronEnableSteamOverlay()`. Работу оверлея нужно проверить
+   вручную в клиенте Steam.
 
-**План работ (P3, после контента):**
-1. `desktop/` — main-процесс Electron: окно 1280×720, полноэкранный режим, загрузка `dist/index.html`.
-2. Слой платформы `src/platform/` с интерфейсом `unlockAchievement / cloudSave / isSteamDeck`; веб-версия — заглушка.
-3. Сохранения: в десктопе писать файлы в каталог пользователя (Steam Cloud синхронизирует каталог через Auto-Cloud,
-   без кода) вместо `localStorage`. Интерфейс `StorageLike` уже позволяет подменить хранилище.
-4. Сборка `electron-builder` для Windows x64 и Linux x64 (Steam Deck запускает Linux-сборку нативно).
+Не сделано: подпись кода, сборка для macOS (нужна машина Apple), проверка на Steam Deck.
 
 ## 2. Steamworks: что нужно от владельца
 
@@ -47,7 +50,7 @@
 {
   "AppID" "APP_ID"
   "Desc" "Ashen Lantern build"
-  "ContentRoot" "../release/"
+  "ContentRoot" "../desktop/release/"
   "BuildOutput" "../steam-output/"
   "Depots"
   {
@@ -66,6 +69,8 @@ steamcmd +login STEAM_USER +run_app_build ../steam/app_build.vdf +quit
 Затем в Steamworks → Builds выставить сборку на ветку `beta`, проверить, потом на `default`.
 
 **Launch options:** Windows — `AshenLantern.exe`; Linux — `ashen-lantern` (Steam Linux Runtime 3.0 «sniper»).
+Имена задаёт `desktop/package.json` (`build.win/linux.executableName`). Для локальной проверки достижений
+положить `steam_appid.txt` с App ID рядом с программой. Steam при запуске из библиотеки передаёт App ID сам.
 
 ## 4. Достижения Steam
 

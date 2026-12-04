@@ -64,6 +64,11 @@ npm run test:all     # lint, types, unit tests with coverage, E2E
 Separately: `npm test` (unit), `npm run test:coverage`, `npm run test:e2e` (serves the production build on port 4173),
 `npm run build` (build to `dist/`). Before the first E2E run: `npx playwright install chromium firefox`.
 
+**Desktop version (Windows/Linux, Electron):** after `npm run build`, run `cd desktop && npm install && npm start`.
+Saves are stored as files, F11 toggles fullscreen, Steam integration is optional. See [desktop/README.md](desktop/README.md) (in Russian).
+
+**Languages:** Russian and English, switch in Settings → Язык / Language (defaults to the system language).
+
 ## Controls
 
 | Keyboard / mouse | Gamepad | Action |

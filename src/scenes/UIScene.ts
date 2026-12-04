@@ -75,7 +75,8 @@ export class UIScene extends Phaser.Scene {
       icon(this, x, 150, ic);
       this.counters[k] = text(this, x + 18, 150, '0', 18).setOrigin(0, 0.5);
     }
-    this.drinkKey = new ButtonGlyph(this, 152, 158, 'Q', 'key', 7);
+    // Значок клавиши флакона — уголком под иконкой, не заслоняя счётчик «3/3».
+    this.drinkKey = new ButtonGlyph(this, 120, 163, 'Q', 'key', 7);
 
     // Задания
     this.questPanel = panel(this, GAME_WIDTH - 156, 70, 300, 120, 'dark');
