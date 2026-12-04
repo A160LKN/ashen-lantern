@@ -261,6 +261,71 @@ export function buildHumanoidFrames(look: Look): HTMLCanvasElement[] {
   return frames;
 }
 
+// ---------------- Дополнительные кадры героя: защита и кувырок ----------------
+/** Лист `player-x`: по 2 кадра защиты на направление (вниз, вверх, вбок), затем 4 кадра кувырка. */
+export const PLAYER_X = { guard: (d: number) => [d * 2, d * 2 + 1], roll: [6, 7, 8, 9] } as const;
+
+function drawGuard(p: Painter, look: Look, dir: SheetDir, b: number): void {
+  // Ноги чуть шире — стойка; корпус и голова как обычно, руки и клинок — поперёк удара.
+  const pose: Pose = { bob: b, legA: 0, legB: 0, stride: 1, arm: 0, atk: 0, hurt: false };
+  const w = look.weapon ?? P.steel2;
+  if (dir === 'side') {
+    p.rect(5, 12, 2, 3, look.boots);
+    p.rect(5, 12, 2, 2, look.legs);
+    p.rect(9, 12, 2, 3, look.boots);
+    p.rect(9, 12, 2, 2, look.legs);
+    p.rect(5, 7 + b, 6, 5, look.body);
+    p.rect(5, 7 + b, 1, 5, look.bodyDark);
+    p.rect(5, 11 + b, 6, 1, look.bodyDark);
+    p.rect(6, 10 + b, 4, 1, look.trim);
+    if (look.item) drawItem(p, look, 3, 10 + b);
+    drawHead(p, look, dir, b, 0);
+    // Рука вперёд, клинок вертикально перед лицом.
+    p.rect(9, 8 + b, 3, 2, look.bodyDark);
+    p.rect(12, 1 + b, 1, 9, w);
+    p.px(12, 1 + b, P.white);
+    p.rect(11, 9 + b, 3, 1, P.gold1);
+    return;
+  }
+  drawBody(p, { ...look, weapon: null, item: dir === 'up' ? look.item : null }, dir, pose);
+  // Обе руки подняты, клинок горизонтально на уровне груди (вверх — над плечами).
+  const y = dir === 'down' ? 8 + b : 6 + b;
+  p.rect(3, y, 1, 2, look.bodyDark);
+  p.rect(12, y, 1, 2, look.bodyDark);
+  p.rect(1, y - 1, 14, 1, w);
+  p.px(dir === 'down' ? 14 : 1, y - 1, P.white);
+  p.rect(dir === 'down' ? 11 : 3, y - 2, 1, 3, P.gold1);
+}
+
+function drawRoll(p: Painter, look: Look, i: number): void {
+  if (i === 0 || i === 3) {
+    // Присед перед кувырком и подъём после: корпус ниже, голова втянута.
+    drawBody(p, { ...look, item: null }, 'side', { bob: 2, legA: 0, legB: 0, stride: i === 0 ? 1 : -1, arm: 1, atk: 0, hurt: false });
+    return;
+  }
+  // Клубок: плащ, кайма и сапоги на разных местах — вращение читается без поворота спрайта.
+  p.circle(8, 10, 5, look.hood);
+  p.circle(8, 10, 3, look.body);
+  if (i === 1) {
+    p.rect(4, 10, 9, 1, look.trim);
+    p.rect(11, 12, 2, 2, look.boots);
+    p.rect(5, 6, 3, 2, look.hoodDark);
+    p.px(9, 9, P.fire3);
+  } else {
+    p.rect(8, 6, 1, 9, look.trim);
+    p.rect(3, 8, 2, 2, look.boots);
+    p.rect(9, 13, 3, 1, look.hoodDark);
+    p.px(7, 11, P.fire3);
+  }
+}
+
+export function buildPlayerExtraFrames(look: Look): HTMLCanvasElement[] {
+  const frames: HTMLCanvasElement[] = [];
+  for (const dir of SHEET_DIRS) for (const b of [0, 1]) frames.push(frame(16, 16, (p) => drawGuard(p, look, dir, b), P.outline));
+  for (let i = 0; i < 4; i++) frames.push(frame(16, 16, (p) => drawRoll(p, look, i), P.outline));
+  return frames;
+}
+
 // ---------------- Слизень ----------------
 interface BlobPose {
   w: number;

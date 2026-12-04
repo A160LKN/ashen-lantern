@@ -227,15 +227,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.stepTimer = speed > stats.speed ? 220 : 320;
       }
     }
-    this.playMove(moving, speed > stats.speed);
+    this.playMove(moving, speed > stats.speed, guarding);
     this.syncShadow();
   }
 
-  private playMove(moving: boolean, fast: boolean): void {
+  private playMove(moving: boolean, fast: boolean, guarding = false): void {
     const dir = sheetDir(this.facing);
     this.setFlipX(this.facing === 'left');
-    const animKey = charAnim('player', moving ? 'walk' : 'idle', dir);
-    this.anims.timeScale = moving && fast ? 1.6 : 1;
+    // В защите — свой кадр: клинок поперёк удара (шаг в защите медленный, ходьба не нужна).
+    const animKey = guarding ? charAnim('player-x', 'guard', dir) : charAnim('player', moving ? 'walk' : 'idle', dir);
+    this.anims.timeScale = moving && fast && !guarding ? 1.6 : 1;
     if (this.anims.currentAnim?.key !== animKey) this.play(animKey, true);
   }
 
@@ -247,10 +248,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.spend(COMBAT.roll.stamina, 650);
     this.facing = vecToDir(dx, dy, this.facing);
     this.setFlipX(this.facing === 'left');
-    this.anims.timeScale = 2.6;
-    this.play(charAnim('player', 'walk', sheetDir(this.facing)), true);
-    const spin = this.facing === 'left' ? -360 : 360;
-    this.scene.tweens.add({ targets: this, angle: spin, duration: COMBAT.roll.duration - 40, ease: 'Sine.easeInOut', onComplete: () => this.setAngle(0) });
+    // Отдельные кадры кувырка: присед → клубок → подъём; длительность анимации равна длительности кувырка.
+    this.anims.timeScale = 1;
+    this.setAngle(0);
+    this.play('player-x:roll', true);
     audio.play('roll');
   }
 

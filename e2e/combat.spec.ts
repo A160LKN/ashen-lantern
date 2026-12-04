@@ -213,3 +213,15 @@ test('осколок сосуда увеличивает Флакон Угля',
   expect(s.flaskMax).toBe(4);
   expect(s.inventory.potions).toBe(4);
 });
+
+test('кувырок и защита — отдельные кадры героя', async ({ page }) => {
+  const anim = () => A(page, `${game} return g.player.anims.currentAnim.key`);
+  await A(page, `${game} A.pauseLoop(); g.rollQueued = true; A.stepLogic(3); A.resumeLoop();`);
+  // Кувырок без поворота спрайта: вращение нарисовано кадрами.
+  expect(await A(page, `${game} return [g.player.pstate, g.player.anims.currentAnim.key, g.player.angle]`)).toEqual(['roll', 'player-x:roll', 0]);
+  await frames(page, 30);
+  await page.keyboard.down('KeyF');
+  await expect.poll(anim).toBe('player-x:guard:down');
+  await page.keyboard.up('KeyF');
+  await expect.poll(anim).toMatch(/^player:(idle|walk):/);
+});
