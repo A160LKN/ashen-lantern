@@ -146,7 +146,7 @@ test('TC-INT-09: Q — глоток из флакона лечит и трати
 test('TC-INT-10: горшок разбивается ударом и освобождает клетку', async ({ page }) => {
   await teleport(page, 7, 21); // горшок на (7,22) — бьём вниз
   await frames(page, 3);
-  await A(page, `${game} g.queuedAttack = true; g.queuedAim = Math.PI / 2;`);
+  await A(page, `${game} g.inp.pointer('left', Math.PI / 2);`);
   await frames(page, 20);
   expect(await A(page, 'return A.session.data.levels[0].removed.includes("p@7,22")')).toBe(true);
   expect(await A(page, `${game} return g.grid.solid[22 * g.grid.w + 7]`)).toBe(0);

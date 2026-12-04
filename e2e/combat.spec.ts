@@ -108,7 +108,7 @@ test('парирование ломает стойку скелета, рипо�
   expect(await A(page, `${game} return g.enemies.find(e => e.def.type === 'skeleton').aiState`)).toBe('stagger');
   expect((await state(page)).hp).toBe(60);
   // Рипост: удар вниз по оглушённому врагу.
-  await A(page, `${game} g.queuedAttack = true; g.queuedAim = Math.PI / 2;`);
+  await A(page, `${game} g.inp.pointer('left', Math.PI / 2);`);
   await A(page, 'A.stepLogic(20); A.resumeLoop()');
   const after = await A(page, `${game} const e = g.enemies.find(e => e.def.type === 'skeleton'); return e ? { hp: e.hp, st: e.aiState } : null`) as { hp: number; st: string } | null;
   // Базовый урон 10 → рипост 27–33: скелет (40 HP) либо повержен, либо потерял ≥ 27.
@@ -216,7 +216,7 @@ test('осколок сосуда увеличивает Флакон Угля',
 
 test('кувырок и защита — отдельные кадры героя', async ({ page }) => {
   const anim = () => A(page, `${game} return g.player.anims.currentAnim.key`);
-  await A(page, `${game} A.pauseLoop(); g.rollQueued = true; A.stepLogic(3); A.resumeLoop();`);
+  await A(page, `${game} A.pauseLoop(); const b = A.session.settings.bindings; g.inp.keyDown(b.roll, false, b); g.inp.keyUp(b.roll, b); A.stepLogic(3); A.resumeLoop();`);
   // Кувырок без поворота спрайта: вращение нарисовано кадрами.
   expect(await A(page, `${game} return [g.player.pstate, g.player.anims.currentAnim.key, g.player.angle]`)).toEqual(['roll', 'player-x:roll', 0]);
   await frames(page, 30);

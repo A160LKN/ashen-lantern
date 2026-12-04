@@ -20,7 +20,8 @@ import { audio } from '../systems/Audio';
 import { COMBAT, resolveGuard, strikeDamage } from '../systems/Combat';
 import { DARKNESS, playerLightMult } from '../systems/Darkness';
 import { keyLabel } from '../systems/Bindings';
-import { BTN, gamepad } from '../systems/Gamepad';
+import { gamepad } from '../systems/Gamepad';
+import { InputState } from '../systems/InputState';
 import {
   addCoins, addFlaskMax, addGear, addKill, addOil, addPotion, addXp, advanceLevel, createNewGame, currentLevel, dieAndDropEcho, getDerived,
   isRemoved, markRemoved, recoverEcho, rest, usePotion, type GameData,
@@ -55,8 +56,6 @@ interface Breakable {
 
 type PickupKind = 'coin' | 'potion' | 'oil' | 'key' | 'shard' | 'vessel' | 'echo' | 'gear';
 
-/** Shift, отпущенный быстрее этого, — кувырок, а не бег. */
-const ROLL_TAP_MS = 220;
 
 const ITEM_FRAME: Record<Exclude<PickupKind, 'coin'>, number> = { potion: 0, oil: 1, key: 2, shard: 3, vessel: 0, echo: 6, gear: 7 };
 
@@ -79,8 +78,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private solids!: Phaser.Physics.Arcade.StaticGroup;
   private interactables: Interactable[] = [];
   private breakables: Breakable[] = [];
-  /** Зажатые клавиши (коды; правые модификаторы приведены к левым). */
-  private held = new Set<string>();
+  /** Клавиатура, мышь и геймпад → команды героя (правила ввода — в systems/InputState.ts). */
+  private inp = new InputState();
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private ambientZone = new Phaser.Geom.Rectangle(0, 0, 320, 180);
   private promptIcon!: Phaser.GameObjects.Image;
@@ -103,29 +102,13 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private transitioning = false;
   private dead = false;
   private inputLockUntil = 0;
-  private queuedAim: number | undefined;
-  private queuedAttack = false;
   private tileTimer = 0;
   private achTimer = 0;
   private oilWarned = false;
   /** Сколько ещё свет героя погашен Фонарщиком-отступником, мс (копится из длительности кадров). */
   snuffLeft = 0;
   private bagFullToastAt = 0;
-  /**
-   * Разовые нажатия, собранные из событий клавиатуры между кадрами.
-   * Опрос JustDown терял нажатие, если клавишу нажали и отпустили внутри одного кадра (низкий FPS, BUG-010).
-   */
-  private pressed = new Set<string>();
   private hitstopUntil = 0;
-  /**
-   * Сколько игрового времени удерживаются Shift и кнопка B (мс; -1 — не нажата).
-   * Считаем накоплением кадров, а не по часам сцены: часы могут прыгнуть (свёрнутая вкладка),
-   * и долгое удержание засчитывалось как касание — лишний кувырок вместо бега.
-   */
-  private shiftHeld = -1;
-  private padBHeld = -1;
-  private rollQueued = false;
-  private heavyQueued = false;
   private guardFx!: Phaser.GameObjects.Graphics;
   private beaconSprite: Phaser.GameObjects.Sprite | null = null;
   private beaconLight: LightSource | null = null;
@@ -225,10 +208,6 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.promptIcon = this.add.image(0, 0, 'key-e', 0).setDepth(DEPTH.prompt).setVisible(false);
     this.guardFx = this.add.graphics().setDepth(DEPTH.airFx);
     this.hitstopUntil = 0;
-    this.shiftHeld = -1;
-    this.padBHeld = -1;
-    this.rollQueued = false;
-    this.heavyQueued = false;
 
     ensureLevelQuests(data);
     audio.playMusic(this.def.music);
@@ -241,7 +220,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     });
     onSceneEvent(this, Phaser.Scenes.Events.RESUME, () => {
       this.input.keyboard?.resetKeys();
-      this.pressed.clear();
+      this.inp.clearPressed();
       this.inputLockUntil = this.time.now + 150;
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -537,38 +516,19 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     // Пробел, Tab и стрелки не должны прокручивать страницу и уводить фокус из игры.
     this.input.keyboard?.addCapture('SPACE,TAB,UP,DOWN,LEFT,RIGHT');
     this.input.mouse?.disableContextMenu();
-    this.pressed = new Set();
-    this.held = new Set();
+    this.inp.reset();
     // Привязки читаются из настроек при каждом нажатии: смена в меню паузы действует сразу.
-    const code = (e: KeyboardEvent) => e.code.replace(/^(Shift|Control|Alt)Right$/, '$1Left');
-    onSceneKeyDown(this, (e) => {
-      this.held.add(code(e));
-      if (e.repeat) return;
-      this.pressed.add(code(e));
-      if (code(e) === Session.settings.bindings.roll) this.shiftHeld = 0;
-    });
+    onSceneKeyDown(this, (e) => this.inp.keyDown(e.code, e.repeat, Session.settings.bindings));
     // Кувырок: короткое нажатие — кувырок, удержание — бег (как в классических soulslike).
-    const onKeyUp = (e: KeyboardEvent) => {
-      this.held.delete(code(e));
-      if (!this.sys.isActive()) return;
-      if (code(e) === Session.settings.bindings.roll && this.shiftHeld >= 0) {
-        if (this.shiftHeld <= ROLL_TAP_MS) this.rollQueued = true;
-        this.shiftHeld = -1;
-      }
-    };
+    const onKeyUp = (e: KeyboardEvent) => this.inp.keyUp(e.code, Session.settings.bindings, this.sys.isActive());
     window.addEventListener('keyup', onKeyUp);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keyup', onKeyUp));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (this.dialogOpen || this.dead) return;
       const wp = this.cameras.main.getWorldPoint(p.x, p.y);
       const aim = Math.atan2(wp.y - (this.player.feetY - 3), wp.x - this.player.x);
-      if (p.leftButtonDown()) {
-        this.queuedAim = aim;
-        this.queuedAttack = true;
-      } else if (p.middleButtonDown()) {
-        this.queuedAim = aim;
-        this.heavyQueued = true;
-      }
+      if (p.leftButtonDown()) this.inp.pointer('left', aim);
+      else if (p.middleButtonDown()) this.inp.pointer('middle', aim);
     });
     this.game.events.on(Phaser.Core.Events.BLUR, this.onBlur, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.BLUR, this.onBlur, this));
@@ -576,9 +536,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
 
   private onBlur(): void {
     this.input.keyboard?.resetKeys();
-    this.pressed.clear();
-    this.held.clear();
-    this.shiftHeld = -1;
+    this.inp.blur();
   }
 
   private setupParticles(): void {
@@ -613,9 +571,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   // ------------------------------------------------------------------ цикл
   update(time: number, delta: number): void {
     const dt = Math.min(delta, 50);
-    if (this.shiftHeld >= 0) this.shiftHeld += dt;
-    if (gamepad.state.pressed.has(BTN.B)) this.padBHeld = 0;
-    else if (this.padBHeld >= 0 && gamepad.state.held.has(BTN.B)) this.padBHeld += dt;
+    this.inp.tick(dt, gamepad.state);
     const data = this.data_;
     const derived = getDerived(data);
     const cam = this.cameras.main;
@@ -655,8 +611,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
 
     // Забираем нажатия этого кадра; всё, что не использовано, не переходит в следующий кадр.
-    const pressed = this.pressed;
-    this.pressed = new Set();
+    const pressed = this.inp.takePressed();
     if (this.dialogOpen || this.transitioning) {
       this.player.setVelocity(0, 0);
       this.promptIcon.setVisible(false);
@@ -683,46 +638,24 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
     if (this.physics.world.isPaused && !this.dialogOpen) this.physics.world.resume();
 
-    const b = Session.settings.bindings;
-    const down = (c: string) => this.held.has(c);
-    const pad = gamepad.state;
     const locked = time < this.inputLockUntil || this.dead;
-    // Геймпад: B — касание кувырок, удержание бег; RB/Y — удары, RT — тяжёлый, LB/LT — защита, X — флакон.
-    const padRoll = pad.released.has(BTN.B) && this.padBHeld >= 0 && this.padBHeld <= ROLL_TAP_MS;
-    if (!pad.held.has(BTN.B)) this.padBHeld = -1;
-    const kmx = (down(b.right) || down('ArrowRight') ? 1 : 0) - (down(b.left) || down('ArrowLeft') ? 1 : 0);
-    const kmy = (down(b.down) || down('ArrowDown') ? 1 : 0) - (down(b.up) || down('ArrowUp') ? 1 : 0);
-    const mx = locked ? 0 : kmx !== 0 || kmy !== 0 ? kmx : pad.lx;
-    const my = locked ? 0 : kmx !== 0 || kmy !== 0 ? kmy : pad.ly;
-    const attack = !locked && (down(b.attack) || pressed.has(b.attack) || this.queuedAttack || pad.held.has(BTN.RB));
-    const heavy = !locked && (pressed.has(b.heavy) || this.heavyQueued || pad.pressed.has(BTN.RT) || pad.pressed.has(BTN.Y));
-    const guard = !locked && (down(b.guard) || this.input.activePointer.rightButtonDown() || pad.held.has(BTN.LB) || pad.held.has(BTN.LT));
-    const roll = !locked && (this.rollQueued || padRoll);
-    const drink = !locked && (pressed.has(b.drink) || pad.pressed.has(BTN.X));
-    const sprint = down(b.roll) || pad.held.has(BTN.B);
-    const aim = this.queuedAttack || this.heavyQueued ? this.queuedAim : undefined;
+    const cmd = this.inp.commands(pressed, Session.settings.bindings, gamepad.state, locked, this.input.activePointer.rightButtonDown());
     this.player.setStaminaMax(derived.maxStamina);
-    this.player.updatePlayer(dt, { mx, my, sprint, attack, heavy, guard, roll, drink, aim }, derived);
-    if (drink && this.player.pstate !== 'drink') this.drinkDenied();
-    this.queuedAttack = false;
-    this.heavyQueued = false;
-    this.rollQueued = false;
-    this.queuedAim = undefined;
+    this.player.updatePlayer(dt, cmd, derived);
+    if (cmd.drink && this.player.pstate !== 'drink') this.drinkDenied();
     this.drawGuardFx();
 
     for (const e of this.enemies) e.updateAI(dt);
     this.updatePickups();
-    this.updateInteraction(locked, pressed.has(b.interact));
+    this.updateInteraction(locked, cmd.interact);
 
-    if (!locked) {
-      if (pressed.has('Escape')) {
-        openOverlay(this, 'Pause');
-        return;
-      }
-      if (pressed.has(b.inventory) || pressed.has('Tab')) {
-        openOverlay(this, 'Inventory');
-        return;
-      }
+    if (cmd.pause) {
+      openOverlay(this, 'Pause');
+      return;
+    }
+    if (cmd.inventory) {
+      openOverlay(this, 'Inventory');
+      return;
     }
 
     this.achTimer += dt;
