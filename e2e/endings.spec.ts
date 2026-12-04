@@ -8,8 +8,11 @@ const game = 'const g = A.game.scene.getScene("Game");';
 const texts = (page: Page, scene: string) =>
   A(page, `return A.game.scene.getScene(arg).children.list.filter(o => o.type === 'Text').map(o => o.text)`, scene) as Promise<string[]>;
 
+let errors: string[] = [];
+
 test.beforeEach(async ({ page }) => {
-  await openGame(page);
+  test.setTimeout(100_000);
+  errors = await openGame(page);
   await startNewGame(page);
   await A(page, 'A.cheats.godMode(true); A.cheats.loadLevel(2, { bossDefeated: true })');
   await waitForScene(page, 'Game');
@@ -17,6 +20,11 @@ test.beforeEach(async ({ page }) => {
   await page.waitForTimeout(800);
   await teleport(page, 20, 6); // перед троном (20,5)
   await expect.poll(async () => (await state(page)).prompt).toBe('Пустой трон');
+});
+
+// Исключение в отложенном вызове финала проявилось бы лишь тайм-аутом — показываем ошибки страницы явно.
+test.afterEach(() => {
+  expect(errors, 'ошибки на странице').toEqual([]);
 });
 
 test('у трона можно передумать: «Отойти» в фокусе по умолчанию', async ({ page }) => {
@@ -40,7 +48,7 @@ test('погасить фонарь: тьма, свой финал, достиж
   await expect.poll(() => A(page, `${game} return g.playerLight.radius`)).toBeLessThan(10);
   // Экран финала открывается через 3 с игрового времени. На перегруженной машине CI часы игры идут в разы
   // медленнее реальных, поэтому время игры прокручивается шагами логики, а не ожиданием.
-  await expect.poll(() => A(page, 'A.pauseLoop(); A.stepLogic(30); A.resumeLoop(); return A.activeScenes()'), { timeout: 20_000 }).toContain('Victory');
+  await expect.poll(() => A(page, 'A.pauseLoop(); A.stepLogic(90); A.resumeLoop(); return A.activeScenes()'), { timeout: 40_000 }).toContain('Victory');
   expect(await texts(page, 'Victory')).toContain('ПЕПЕЛЬНЫЙ ПОКОЙ');
   expect(await A(page, 'return !!A.session.profile.unlocked.ashen_peace')).toBe(true);
   expect(await A(page, 'return A.session.data.levels[2].removed.includes("ending-ash")')).toBe(true);

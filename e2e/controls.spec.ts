@@ -46,7 +46,12 @@ async function closeAll(page: Page): Promise<void> {
   }
 }
 
+/** Прокрутить игровое время шагами логики: на медленной машине CI часы игры идут в разы медленнее реальных. */
+const advance = (page: Page, n = 20) => A(page, 'A.pauseLoop(); A.stepLogic(arg); A.resumeLoop()', n);
+
 test.beforeEach(async ({ page }) => {
+  // Пауза → Настройки → Управление и обратно — много экранов; на CI это близко к минуте.
+  test.setTimeout(120_000);
   await openGame(page);
   await startNewGame(page);
 });
@@ -68,7 +73,10 @@ test('флакон на G: новая клавиша работает, стар�
   await page.waitForTimeout(300);
   expect(await A(page, 'return A.session.data.inventory.potions')).toBe(potions);
   await press(page, 'KeyG');
-  await expect.poll(() => A(page, 'return A.session.data.inventory.potions')).toBe(potions - 1);
+  await expect.poll(async () => {
+    await advance(page);
+    return A(page, 'return A.session.data.inventory.potions');
+  }).toBe(potions - 1);
   // Подсказка в HUD показывает новую клавишу.
   expect(await A(page, 'return A.game.scene.getScene("UI").drinkKey.label')).toBe('G');
 
@@ -122,5 +130,8 @@ test('движение и взаимодействие на новых клав�
   expect(await A(page, 'return A.game.scene.getScene("UI").promptKey.label')).toBe('T');
   expect(await A(page, `${game} return g.promptIcon.texture.key`)).toBe('key-blank');
   await press(page, 'KeyT');
-  await expect.poll(() => A(page, 'return A.activeScenes().some((s) => s === "Shop")'), { timeout: 15_000 }).toBe(true);
+  await expect.poll(async () => {
+    await advance(page);
+    return A(page, 'return A.activeScenes().some((s) => s === "Shop")');
+  }, { timeout: 30_000 }).toBe(true);
 });
