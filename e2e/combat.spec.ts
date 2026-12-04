@@ -171,6 +171,9 @@ test('гибель оставляет отголосок; его подбор в
   s = await state(page);
   expect(s.inventory.coins).toBe(42);
   expect(s.echo).toBeNull();
+  // Достижение «Пепел к пеплу» (проверка достижений идёт раз в секунду игрового времени).
+  await frames(page, 70);
+  expect(await A(page, 'return [A.session.profile.echoes, !!A.session.profile.unlocked.ash_to_ash]')).toEqual([1, true]);
 });
 
 test('отдых у святилища: здоровье, флакон, точка возрождения, враги возвращаются', async ({ page }) => {

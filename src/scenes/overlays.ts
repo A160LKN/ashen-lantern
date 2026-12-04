@@ -303,12 +303,12 @@ export class AchievementsScene extends Overlay {
       const col = i % 2;
       const row = Math.floor(i / 2);
       const x = left + 30 + col * 400;
-      const y = top + 100 + row * 50;
+      const y = top + 98 + row * 36;
       const ok = !!un[a.id];
-      panel(this, x + 190, y, 384, 44, ok ? 'slotActive' : 'slot');
-      icon(this, x + 24, y, ok ? ICON.star : ICON.lock);
-      text(this, x + 46, y - 10, a.title, 17, ok ? COLORS.gold : COLORS.dim).setOrigin(0, 0.5);
-      text(this, x + 46, y + 11, a.desc, 13, ok ? COLORS.text : '#6c6482').setOrigin(0, 0.5);
+      panel(this, x + 190, y, 384, 33, ok ? 'slotActive' : 'slot');
+      icon(this, x + 22, y, ok ? ICON.star : ICON.lock, 2);
+      text(this, x + 42, y - 7, a.title, 14, ok ? COLORS.gold : COLORS.dim).setOrigin(0, 0.5);
+      text(this, x + 42, y + 8, a.desc, 11, ok ? COLORS.text : '#6c6482').setOrigin(0, 0.5);
     });
     const back = new UIButton(this, cx, top + 466, 220, 40, 'Назад', () => this.close());
     this.list = new MenuList(this, [{ btn: back }], { onCancel: () => this.close() });

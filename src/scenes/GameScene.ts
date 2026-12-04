@@ -432,7 +432,11 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         const type = ENEMY_CHARS[e.ch];
         if (!type) break;
         if (type === 'broodmother') {
-          if (removed) break;
+          if (removed) {
+            // Как и Хор: Матка не возрождается, а несобранный осколок сосуда ждёт на месте.
+            if (!isRemoved(this.data_, `vessel-${e.id}`)) this.spawnPickup('vessel', x, y, 1, `vessel-${e.id}`);
+            break;
+          }
           const m = new Broodmother(this, this, x, y, this.enemyMult('broodmother'));
           m.spawnId = e.id;
           this.boss = m;
@@ -1546,6 +1550,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
         break;
       case 'echo': {
         const n = recoverEcho(data);
+        Session.profile.echoes++;
         audio.play('echo');
         this.toast(`Вы вернули свой пепел: +${n} монет`, P.wisp3);
         this.burst(s.x, s.y, hex(P.wisp2), 18);

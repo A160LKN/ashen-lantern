@@ -70,3 +70,21 @@ test('победа: осколок сосуда, достижение, посл�
   await frames(page, 5);
   expect((await state(page)).enemies.some((e: any) => e.type === 'broodmother')).toBe(false);
 });
+
+test('несобранный осколок сосуда Матки ждёт на месте после перезапуска; подбирается один раз', async ({ page }) => {
+  await teleport(page, 24, 18);
+  await frames(page, 5);
+  await A(page, `${mother} const killed = m.takeHit(99999, g.player.x, g.player.y); if (killed) g.killEnemy(m);`);
+  await frames(page, 10);
+  await A(page, 'A.game.scene.getScene("Game").scene.restart()');
+  await expect.poll(() => A(page, `${game} return g.sys.settings.status === 5`)).toBe(true);
+  await frames(page, 5);
+  const vessel = `${game} return g.pickups.getChildren().filter(c => String(c.getData('id')).startsWith('vessel-M')).length`;
+  expect(await A(page, vessel)).toBe(1);
+  await A(page, `${game} const p = g.pickups.getChildren().find(c => String(c.getData('id')).startsWith('vessel-M')); p.setData('readyAt', 0); g.tryCollect(p)`);
+  expect((await state(page)).flaskMax).toBe(4);
+  await A(page, 'A.game.scene.getScene("Game").scene.restart()');
+  await expect.poll(() => A(page, `${game} return g.sys.settings.status === 5`)).toBe(true);
+  await frames(page, 5);
+  expect(await A(page, vessel)).toBe(0);
+});

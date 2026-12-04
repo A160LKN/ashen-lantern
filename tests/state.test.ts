@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateAchievements, defaultProfile, loadProfile, saveProfile } from '../src/systems/Achievements';
+import { evaluateAchievements, defaultProfile, loadProfile, saveProfile, vesselsCollected } from '../src/systems/Achievements';
+import { PARRY_GOAL, TOTAL_VESSELS } from '../src/data/achievements';
+import { LEVELS } from '../src/data/levels';
+import { parseLevel } from '../src/world/levelParser';
 import {
   addFlaskMax, addGear, addKill, cycleGear, addOil, addPotion, addXp, advanceLevel, buyUpgrade, createNewGame, getDerived, MAX_POTIONS, START_FLASKS, upgradeCost, usePotion, xpToNext,
 } from '../src/systems/GameState';
@@ -259,5 +262,54 @@ describe('концовки', () => {
     expect(ids('light')).not.toContain('ashen_peace');
     expect(ids()).not.toContain('ashen_peace');
     expect(evaluateAchievements(defaultProfile(), { data: d, event: 'tick', ending: 'ash' }).map((a) => a.id)).not.toContain('ashen_peace');
+  });
+});
+
+describe('достижения под новые механики', () => {
+  const ids = (d: ReturnType<typeof createNewGame>, p = defaultProfile(), event: 'tick' | 'victory' = 'tick') =>
+    evaluateAchievements(p, { data: d, event }).map((a) => a.id);
+
+  it('«Сталь о сталь» и «Пепел к пеплу» считаются по профилю', () => {
+    const d = createNewGame();
+    const p = defaultProfile();
+    p.parries = PARRY_GOAL - 1;
+    expect(ids(d, p)).not.toContain('steel');
+    p.parries = PARRY_GOAL;
+    p.echoes = 1;
+    expect(ids(d, p)).toEqual(expect.arrayContaining(['steel', 'ash_to_ash']));
+  });
+
+  it('«Полный сосуд»: все тайники и обе награды мини-боссов', () => {
+    const d = createNewGame();
+    const hidden = LEVELS.flatMap((l, i) => parseLevel(l.map, l.fill).entities.filter((e) => e.ch === 'h').map((e) => ({ i, id: e.id })));
+    const bosses = LEVELS.flatMap((l, i) => parseLevel(l.map, l.fill).entities.filter((e) => e.ch === 'M' || e.ch === 'C').map((e) => ({ i, id: `vessel-${e.id}` })));
+    expect(hidden.length + bosses.length).toBe(TOTAL_VESSELS);
+    for (const v of [...hidden, ...bosses].slice(1)) d.levels[v.i].removed.push(v.id);
+    expect(vesselsCollected(d)).toBe(TOTAL_VESSELS - 1);
+    expect(ids(d)).not.toContain('full_vessel');
+    const first = [...hidden, ...bosses][0];
+    d.levels[first.i].removed.push(first.id);
+    expect(ids(d)).toContain('full_vessel');
+  });
+
+  it('«Без глотка» — только победа без единого глотка; «Оружейная» — все находки', () => {
+    const d = createNewGame();
+    expect(ids(d, defaultProfile(), 'tick')).not.toContain('lampless');
+    expect(ids(d, defaultProfile(), 'victory')).toContain('lampless');
+    d.stats.potionsUsed = 1;
+    expect(ids(d, defaultProfile(), 'victory')).not.toContain('lampless');
+    for (const id of ['dagger', 'hammer']) addGear(d, 'blade', id);
+    addGear(d, 'lantern', 'rusty');
+    expect(ids(d)).not.toContain('armory');
+    addGear(d, 'lantern', 'choir');
+    expect(ids(d)).toContain('armory');
+  });
+
+  it('старый профиль без счётчика отголосков загружается', () => {
+    const s = createMemoryStorage();
+    s.setItem('ashen-lantern.profile', JSON.stringify({ unlocked: { swift: 1 }, parries: 3 }));
+    const p = loadProfile(s);
+    expect(p.echoes).toBe(0);
+    expect(p.parries).toBe(3);
   });
 });
