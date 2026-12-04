@@ -16,7 +16,7 @@ export default tseslint.config(
       'no-console': 'error',
     },
   },
-  { files: ['e2e/**', 'tests/**', '*.config.*'], languageOptions: { globals: { ...globals.node } } },
+  { files: ['e2e/**', 'tests/**', 'store/**', '*.config.*'], languageOptions: { globals: { ...globals.node } } },
   {
     // Настольная оболочка: Node/Electron, CommonJS.
     files: ['desktop/**/*.cjs'],

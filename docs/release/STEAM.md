@@ -126,6 +126,21 @@ steamcmd +login STEAM_USER +run_app_build ../steam/app_build.vdf +quit
 > • **Пепел помнит путь.** Погибнув, вы теряете монеты на месте смерти. Вернитесь за ними — или потеряйте навсегда.
 > • **Пепельный Король** — босс с несколькими фазами, огненными кольцами и армией мёртвых.
 
+**English — short description (≤ 300 chars):**
+> The world has gone dark. You are the Lantern Bearer, and your light is your life, your currency and your only
+> shield against the dark. A pixel-art soulslike with parries, enemy posture and an ember echo waiting where you fell.
+
+**English — About This Game (draft, needs a native-speaker pass):**
+> The Ashen King snuffed out the beacons, and darkness is devouring the land. Cross the smoldering forest, the drowned
+> crypt and the citadel of ash, gather ember shards and light the beacons once more.
+>
+> • **Combat about reading the swing.** Parry at the last instant, break your enemy's posture and finish with a riposte.
+> A roll can save you, but it costs stamina.
+> • **Light is your resource.** Lantern oil runs out and darkness hides your foes. Shrines let you rest, and bring the fallen back.
+> • **Ash remembers the way.** Die and your coins stay where you fell. Go back for them, or lose them forever.
+> • **Builds, not just numbers.** Three blades and three lanterns change how you fight, from a quick dagger to a posture-breaking hammer.
+> • **The Ashen King** is a multi-phase boss who douses his own braziers, and he is not the only ending.
+
 **Жанры/метки:** Action RPG, Souls-like, Pixel Graphics, Dark Fantasy, Top-Down, Difficult, Atmospheric, Singleplayer.
 **Языки:** русский и английский (интерфейс, субтитры) — `src/i18n/`; язык выбирается по системе и в настройках.
 Английский перевод черновой, сделан разработчиком — до релиза желательна вычитка носителем языка.
@@ -139,11 +154,11 @@ steamcmd +login STEAM_USER +run_app_build ../steam/app_build.vdf +quit
 | Main capsule | 1232×706 | |
 | Vertical capsule | 748×896 | |
 | Library capsule / hero / logo | 600×900 / 3840×1240 / 1280×720 PNG | |
-| Скриншоты | ≥ 5, 1920×1080 | парирование и ромб «добей», босс, склеп во тьме, отголосок, святилище |
+| Скриншоты | ≥ 5, 1920×1080 | ✅ 6 на каждом языке — `docs/release/screenshots/{ru,en}/` (рыцарь с ромбом «добей», Пепельный Король, склеп и Фонарщик во тьме, Хор Летописцев, Матка Тлени, святилище) |
 | Трейлер | 30–60 с, 1080p | первые 5 с — бой с парированием; без логотипов движка; звук игры |
 
-Скриншоты можно снимать автоматически тестовым API (`?test`, телепорт, фиксированные состояния) — сделаю, когда
-контент будет финальным. Капсулы с логотипом лучше заказать художнику: процедурный пиксель-арт хорош в игре,
+Скриншоты снимаются автоматически из настоящей игры, без подрисовки: `npm run store:screenshots`
+(`store/screenshots.spec.ts`, состояния выставляет тестовый API). После правок контента команду нужно перезапустить. Капсулы с логотипом лучше заказать художнику: процедурный пиксель-арт хорош в игре,
 но капсула — это реклама.
 
 ## 8. Системные требования (предварительно, проверить на железе)
