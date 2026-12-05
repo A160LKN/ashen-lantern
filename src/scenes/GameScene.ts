@@ -6,15 +6,11 @@ import { bus, listen } from '../core/EventBus';
 import { randInt, randRange } from '../core/rng';
 import { LEVELS, LEVEL_COUNT, type LevelDef } from '../data/levels';
 import type { EnemyType } from '../data/enemies';
-import { BLADES, GEAR_CHARS, GEAR_CHOIR, GEAR_PICKUPS, LANTERNS, type BladeId, type LanternId } from '../data/gear';
+import { BLADES, GEAR_CHOIR, GEAR_PICKUPS, LANTERNS, type BladeId, type LanternId } from '../data/gear';
 import { Boss } from '../entities/Boss';
-import { AshKnight } from '../entities/AshKnight';
-import { Broodmother } from '../entities/Broodmother';
 import { Choir, Chronicler } from '../entities/Chronicler';
-import { Lamplighter } from '../entities/Lamplighter';
-import { Enemy, type EnemyWorld } from '../entities/Enemy';
+import { Enemy } from '../entities/Enemy';
 import { Player, type StrikeInfo } from '../entities/Player';
-import { charAnim } from '../graphics/TextureFactory';
 import { hex, P } from '../graphics/palette';
 import { audio } from '../systems/Audio';
 import { COMBAT, resolveGuard, strikeDamage } from '../systems/Combat';
@@ -34,27 +30,10 @@ import { onSceneEvent, onSceneKeyDown, openOverlay } from '../ui/widgets';
 import { setSolid, type Grid } from '../world/grid';
 import { animateTiles, buildLevel, type BuiltLevel } from '../world/LevelBuilder';
 import { findDropPosition, magnetVelocity, splitCoins } from '../world/loot';
-import { buildGrid, ENEMY_CHARS, parseLevel, type ParsedEntity, type ParsedLevel } from '../world/levelParser';
-import { TID } from '../graphics/tiles';
+import { buildGrid, parseLevel, type ParsedEntity, type ParsedLevel } from '../world/levelParser';
 import { Lighting, type LightSource } from '../world/Lighting';
+import { spawnEntity, type Breakable, type Gate, type Interactable, type LevelHost, type PickupKind } from './game/levelObjects';
 
-interface Interactable {
-  x: number;
-  y: number;
-  range: number;
-  label: () => string | null;
-  act: () => void;
-}
-
-interface Breakable {
-  id: string;
-  sprite: Phaser.GameObjects.Image;
-  zone: Phaser.GameObjects.Zone;
-  tx: number;
-  ty: number;
-}
-
-type PickupKind = 'coin' | 'potion' | 'oil' | 'key' | 'shard' | 'vessel' | 'echo' | 'gear';
 
 
 const ITEM_FRAME: Record<Exclude<PickupKind, 'coin'>, number> = { potion: 0, oil: 1, key: 2, shard: 3, vessel: 0, echo: 6, gear: 7 };
@@ -62,42 +41,43 @@ const ITEM_FRAME: Record<Exclude<PickupKind, 'coin'>, number> = { potion: 0, oil
 /** Отметка в списке «убранного» уровня: концовка «Пепельный Покой» уже была (без смены формата сохранения). */
 const ASH_ENDING_ID = 'ending-ash';
 
-export class GameScene extends Phaser.Scene implements EnemyWorld {
+export class GameScene extends Phaser.Scene implements LevelHost {
   grid!: Grid;
   player!: Player;
-  private data_!: GameData;
-  private def!: LevelDef;
-  private parsed!: ParsedLevel;
-  private built!: BuiltLevel;
-  private lighting!: Lighting;
+  // Поля и методы без `private` ниже — контракт LevelHost: их использует сборщик уровня (game/levelObjects.ts).
+  data_!: GameData;
+  def!: LevelDef;
+  parsed!: ParsedLevel;
+  built!: BuiltLevel;
+  lighting!: Lighting;
   private playerLight!: LightSource;
   private enemyGroup!: Phaser.Physics.Arcade.Group;
   private enemies: Enemy[] = [];
   private projectiles!: Phaser.Physics.Arcade.Group;
   private pickups!: Phaser.Physics.Arcade.Group;
   private solids!: Phaser.Physics.Arcade.StaticGroup;
-  private interactables: Interactable[] = [];
-  private breakables: Breakable[] = [];
+  interactables: Interactable[] = [];
+  breakables: Breakable[] = [];
   /** Клавиатура, мышь и геймпад → команды героя (правила ввода — в systems/InputState.ts). */
   private inp = new InputState();
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private ambientZone = new Phaser.Geom.Rectangle(0, 0, 320, 180);
   private promptIcon!: Phaser.GameObjects.Image;
   /** Активный босс уровня (Пепельный Король или мини-босс) — для полосы здоровья. */
-  private boss: (Enemy & { activated: boolean }) | null = null;
+  boss: (Enemy & { activated: boolean }) | null = null;
   /** Хор Летописцев: три врага с общей полосой здоровья. */
-  private choir: Choir | null = null;
+  choir: Choir | null = null;
   /** Жаровни уровня — Король гасит ближние в третьей фазе. */
-  private braziers: { sprite: Phaser.GameObjects.Sprite; light: LightSource }[] = [];
+  braziers: { sprite: Phaser.GameObjects.Sprite; light: LightSource }[] = [];
   private baseDarkness = 0;
   /** Арена погашена (3-я фаза Короля): отложенные гашения жаровен срабатывают только пока это так. */
   private arenaDark = false;
   /** Концовка «Пепельный Покой» запущена: фонарь гаснет, свет больше не пересчитывается. */
   private endingStarted = false;
   /** Решётки шорткатов уровня — их поднимает рычаг. */
-  private gates: { e: ParsedEntity; sprite: Phaser.GameObjects.Image; zone: Phaser.GameObjects.Zone }[] = [];
+  gates: Gate[] = [];
   /** Стены-иллюзии: выглядят как обычная стена, рассыпаются от удара. */
-  private fakeWalls: { e: ParsedEntity; zone: Phaser.GameObjects.Zone }[] = [];
+  fakeWalls: { e: ParsedEntity; zone: Phaser.GameObjects.Zone }[] = [];
   private dialogOpen = false;
   private transitioning = false;
   private dead = false;
@@ -110,8 +90,8 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   private bagFullToastAt = 0;
   private hitstopUntil = 0;
   private guardFx!: Phaser.GameObjects.Graphics;
-  private beaconSprite: Phaser.GameObjects.Sprite | null = null;
-  private beaconLight: LightSource | null = null;
+  beaconSprite: Phaser.GameObjects.Sprite | null = null;
+  beaconLight: LightSource | null = null;
 
   constructor() {
     super('Game');
@@ -174,7 +154,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.player.stamina = derived.maxStamina;
     this.playerLight = this.lighting.add({ radius: derived.lightRadius, follow: this.player, offsetY: 2, color: hex(P.fire3), intensity: 0.22, flicker: 0.04 });
 
-    for (const e of this.parsed.entities) this.spawnEntity(e);
+    for (const e of this.parsed.entities) spawnEntity(this, this, e);
     if (lp.bossDefeated && !isRemoved(data, 'boss-shard')) {
       const b = this.parsed.entities.find((e) => e.ch === 'B');
       if (b) this.spawnPickup('shard', b.x * TILE + 8, b.y * TILE + 8, 1, 'boss-shard');
@@ -247,7 +227,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   /** Отдых у святилища: исцеление, флаконы, точка возрождения, сохранение — и мир оживает заново. */
-  private restAtShrine(x: number, y: number): void {
+  restAtShrine(x: number, y: number): void {
     if (this.transitioning) return;
     const data = this.data_;
     rest(data);
@@ -263,200 +243,19 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   // ------------------------------------------------------------------ сущности
-  private addSolidZone(x: number, y: number, w: number, h: number): Phaser.GameObjects.Zone {
+  addSolidZone(x: number, y: number, w: number, h: number): Phaser.GameObjects.Zone {
     const z = this.add.zone(x, y, w, h);
     this.solids.add(z);
     return z;
   }
 
-  private spawnEntity(e: ParsedEntity): void {
-    const data = this.data_;
-    const x = e.x * TILE + 8;
-    const y = e.y * TILE + 8;
-    const removed = isRemoved(data, e.id);
-    switch (e.ch) {
-      case 'N': {
-        const npc = this.def.npc;
-        const s = this.add.sprite(x, y, npc.look, 0).play(charAnim(npc.look, 'idle', 'down'));
-        s.setDepth(DEPTH.entityBase + y + 6);
-        if (npc.look === 'ghost') {
-          s.setAlpha(0.8);
-          this.lighting.add({ x, y, radius: 30, color: hex(P.wisp2), intensity: 0.3 });
-        }
-        this.add.image(x, y + 7, 'shadow', 0).setDepth(DEPTH.entityBase - 1);
-        this.addSolidZone(x, y + 4, 10, 6);
-        this.interactables.push({ x, y, range: 22, label: () => tr('Говорить: {name}', { name: tr(npc.name) }), act: () => this.talkToNpc() });
-        break;
-      }
-      case 'S': {
-        const s = this.add.sprite(x, y, 'shrine', 0).play('shrine:glow').setDepth(DEPTH.entityBase + y + 6);
-        void s;
-        this.addSolidZone(x, y + 3, 14, 8);
-        this.lighting.add({ x, y, radius: 40, color: hex(P.cloak3), intensity: 0.3, flicker: 0.03 });
-        this.interactables.push({
-          x, y, range: 22, label: () => tr('Отдохнуть у святилища'),
-          act: () => this.restAtShrine(x, y),
-        });
-        break;
-      }
-      case 't': {
-        const sprite = this.add.sprite(x, y, 'brazier', 0).play({ key: 'brazier:burn', startFrame: randInt(0, 3) }).setDepth(DEPTH.entityBase + y + 6);
-        this.addSolidZone(x, y + 3, 10, 8);
-        const light = this.lighting.add({ x, y: y - 2, radius: 72, color: hex(P.fire2), intensity: 0.32, flicker: 0.07 });
-        this.braziers.push({ sprite, light });
-        this.add.particles(x, y - 7, 'ember', {
-          lifespan: 900, speedY: { min: -26, max: -10 }, speedX: { min: -6, max: 6 },
-          alpha: { start: 1, end: 0 }, frequency: 240, blendMode: 'ADD',
-        }).setDepth(DEPTH.airFx);
-        break;
-      }
-      case 'L': {
-        const lit = currentLevel(data).beaconLit;
-        const s = this.add.sprite(x, y - 8, 'beacon', lit ? 1 : 0).setDepth(DEPTH.entityBase + y + 6);
-        this.beaconSprite = s;
-        this.addSolidZone(x, y + 2, 14, 10);
-        this.beaconLight = this.lighting.add({ x, y: y - 14, radius: lit ? 120 : 18, color: hex(P.fire3), intensity: lit ? 0.4 : 0.15, flicker: 0.05 });
-        if (lit) this.igniteBeaconVisuals(false);
-        this.interactables.push({ x, y, range: 24, label: () => this.beaconLabel(), act: () => this.useBeacon() });
-        break;
-      }
-      case 'c': {
-        const s = this.add.sprite(x, y, 'chest', removed ? 1 : 0).setDepth(DEPTH.entityBase + y + 6);
-        this.addSolidZone(x, y + 3, 12, 8);
-        this.interactables.push({
-          x, y, range: 20,
-          label: () => (isRemoved(this.data_, e.id) ? null : tr('Открыть сундук')),
-          act: () => this.openChest(e, s),
-        });
-        break;
-      }
-      case 'p': {
-        if (removed) break;
-        const s = this.add.image(x, y, 'pot', 0).setDepth(DEPTH.entityBase + y + 6);
-        const zone = this.addSolidZone(x, y + 3, 10, 8);
-        this.breakables.push({ id: e.id, sprite: s, zone, tx: e.x, ty: e.y });
-        break;
-      }
-      case 'D': {
-        if (removed) break;
-        const s = this.add.image(x, y, 'door', 0).setDepth(DEPTH.solid + 1);
-        const zone = this.addSolidZone(x, y, 16, 16);
-        const it: Interactable = {
-          x, y, range: 22,
-          label: () => (this.data_.inventory.keys > 0 ? tr('Отпереть дверь') : tr('Дверь заперта')),
-          act: () => this.openDoor(e, s, zone, it),
-        };
-        this.interactables.push(it);
-        break;
-      }
-      case 'g': {
-        if (removed) break;
-        const sprite = this.add.image(x, y, 'gate', 0).setDepth(DEPTH.solid + 1);
-        const zone = this.addSolidZone(x, y, 16, 16);
-        this.gates.push({ e, sprite, zone });
-        this.interactables.push({
-          x, y, range: 22,
-          label: () => (this.gates.some((gt) => gt.e === e) ? tr('Решётка поднимается с другой стороны') : null),
-          act: () => {
-            audio.play('denied');
-            this.toast(tr('Не поднять отсюда. Где-то должен быть рычаг'), P.gray3);
-          },
-        });
-        break;
-      }
-      case 'v': {
-        const s = this.add.image(x, y, 'lever', removed ? 1 : 0).setDepth(DEPTH.entityBase + y + 6);
-        this.addSolidZone(x, y + 4, 10, 6);
-        this.interactables.push({
-          x, y, range: 20,
-          label: () => (isRemoved(this.data_, e.id) ? null : tr('Потянуть рычаг')),
-          act: () => this.pullLever(e, s),
-        });
-        break;
-      }
-      case 'i': {
-        if (removed) break;
-        // Стена-иллюзия рисуется тем же тайлом, что и настоящая, с едва заметным оттенком — для внимательных.
-        const theme = this.def.theme;
-        const below = this.parsed.terrain[e.y + 1]?.[e.x];
-        const tileId = theme === 'forest' ? TID.TREE_BASE : below === '#' ? TID.WALL_TOP[theme] : TID.WALL_FACE[theme];
-        const tile = this.built.solid.putTileAt(tileId, e.x, e.y);
-        tile.tint = 0xe6ded6;
-        if (theme === 'forest' && e.y > 0) this.built.above.putTileAt(TID.TREE_TOP, e.x, e.y - 1);
-        this.fakeWalls.push({ e, zone: this.addSolidZone(x, y, 16, 16) });
-        break;
-      }
-      case 'K':
-        if (!removed) this.spawnPickup('key', x, y, 1, e.id);
-        break;
-      case '*':
-        if (!removed) this.spawnPickup('shard', x, y, 1, e.id);
-        break;
-      case '$':
-        if (!removed) this.spawnPickup('coin', x, y, 10, e.id);
-        break;
-      case 'h':
-        // Осколок сосуда: навсегда добавляет заряд Флакона Угля. Спрятаны в укромных углах уровней.
-        if (!removed) this.spawnPickup('vessel', x, y, 1, e.id);
-        break;
-      case 'o':
-        if (!removed) this.spawnPickup('oil', x, y, 40, e.id);
-        break;
-      case '1':
-      case '2':
-      case '3':
-        // Снаряжение: клинки и фонари, меняющие стиль боя (см. data/gear.ts).
-        if (!removed) this.spawnPickup('gear', x, y, GEAR_CHARS[e.ch], e.id);
-        break;
-      default: {
-        const type = ENEMY_CHARS[e.ch];
-        if (!type) break;
-        if (type === 'broodmother') {
-          if (removed) {
-            // Как и Хор: Матка не возрождается, а несобранный осколок сосуда ждёт на месте.
-            if (!isRemoved(this.data_, `vessel-${e.id}`)) this.spawnPickup('vessel', x, y, 1, `vessel-${e.id}`);
-            break;
-          }
-          const m = new Broodmother(this, this, x, y, this.enemyMult('broodmother'));
-          m.spawnId = e.id;
-          this.boss = m;
-          this.registerEnemy(m);
-        } else if (type === 'chronicler') {
-          if (removed) {
-            // Хор не возрождается, но несобранные награды ждут на месте его гибели.
-            if (!isRemoved(this.data_, `vessel-${e.id}`)) this.spawnPickup('vessel', x, y, 1, `vessel-${e.id}`);
-            if (!isRemoved(this.data_, `gear-${e.id}`)) this.spawnPickup('gear', x + 12, y, GEAR_CHOIR, `gear-${e.id}`);
-            break;
-          }
-          const choir = new Choir();
-          choir.spawnId = e.id;
-          this.choir = choir;
-          for (const [dx, dy] of [[-22, -6], [22, -6], [0, 16]]) this.registerEnemy(new Chronicler(this, this, x + dx, y + dy, this.enemyMult(type), choir));
-        } else if (type === 'lamplighter') {
-          this.registerEnemy(new Lamplighter(this, this, x, y, this.enemyMult(type)));
-        } else if (type === 'ashknight') {
-          this.registerEnemy(new AshKnight(this, this, x, y, this.enemyMult(type)));
-        } else if (type === 'boss') {
-          if (currentLevel(data).bossDefeated) {
-            this.addThrone(x, y);
-            break;
-          }
-          this.boss = new Boss(this, this, x, y, this.enemyMult('boss'));
-          this.registerEnemy(this.boss);
-        } else {
-          this.registerEnemy(new Enemy(this, this, type, x, y, this.enemyMult(type)));
-        }
-      }
-    }
-  }
-
-  private enemyMult(type: EnemyType): { hp: number; dmg: number } {
+  enemyMult(type: EnemyType): { hp: number; dmg: number } {
     const diff = DIFFICULTY[Session.settings.difficulty];
     const lvl = type === 'boss' ? { hp: 1, dmg: 1 } : { hp: this.def.hpMult, dmg: this.def.dmgMult };
     return { hp: lvl.hp * diff.enemyHp, dmg: lvl.dmg };
   }
 
-  private registerEnemy(e: Enemy): void {
+  registerEnemy(e: Enemy): void {
     this.enemies.push(e);
     this.enemyGroup.add(e);
     if (e.def.light) {
@@ -465,7 +264,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
   }
 
-  private spawnPickup(kind: PickupKind, x: number, y: number, value: number, id?: string, scatter = false): void {
+  spawnPickup(kind: PickupKind, x: number, y: number, value: number, id?: string, scatter = false): void {
     const tex = kind === 'coin' ? (value >= 5 ? 'items' : 'coin') : 'items';
     const frameIdx = kind === 'coin' ? (value >= 5 ? 6 : 0) : kind === 'gear' ? (GEAR_PICKUPS[value].kind === 'blade' ? 7 : 8) : ITEM_FRAME[kind];
     const s = this.pickups.create(x, y, tex, frameIdx) as Phaser.Physics.Arcade.Sprite;
@@ -1201,7 +1000,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   // ------------------------------------------------------------------ взаимодействия
-  private talkToNpc(): void {
+  talkToNpc(): void {
     const npc = this.def.npc;
     const data = this.data_;
     const q = npc.questId ? data.quests[npc.questId] : undefined;
@@ -1223,7 +1022,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     bus.emit('dialog:open', { name: npc.name, lines, onClose });
   }
 
-  private openChest(e: ParsedEntity, s: Phaser.GameObjects.Sprite): void {
+  openChest(e: ParsedEntity, s: Phaser.GameObjects.Sprite): void {
     const data = this.data_;
     if (isRemoved(data, e.id)) return;
     markRemoved(data, e.id);
@@ -1240,7 +1039,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     checkAchievements({ event: 'tick' });
   }
 
-  private openDoor(e: ParsedEntity, s: Phaser.GameObjects.Image, zone: Phaser.GameObjects.Zone, it: Interactable): void {
+  openDoor(e: ParsedEntity, s: Phaser.GameObjects.Image, zone: Phaser.GameObjects.Zone, it: Interactable): void {
     const data = this.data_;
     if (data.inventory.keys <= 0) {
       audio.play('denied');
@@ -1258,7 +1057,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   /** Рычаг шортката: поднимает все решётки уровня навсегда. */
-  private pullLever(e: ParsedEntity, s: Phaser.GameObjects.Image): void {
+  pullLever(e: ParsedEntity, s: Phaser.GameObjects.Image): void {
     const data = this.data_;
     if (isRemoved(data, e.id)) return;
     markRemoved(data, e.id);
@@ -1307,13 +1106,13 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     else if (r > 0.9) this.spawnPickup('oil', br.sprite.x, br.sprite.y, 25, undefined, true);
   }
 
-  private beaconLabel(): string {
+  beaconLabel(): string {
     const data = this.data_;
     if (currentLevel(data).beaconLit) return data.levelIndex >= LEVEL_COUNT - 1 ? tr('Последний маяк горит — посмотреть финал') : tr('Войти в портал');
     return tr('Зажечь маяк ({n}/{m})', { n: data.inventory.shards, m: this.def.shardsRequired });
   }
 
-  private useBeacon(): void {
+  useBeacon(): void {
     const data = this.data_;
     const lp = currentLevel(data);
     const last = data.levelIndex >= LEVEL_COUNT - 1;
@@ -1346,7 +1145,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     }
   }
 
-  private igniteBeaconVisuals(animate: boolean): void {
+  igniteBeaconVisuals(animate: boolean): void {
     if (!this.beaconSprite) return;
     const s = this.beaconSprite;
     s.play('beacon:burn');
@@ -1376,7 +1175,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
   }
 
   /** Пустой трон после победы над Королём: выбор концовки «Пепельный Покой». */
-  private addThrone(x: number, y: number): void {
+  addThrone(x: number, y: number): void {
     this.interactables.push({
       x, y, range: 26,
       label: () => {
@@ -1559,7 +1358,7 @@ export class GameScene extends Phaser.Scene implements EnemyWorld {
     this.tweens.add({ targets: t, y: y - 12, alpha: 0, duration: 800, ease: 'Quad.easeOut', onComplete: () => t.destroy() });
   }
 
-  private toast(msg: string, color: string): void {
+  toast(msg: string, color: string): void {
     bus.emit('toast', { msg, color });
   }
 }
