@@ -45,7 +45,7 @@ export interface Look {
   legs: string;
   boots: string;
   weapon: string | null;
-  item: 'lantern' | 'staff' | null;
+  item: 'lantern' | 'darklantern' | 'staff' | 'shield' | null;
   skull?: boolean;
   beard?: string;
   helmet?: boolean;
@@ -73,6 +73,21 @@ export const LOOKS: Record<string, Look> = {
     body: P.wisp1, bodyDark: P.wisp0, trim: P.wisp3, legs: P.wisp0, boots: P.wisp0,
     weapon: null, item: 'staff', beard: P.wisp3,
   },
+  chronicler: {
+    hood: P.wisp1, hoodDark: P.wisp0, skin: '#a8b8f0', skinDark: P.wisp1, eye: P.wisp3,
+    body: P.wisp0, bodyDark: P.purple0, trim: P.wisp3, legs: P.wisp0, boots: P.wisp0,
+    weapon: null, item: 'staff', beard: P.wisp2,
+  },
+  lamplighter: {
+    hood: P.purple2, hoodDark: P.purple1, skin: P.skin2, skinDark: P.stone2, eye: P.wisp3,
+    body: P.wisp0, bodyDark: P.purple0, trim: P.wisp2, legs: P.purple1, boots: P.ash0,
+    weapon: null, item: 'darklantern',
+  },
+  ashknight: {
+    hood: P.stone4, hoodDark: P.stone2, skin: null, skinDark: P.stone2, eye: P.fire3,
+    body: P.stone3, bodyDark: P.stone1, trim: P.fire2, legs: P.stone2, boots: P.ash0,
+    weapon: P.steel1, item: 'shield', helmet: true,
+  },
   knight: {
     hood: P.steel1, hoodDark: P.steel0, skin: P.skin, skinDark: P.skin2, eye: P.black,
     body: P.steel0, bodyDark: P.stone1, trim: P.red1, legs: P.stone1, boots: P.wood0,
@@ -86,6 +101,19 @@ function drawItem(p: Painter, look: Look, x: number, y: number): void {
     p.rect(x, y + 1, 3, 3, P.stone1);
     p.px(x + 1, y + 2, P.fire3);
     p.px(x + 1, y + 1, P.fire2);
+  } else if (look.item === 'darklantern') {
+    // Фонарь отступника: холодное синее пламя — чужой свет, выпитый у других.
+    p.px(x + 1, y - 1, P.stone0);
+    p.px(x + 1, y, P.stone0);
+    p.rect(x, y + 1, 3, 3, P.stone1);
+    p.px(x + 1, y + 2, P.wisp3);
+    p.px(x + 1, y + 1, P.wisp2);
+  } else if (look.item === 'shield') {
+    // Пепельный щит: тёмный металл с тлеющей каймой — читается как «спереди не пробить».
+    p.rect(x - 1, y - 3, 4, 6, P.stone1);
+    p.rect(x - 1, y - 3, 4, 1, P.fire1);
+    p.rect(x, y - 1, 2, 2, P.ash3);
+    p.px(x + 1, y + 2, P.fire1);
   } else if (look.item === 'staff') {
     p.rect(x + 1, y - 8, 1, 12, P.wood2);
     p.rect(x, y - 9, 3, 2, P.gold1);
@@ -142,6 +170,14 @@ function drawHead(p: Painter, look: Look, dir: SheetDir, b: number, hx: number):
     p.px(9 + hx, y + 3, look.eye);
     p.rect(7 + hx, y + 2, 1, 4, look.hoodDark);
     if (look.beard) p.rect(8 + hx, y + 4, 3, 3, look.beard);
+  } else if (dir === 'down' && look.helmet) {
+    // Глухой шлем: прорезь забрала и тлеющие глаза.
+    p.rect(5 + hx, y + 3, 6, 1, P.black);
+    p.px(6 + hx, y + 3, look.eye);
+    p.px(9 + hx, y + 3, look.eye);
+  } else if (dir === 'side' && look.helmet) {
+    p.rect(8 + hx, y + 3, 4, 1, P.black);
+    p.px(10 + hx, y + 3, look.eye);
   } else if (dir === 'up') {
     p.rect(7 + hx, y + 1, 2, 4, look.hoodDark);
   }
@@ -202,7 +238,8 @@ function drawBody(p: Painter, look: Look, dir: SheetDir, pose: Pose): void {
       p.rect(3, 8 + b + (pose.arm < 0 ? 1 : 0), 1, 3, look.bodyDark);
     }
   } else {
-    if (look.item) drawItem(p, look, 3, 10 + b);
+    // Щит держат перед собой, фонарь и посох — сбоку за спиной.
+    if (look.item) drawItem(p, look, look.item === 'shield' ? 11 : 3, 10 + b);
     if (pose.atk === 1) {
       p.rect(4, 7 + b, 2, 2, look.bodyDark);
       if (strikeColor) p.rect(2, 4 + b, 1, 4, strikeColor);
@@ -221,6 +258,71 @@ export function buildHumanoidFrames(look: Look): HTMLCanvasElement[] {
   for (const dir of SHEET_DIRS) {
     for (const pose of POSES) frames.push(frame(16, 16, (p) => drawBody(p, look, dir, pose), P.outline));
   }
+  return frames;
+}
+
+// ---------------- Дополнительные кадры героя: защита и кувырок ----------------
+/** Лист `player-x`: по 2 кадра защиты на направление (вниз, вверх, вбок), затем 4 кадра кувырка. */
+export const PLAYER_X = { guard: (d: number) => [d * 2, d * 2 + 1], roll: [6, 7, 8, 9] } as const;
+
+function drawGuard(p: Painter, look: Look, dir: SheetDir, b: number): void {
+  // Ноги чуть шире — стойка; корпус и голова как обычно, руки и клинок — поперёк удара.
+  const pose: Pose = { bob: b, legA: 0, legB: 0, stride: 1, arm: 0, atk: 0, hurt: false };
+  const w = look.weapon ?? P.steel2;
+  if (dir === 'side') {
+    p.rect(5, 12, 2, 3, look.boots);
+    p.rect(5, 12, 2, 2, look.legs);
+    p.rect(9, 12, 2, 3, look.boots);
+    p.rect(9, 12, 2, 2, look.legs);
+    p.rect(5, 7 + b, 6, 5, look.body);
+    p.rect(5, 7 + b, 1, 5, look.bodyDark);
+    p.rect(5, 11 + b, 6, 1, look.bodyDark);
+    p.rect(6, 10 + b, 4, 1, look.trim);
+    if (look.item) drawItem(p, look, 3, 10 + b);
+    drawHead(p, look, dir, b, 0);
+    // Рука вперёд, клинок вертикально перед лицом.
+    p.rect(9, 8 + b, 3, 2, look.bodyDark);
+    p.rect(12, 1 + b, 1, 9, w);
+    p.px(12, 1 + b, P.white);
+    p.rect(11, 9 + b, 3, 1, P.gold1);
+    return;
+  }
+  drawBody(p, { ...look, weapon: null, item: dir === 'up' ? look.item : null }, dir, pose);
+  // Обе руки подняты, клинок горизонтально на уровне груди (вверх — над плечами).
+  const y = dir === 'down' ? 8 + b : 6 + b;
+  p.rect(3, y, 1, 2, look.bodyDark);
+  p.rect(12, y, 1, 2, look.bodyDark);
+  p.rect(1, y - 1, 14, 1, w);
+  p.px(dir === 'down' ? 14 : 1, y - 1, P.white);
+  p.rect(dir === 'down' ? 11 : 3, y - 2, 1, 3, P.gold1);
+}
+
+function drawRoll(p: Painter, look: Look, i: number): void {
+  if (i === 0 || i === 3) {
+    // Присед перед кувырком и подъём после: корпус ниже, голова втянута.
+    drawBody(p, { ...look, item: null }, 'side', { bob: 2, legA: 0, legB: 0, stride: i === 0 ? 1 : -1, arm: 1, atk: 0, hurt: false });
+    return;
+  }
+  // Клубок: плащ, кайма и сапоги на разных местах — вращение читается без поворота спрайта.
+  p.circle(8, 10, 5, look.hood);
+  p.circle(8, 10, 3, look.body);
+  if (i === 1) {
+    p.rect(4, 10, 9, 1, look.trim);
+    p.rect(11, 12, 2, 2, look.boots);
+    p.rect(5, 6, 3, 2, look.hoodDark);
+    p.px(9, 9, P.fire3);
+  } else {
+    p.rect(8, 6, 1, 9, look.trim);
+    p.rect(3, 8, 2, 2, look.boots);
+    p.rect(9, 13, 3, 1, look.hoodDark);
+    p.px(7, 11, P.fire3);
+  }
+}
+
+export function buildPlayerExtraFrames(look: Look): HTMLCanvasElement[] {
+  const frames: HTMLCanvasElement[] = [];
+  for (const dir of SHEET_DIRS) for (const b of [0, 1]) frames.push(frame(16, 16, (p) => drawGuard(p, look, dir, b), P.outline));
+  for (let i = 0; i < 4; i++) frames.push(frame(16, 16, (p) => drawRoll(p, look, i), P.outline));
   return frames;
 }
 

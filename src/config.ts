@@ -17,7 +17,7 @@ function storagePrefix(): string {
   return profile && /^[a-z0-9-]{1,32}$/i.test(profile) ? `ashen-lantern@${profile}` : 'ashen-lantern';
 }
 export const STORAGE_PREFIX = storagePrefix();
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 4;
 export const SAVE_SLOTS = [0, 1, 2, 3] as const; // 0 — автосохранение
 
 export const DEPTH = {

@@ -5,8 +5,11 @@ import type { GameData } from './GameState';
 import { loadSettings, saveSettings, type Settings } from './Settings';
 import { getBrowserStorage, type StorageLike } from './Storage';
 import { bus } from '../core/EventBus';
+import { setLang } from '../i18n';
+import { getDesktop } from '../platform/desktop';
 
-const storage: StorageLike = getBrowserStorage();
+/** В настольной оболочке — файлы в папке пользователя, в браузере — localStorage. */
+const storage: StorageLike = getDesktop()?.storage ?? getBrowserStorage();
 
 export const Session = {
   storage,
@@ -18,9 +21,21 @@ export const Session = {
     stamina: 100,
     maxStamina: 100,
     prompt: '',
-    boss: null as null | { name: string; hp: number; max: number },
+    boss: null as null | { name: string; hp: number; max: number; posture: number; postureMax: number },
+    /** После отдыха у святилища: открыть меню святилища, когда мир перезапустится. */
+    openShrine: null as null | { x: number; y: number },
+    /** Сообщение, которое покажет перезапущенный уровень (например, о потерянном отголоске). */
+    pendingToast: null as null | { msg: string; color: string },
+    /** Концовка, которую показывает экран финала: свет (маяк зажжён) или «Пепельный Покой» (фонарь погашен у трона). */
+    ending: 'light' as 'light' | 'ash',
+    /** Выбор у трона сделан в оверлее — сцена игры подхватывает его в следующем кадре. */
+    choseAsh: false,
   },
 };
+
+setLang(Session.settings.lang);
+// Достижения, открытые до подключения Steam (или в другой сборке), догоняются при запуске.
+for (const id of Object.keys(Session.profile.unlocked)) getDesktop()?.unlockAchievement(id);
 
 export function persistSettings(): void {
   saveSettings(storage, Session.settings);
@@ -37,11 +52,14 @@ export function checkAchievements(ctx: Omit<AchContext, 'data'> & { data?: GameD
   const got = evaluateAchievements(Session.profile, { ...ctx, data });
   if (got.length) {
     persistProfile();
-    for (const a of got) bus.emit('achievement', a);
+    for (const a of got) {
+      getDesktop()?.unlockAchievement(a.id);
+      bus.emit('achievement', a);
+    }
   }
 }
 
-const OVERLAYS = ['Pause', 'Inventory', 'Shop', 'Settings', 'SaveLoad', 'GameOver', 'Victory', 'Achievements', 'Help'];
+const OVERLAYS = ['Pause', 'Inventory', 'Shop', 'Settings', 'SaveLoad', 'GameOver', 'Victory', 'Achievements', 'Help', 'Throne', 'Controls'];
 
 /** Запускает игровую сцену с указанными данными, закрывая все остальные экраны. */
 export function launchGame(scene: Phaser.Scene, data: GameData): void {

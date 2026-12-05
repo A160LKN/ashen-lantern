@@ -4,8 +4,9 @@
  */
 import { SAVE_VERSION, STORAGE_PREFIX } from '../config';
 import { LEVEL_COUNT, LEVELS } from '../data/levels';
+import { BLADES, LANTERNS, type BladeId, type LanternId } from '../data/gear';
 import { UPGRADE_MAX } from '../data/upgrades';
-import { createNewGame, getDerived, MAX_OIL, MAX_POTIONS, newLevelProgress, type GameData } from './GameState';
+import { createNewGame, defaultGear, getDerived, MAX_OIL, MAX_POTIONS, newLevelProgress, START_FLASKS, type GameData } from './GameState';
 import type { StorageLike } from './Storage';
 
 export interface SaveSummary {
@@ -85,11 +86,11 @@ export function loadGame(storage: StorageLike, slot: number): LoadResult {
   }
   let migrated = false;
   let data: any = env.data;
-  if (env.version === SAVE_VERSION) {
-    if (typeof env.checksum !== 'string' || checksum(JSON.stringify(data)) !== env.checksum) {
-      return { status: 'corrupted', reason: 'Контрольная сумма не совпадает' };
-    }
-  } else {
+  // Контрольная сумма появилась в v2 — проверяем её и у старых версий до миграции.
+  if (env.version >= 2 && (typeof env.checksum !== 'string' || checksum(JSON.stringify(data)) !== env.checksum)) {
+    return { status: 'corrupted', reason: 'Контрольная сумма не совпадает' };
+  }
+  if (env.version !== SAVE_VERSION) {
     data = migrate(data, env.version);
     migrated = true;
   }
@@ -98,7 +99,12 @@ export function loadGame(storage: StorageLike, slot: number): LoadResult {
   return { status: 'ok', data: clean, envelope: env, migrated };
 }
 
-/** Миграции старых форматов. v1 (ранняя версия): монеты хранились в player.gold, не было масла для фонаря. */
+/**
+ * Миграции старых форматов.
+ * v1 (ранняя версия): монеты хранились в player.gold, не было масла для фонаря.
+ * v2: не было Флакона Угля и отголоска — зелья становятся зарядами флакона (не меньше трёх).
+ * v3: не было снаряжения — у героя меч и старый фонарь.
+ */
 export function migrate(data: any, fromVersion: number): any {
   const d = { ...data };
   if (fromVersion <= 1) {
@@ -109,6 +115,15 @@ export function migrate(data: any, fromVersion: number): any {
       delete d.player.gold;
       if (d.player.oil === undefined) d.player.oil = MAX_OIL;
     }
+  }
+  if (fromVersion <= 2) {
+    d.player = { ...(d.player ?? {}) };
+    const potions = typeof d.inventory?.potions === 'number' ? d.inventory.potions : 0;
+    if (d.player.flaskMax === undefined) d.player.flaskMax = Math.min(MAX_POTIONS, Math.max(START_FLASKS, Math.floor(potions)));
+    if (d.echo === undefined) d.echo = null;
+  }
+  if (fromVersion <= 3) {
+    if (d.gear === undefined) d.gear = defaultGear();
   }
   return d;
 }
@@ -132,11 +147,12 @@ export function sanitize(raw: any): GameData | null {
   d.player.level = int(raw.player.level, 1, 1, 30);
   d.player.xp = int(raw.player.xp, 0, 0, 1e7);
   d.player.oil = num(raw.player.oil, MAX_OIL, 0, MAX_OIL);
+  d.player.flaskMax = int(raw.player.flaskMax, START_FLASKS, 1, MAX_POTIONS);
   const up = raw.upgrades ?? {};
   for (const k of Object.keys(d.upgrades) as (keyof typeof d.upgrades)[]) d.upgrades[k] = int(up[k], 0, 0, UPGRADE_MAX);
   const inv = raw.inventory ?? {};
   d.inventory.coins = int(inv.coins, 0, 0, 1e7);
-  d.inventory.potions = int(inv.potions, 0, 0, MAX_POTIONS);
+  d.inventory.potions = int(inv.potions, 0, 0, d.player.flaskMax);
   d.inventory.keys = int(inv.keys, 0, 0, 99);
   d.inventory.shards = int(inv.shards, 0, 0, 99);
   if (Array.isArray(raw.levels)) {
@@ -161,6 +177,24 @@ export function sanitize(raw: any): GameData | null {
         d.quests[id] = { started: q.started === true, progress: int(q.progress, 0, 0, 1e6), done: q.done === true };
       }
     }
+  }
+  const e = raw.echo;
+  if (e && typeof e === 'object' && typeof e.x === 'number' && typeof e.y === 'number') {
+    const coins = int(e.coins, 0, 0, 1e7);
+    if (coins > 0) d.echo = { levelIndex: int(e.levelIndex, 0, 0, LEVEL_COUNT - 1), x: num(e.x, 0, 0, 1e5), y: num(e.y, 0, 0, 1e5), coins };
+  }
+  const g = raw.gear;
+  if (g && typeof g === 'object') {
+    const blades = Array.isArray(g.blades) ? [...new Set<string>(g.blades.filter((b: unknown) => typeof b === 'string' && b in BLADES))] : [];
+    const lanterns = Array.isArray(g.lanterns) ? [...new Set<string>(g.lanterns.filter((l: unknown) => typeof l === 'string' && l in LANTERNS))] : [];
+    if (!blades.includes('sword')) blades.unshift('sword');
+    if (!lanterns.includes('old')) lanterns.unshift('old');
+    d.gear = {
+      blades: blades as BladeId[],
+      lanterns: lanterns as LanternId[],
+      blade: (blades.includes(g.blade) ? g.blade : 'sword') as BladeId,
+      lantern: (lanterns.includes(g.lantern) ? g.lantern : 'old') as LanternId,
+    };
   }
   const st = raw.stats ?? {};
   if (st.kills && typeof st.kills === 'object') {

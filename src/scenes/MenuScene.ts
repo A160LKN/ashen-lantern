@@ -1,5 +1,6 @@
 /** Главное меню с атмосферным пиксельным фоном. */
 import Phaser from 'phaser';
+import { tr } from '../i18n';
 import { GAME_HEIGHT, GAME_WIDTH, SAVE_SLOTS } from '../config';
 import { mulberry32 } from '../core/rng';
 import { createCanvas, Painter } from '../graphics/canvas';
@@ -84,8 +85,8 @@ export class MenuScene extends Phaser.Scene {
     const heroGlow = this.add.image(hero.x - 26, hero.y + 16, 'glow', 0).setBlendMode(Phaser.BlendModes.ADD).setTint(hex(P.fire3)).setScale(3).setAlpha(0.5);
     this.tweens.add({ targets: heroGlow, alpha: 0.32, duration: 160, yoyo: true, repeat: -1 });
 
-    text(this, GAME_WIDTH / 2, 92, 'ПЕПЕЛЬНЫЙ ФОНАРЬ', 64, COLORS.gold, { strokeThickness: 10 }).setOrigin(0.5);
-    text(this, GAME_WIDTH / 2, 146, 'Зажги маяки. Верни свет.', 22, COLORS.dim).setOrigin(0.5);
+    text(this, GAME_WIDTH / 2, 92, tr('ПЕПЕЛЬНЫЙ ФОНАРЬ'), 64, COLORS.gold, { strokeThickness: 10 }).setOrigin(0.5);
+    text(this, GAME_WIDTH / 2, 146, tr('Зажги маяки. Верни свет.'), 22, COLORS.dim).setOrigin(0.5);
     text(this, GAME_WIDTH - 12, GAME_HEIGHT - 10, 'v1.0 · Phaser 3 · TypeScript', 14, COLORS.dim).setOrigin(1, 1);
 
     audio.setVolumes(Session.settings.musicVolume, Session.settings.sfxVolume);
@@ -94,7 +95,7 @@ export class MenuScene extends Phaser.Scene {
       audio.setAmbient(null);
       this.buildMenu();
     } else {
-      const hint = text(this, GAME_WIDTH / 2, 340, 'Нажмите любую клавишу или кликните', 24).setOrigin(0.5);
+      const hint = text(this, GAME_WIDTH / 2, 340, tr('Нажмите любую клавишу или кликните'), 24).setOrigin(0.5);
       this.tweens.add({ targets: hint, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
       const start = () => {
         if (Session.audioUnlocked) return;
@@ -117,12 +118,12 @@ export class MenuScene extends Phaser.Scene {
   private buildMenu(): void {
     const cx = GAME_WIDTH / 2;
     const entries: [string, () => void][] = [
-      ['Продолжить', () => this.continueGame()],
-      ['Новая игра', () => this.newGame()],
-      ['Загрузить', () => openOverlay(this, 'SaveLoad', { mode: 'load' })],
-      ['Настройки', () => openOverlay(this, 'Settings')],
-      ['Достижения', () => openOverlay(this, 'Achievements')],
-      ['Как играть', () => openOverlay(this, 'Help')],
+      [tr('Продолжить'), () => this.continueGame()],
+      [tr('Новая игра'), () => this.newGame()],
+      [tr('Загрузить'), () => openOverlay(this, 'SaveLoad', { mode: 'load' })],
+      [tr('Настройки'), () => openOverlay(this, 'Settings')],
+      [tr('Достижения'), () => openOverlay(this, 'Achievements')],
+      [tr('Как играть'), () => openOverlay(this, 'Help')],
     ];
     this.buttons = entries.map(([label, fn], i) => new UIButton(this, cx, 214 + i * 50, 300, 42, label, fn));
     this.list = new MenuList(this, this.buttons.map((btn) => ({ btn })));
@@ -150,7 +151,7 @@ export class MenuScene extends Phaser.Scene {
       launchGame(this, createNewGame());
       return;
     }
-    this.showConfirm('Начать новую игру?\nАвтосохранение будет перезаписано.\nРучные слоты 1–3 сохранятся.', () => launchGame(this, createNewGame()));
+    this.showConfirm(tr('Начать новую игру?\nАвтосохранение будет перезаписано.\nРучные слоты 1–3 сохранятся.'), () => launchGame(this, createNewGame()));
   }
 
   private showConfirm(msg: string, onYes: () => void): void {
@@ -165,11 +166,11 @@ export class MenuScene extends Phaser.Scene {
       modalList.destroy();
       if (this.list) this.list.active = true;
     };
-    const yes = new UIButton(this, GAME_WIDTH / 2 - 110, GAME_HEIGHT / 2 + 70, 190, 42, 'Да', () => {
+    const yes = new UIButton(this, GAME_WIDTH / 2 - 110, GAME_HEIGHT / 2 + 70, 190, 42, tr('Да'), () => {
       close();
       onYes();
     });
-    const no = new UIButton(this, GAME_WIDTH / 2 + 110, GAME_HEIGHT / 2 + 70, 190, 42, 'Отмена', close);
+    const no = new UIButton(this, GAME_WIDTH / 2 + 110, GAME_HEIGHT / 2 + 70, 190, 42, tr('Отмена'), close);
     this.modal = this.add.container(0, 0, [bg, p, t, yes, no]).setDepth(100);
     const modalList = new MenuList(this, [{ btn: yes }, { btn: no }], { horizontal: true, onCancel: close });
     modalList.focus(1);

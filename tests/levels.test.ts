@@ -1,17 +1,22 @@
+import { GEAR_CHARS, GEAR_CHOIR } from '../src/data/gear';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/data/levels';
-import { createGrid, floodFill, isSolid, setSolid } from '../src/world/grid';
+import { createGrid, findPath, floodFill, isSolid, setSolid } from '../src/world/grid';
 import { buildGrid, ENEMY_CHARS, parseLevel, SOLID_ENTITIES, SOLID_TERRAIN } from '../src/world/levelParser';
 
-/** Симуляция прохождения: собираем ключи, открываем двери, пока это возможно. */
+/**
+ * Симуляция прохождения: собираем ключи, открываем двери, тянем рычаги (решётки уровня поднимаются),
+ * разбиваем стены-иллюзии, до которых можно дотянуться, — пока это возможно.
+ */
 function simulate(levelIdx: number) {
   const def = LEVELS[levelIdx];
   const lvl = parseLevel(def.map, def.fill);
   const opened = new Set<string>();
   const taken = new Set<string>();
   let keys = 0;
-  for (let iter = 0; iter < 20; iter++) {
-    const g = buildGrid(lvl, (e) => !(e.ch === 'D' && opened.has(e.id)) && e.ch !== 'p');
+  let lever = false;
+  for (let iter = 0; iter < 30; iter++) {
+    const g = buildGrid(lvl, (e) => !((e.ch === 'D' || e.ch === 'i') && opened.has(e.id)) && !(e.ch === 'g' && lever) && e.ch !== 'p');
     const seen = floodFill(g, lvl.spawn.x, lvl.spawn.y);
     const reach = (x: number, y: number) => seen[y * g.w + x] === 1;
     const adj = (x: number, y: number) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < g.w && y + dy < g.h && reach(x + dx, y + dy));
@@ -24,13 +29,21 @@ function simulate(levelIdx: number) {
       }
     }
     for (const e of lvl.entities) {
+      if (e.ch === 'v' && !lever && adj(e.x, e.y)) {
+        lever = true;
+        progress = true;
+      }
+      if (e.ch === 'i' && !opened.has(e.id) && adj(e.x, e.y)) {
+        opened.add(e.id);
+        progress = true;
+      }
       if (e.ch === 'D' && !opened.has(e.id) && keys > 0 && adj(e.x, e.y)) {
         opened.add(e.id);
         keys--;
         progress = true;
       }
     }
-    if (!progress) return { lvl, reach, adj };
+    if (!progress) return { lvl, reach, adj, lever };
   }
   throw new Error('simulation did not converge');
 }
@@ -61,9 +74,28 @@ describe('уровни', () => {
       it('все цели достижимы со старта с учётом ключей и дверей', () => {
         const { lvl: l, reach, adj } = simulate(i);
         for (const e of l.entities) {
-          if (['*', 'K', '$', 'h', 'o'].includes(e.ch)) expect(reach(e.x, e.y), `${e.id} unreachable`).toBe(true);
-          if (['L', 'N', 'S', 'c', 'D'].includes(e.ch)) expect(adj(e.x, e.y), `${e.id} not adjacent to reachable`).toBe(true);
+          if (['*', 'K', '$', 'h', 'o', '1', '2', '3'].includes(e.ch)) expect(reach(e.x, e.y), `${e.id} unreachable`).toBe(true);
+          if (['L', 'N', 'S', 'c', 'D', 'v', 'g', 'i'].includes(e.ch)) expect(adj(e.x, e.y), `${e.id} not adjacent to reachable`).toBe(true);
           if (e.ch === 'B') expect(reach(e.x, e.y), 'boss unreachable').toBe(true);
+        }
+      });
+
+      it('рычаг достижим, не проходя через решётку, и действительно срезает путь', () => {
+        const gates = lvl.entities.filter((e) => e.ch === 'g');
+        if (gates.length === 0) return;
+        expect(lvl.entities.some((e) => e.ch === 'v'), 'решётка без рычага').toBe(true);
+        expect(simulate(i).lever).toBe(true);
+        // Решётка соединяет два прохода, и с ней открытой путь между ними заметно короче обходного.
+        const closed = buildGrid(lvl, (e) => e.ch !== 'p' && e.ch !== 'D' && e.ch !== 'i');
+        const open = buildGrid(lvl, (e) => e.ch !== 'p' && e.ch !== 'D' && e.ch !== 'i' && e.ch !== 'g');
+        for (const gt of gates) {
+          const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => !isSolid(closed, gt.x + dx, gt.y + dy));
+          expect(sides.length, `${gt.id}: решётка должна соединять два прохода`).toBe(2);
+          const [a, b] = sides.map(([dx, dy]) => ({ x: gt.x + dx, y: gt.y + dy }));
+          const around = findPath(closed, a.x, a.y, b.x, b.y, 5000);
+          const through = findPath(open, a.x, a.y, b.x, b.y, 5000);
+          expect(around, `${gt.id}: обход должен существовать`).not.toBeNull();
+          expect(through!.length + 10, `${gt.id}: шорткат должен срезать путь`).toBeLessThan(around!.length);
         }
       });
 
@@ -122,5 +154,15 @@ describe('parseLevel', () => {
     const g = createGrid(2, 2);
     setSolid(g, 0, 0, true);
     expect(isSolid(g, 0, 0)).toBe(true);
+  });
+});
+
+describe('снаряжение на картах', () => {
+  it('каждая находка (1, 2, 3) лежит ровно в одном месте; фонарь Хора — награда, не на карте', () => {
+    const all = LEVELS.map((d) => d.map.join(''));
+    for (const ch of Object.keys(GEAR_CHARS)) {
+      expect(all.reduce((n, m) => n + m.split(ch).length - 1, 0), `символ ${ch}`).toBe(1);
+    }
+    expect(Object.values(GEAR_CHARS)).not.toContain(GEAR_CHOIR);
   });
 });

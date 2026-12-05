@@ -6,9 +6,11 @@ import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { MenuScene } from './scenes/MenuScene';
 import {
-  AchievementsScene, GameOverScene, HelpScene, InventoryScene, PauseScene, SaveLoadScene, SettingsScene, ShopScene, VictoryScene,
+  AchievementsScene, ControlsScene, GameOverScene, HelpScene, InventoryScene, PauseScene, SaveLoadScene, SettingsScene, ShopScene, ThroneScene, VictoryScene,
 } from './scenes/overlays';
 import { UIScene } from './scenes/UIScene';
+import { gamepad, setRumble } from './systems/Gamepad';
+import { Session } from './systems/Session';
 import { installTestHooks } from './testing/testHooks';
 
 async function loadFonts(): Promise<void> {
@@ -43,10 +45,16 @@ async function start(): Promise<void> {
     // Порядок важен: сцены ниже по списку рисуются поверх.
     scene: [
       BootScene, MenuScene, GameScene, UIScene, GameOverScene, VictoryScene, PauseScene,
-      InventoryScene, ShopScene, SettingsScene, SaveLoadScene, AchievementsScene, HelpScene,
+      InventoryScene, ShopScene, SettingsScene, SaveLoadScene, AchievementsScene, HelpScene, ThroneScene, ControlsScene,
     ],
   });
   installTestHooks(game);
+  // Геймпад опрашивается раз в кадр, до обновления сцен.
+  setRumble(Session.settings.vibration);
+  game.events.on(Phaser.Core.Events.PRE_STEP, () => {
+    gamepad.gameplayActive = game.scene.isActive('Game');
+    gamepad.poll();
+  });
   // Если контейнер ещё не имел размера при старте (скрытая вкладка/панель), пересчитываем масштаб.
   const parent = document.getElementById('game');
   if (parent && 'ResizeObserver' in window) new ResizeObserver(() => game.scale.refresh()).observe(parent);

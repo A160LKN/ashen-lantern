@@ -43,6 +43,38 @@ export const doorFrame = (): HTMLCanvasElement =>
     p.px(7, 10, P.black);
   });
 
+/** Решётка шортката: поднимается рычагом с дальней стороны. */
+export const gateFrame = (): HTMLCanvasElement =>
+  frame(16, 16, (p) => {
+    p.rect(0, 0, 16, 2, P.stone3);
+    for (let x = 1; x < 16; x += 3) {
+      p.rect(x, 2, 2, 14, P.steel0);
+      p.rect(x, 2, 1, 14, P.steel1);
+    }
+    p.rect(0, 6, 16, 1, P.steel0);
+    p.rect(0, 11, 16, 1, P.steel0);
+    for (let x = 1; x < 16; x += 3) p.px(x, 15, P.steel2);
+  });
+
+/** Рычаг: кадр 0 — поднят, 1 — опущен (решётка открыта). */
+export const leverFrames = (): HTMLCanvasElement[] =>
+  [0, 1].map((i) =>
+    frame(16, 16, (p) => {
+      p.rect(4, 11, 8, 4, P.stone2);
+      p.rect(4, 11, 8, 1, P.stone3);
+      p.px(7, 12, P.stone0);
+      p.px(8, 12, P.stone0);
+      if (i === 0) {
+        p.rect(7, 4, 2, 8, P.wood1);
+        p.rect(6, 2, 4, 3, P.red1);
+        p.px(7, 2, P.red2);
+      } else {
+        p.rect(9, 8, 4, 2, P.wood1);
+        p.rect(12, 7, 3, 3, P.red1);
+      }
+    }),
+  );
+
 export const brazierFrames = (): HTMLCanvasElement[] =>
   [0, 1, 2, 3].map((i) =>
     frame(16, 16, (p) => {
@@ -132,7 +164,7 @@ export const coinFrames = (): HTMLCanvasElement[] =>
     }, P.gold0),
   );
 
-/** Предметы на земле: 0 зелье, 1 масло, 2 ключ, 3–5 осколок (анимация), 6 горсть монет. */
+/** Предметы на земле: 0 зелье, 1 масло, 2 ключ, 3–5 осколок (анимация), 6 горсть монет, 7 клинок, 8 фонарь. */
 export const itemFrames = (): HTMLCanvasElement[] => {
   const potion = frame(16, 16, (p) => {
     p.rect(7, 4, 2, 2, P.wood2);
@@ -178,7 +210,24 @@ export const itemFrames = (): HTMLCanvasElement[] => {
       p.px(x, y, P.gold3);
     }
   }, P.gold0);
-  return [potion, oil, key, shard(0), shard(1), shard(2), pile];
+  const blade = frame(16, 16, (p) => {
+    // Клинок, лежащий по диагонали: гарда, рукоять, блик на лезвии.
+    for (let i = 0; i < 8; i++) p.px(4 + i, 11 - i, i === 7 ? P.white : P.steel2);
+    for (let i = 1; i < 7; i++) p.px(5 + i, 11 - i, P.steel1);
+    p.rect(3, 10, 3, 1, P.gold1);
+    p.rect(4, 9, 1, 3, P.gold1);
+    p.px(2, 13, P.wood2);
+    p.px(3, 12, P.wood2);
+  }, P.outline);
+  const lamp = frame(16, 16, (p) => {
+    p.ring(8, 3, 2, P.stone1);
+    p.rect(5, 5, 6, 1, P.stone1);
+    p.rect(5, 6, 6, 6, P.gold0);
+    p.rect(6, 7, 4, 4, P.fire2);
+    p.rect(7, 8, 2, 2, P.fire4);
+    p.rect(5, 12, 6, 1, P.stone1);
+  }, P.outline);
+  return [potion, oil, key, shard(0), shard(1), shard(2), pile, blade, lamp];
 };
 
 export const orbFrames = (): HTMLCanvasElement[] =>
@@ -288,7 +337,7 @@ export const iconFrames = (): HTMLCanvasElement[] => {
   ];
 };
 
-export const keyPromptFrame = (letter: 'E'): HTMLCanvasElement =>
+export const keyPromptFrame = (letter: 'E' | ''): HTMLCanvasElement =>
   frame(9, 10, (p) => {
     p.rect(0, 0, 9, 9, P.ui2);
     p.rect(0, 8, 9, 2, P.ui0);

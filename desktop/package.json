@@ -1,0 +1,70 @@
+{
+  "name": "ashen-lantern-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Ashen Lantern — desktop shell (Electron) for Windows, macOS and Linux",
+  "main": "main.cjs",
+  "license": "MIT",
+  "author": "Ashen Lantern contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/A160LKN/ashen-lantern.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "smoke": "node scripts/smoke.cjs",
+    "prepare-game": "node scripts/copy-game.cjs",
+    "dist": "npm run prepare-game && electron-builder --publish never",
+    "dist:dir": "npm run prepare-game && electron-builder --dir --publish never",
+    "dist:win": "npm run prepare-game && electron-builder --win --dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "build": {
+    "appId": "com.ashenlantern.game",
+    "productName": "Ashen Lantern",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "storage.cjs",
+      "steam.cjs",
+      "game/**/*",
+      "package.json",
+      "build/icon.png"
+    ],
+    "asarUnpack": [
+      "node_modules/steamworks.js/**"
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "executableName": "AshenLantern"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "category": "Game",
+      "executableName": "ashen-lantern"
+    },
+    "mac": {
+      "target": [
+        "dir"
+      ],
+      "category": "public.app-category.role-playing-games"
+    },
+    "publish": null,
+    "icon": "build/icon.png"
+  }
+}
