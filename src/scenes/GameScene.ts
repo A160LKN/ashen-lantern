@@ -6,7 +6,7 @@ import { bus, listen } from '../core/EventBus';
 import { randInt, randRange } from '../core/rng';
 import { LEVELS, LEVEL_COUNT, type LevelDef } from '../data/levels';
 import type { EnemyType } from '../data/enemies';
-import { BLADES, GEAR_CHOIR, GEAR_PICKUPS, LANTERNS, type BladeId, type LanternId } from '../data/gear';
+import { GEAR_CHOIR } from '../data/gear';
 import { Boss } from '../entities/Boss';
 import { Choir, Chronicler } from '../entities/Chronicler';
 import { Enemy } from '../entities/Enemy';
@@ -15,12 +15,11 @@ import { hex, P } from '../graphics/palette';
 import { audio } from '../systems/Audio';
 import { COMBAT, resolveGuard, strikeDamage } from '../systems/Combat';
 import { DARKNESS, playerLightMult } from '../systems/Darkness';
-import { keyLabel } from '../systems/Bindings';
 import { gamepad } from '../systems/Gamepad';
 import { InputState } from '../systems/InputState';
 import {
-  addCoins, addFlaskMax, addGear, addKill, addOil, addPotion, addXp, advanceLevel, createNewGame, currentLevel, dieAndDropEcho, getDerived,
-  isRemoved, markRemoved, recoverEcho, rest, usePotion, type GameData,
+  addKill, addXp, advanceLevel, createNewGame, currentLevel, dieAndDropEcho, getDerived, isRemoved, markRemoved, rest, usePotion,
+  type GameData,
 } from '../systems/GameState';
 import { applyQuestEvent, ensureLevelQuests, questById, startQuest, type QuestEvent } from '../systems/Quests';
 import { saveGame } from '../systems/SaveSystem';
@@ -29,14 +28,14 @@ import { checkAchievements, persistProfile, Session } from '../systems/Session';
 import { onSceneEvent, onSceneKeyDown, openOverlay } from '../ui/widgets';
 import { setSolid, type Grid } from '../world/grid';
 import { animateTiles, buildLevel, type BuiltLevel } from '../world/LevelBuilder';
-import { findDropPosition, magnetVelocity, splitCoins } from '../world/loot';
+import { splitCoins } from '../world/loot';
 import { buildGrid, parseLevel, type ParsedEntity, type ParsedLevel } from '../world/levelParser';
 import { Lighting, type LightSource } from '../world/Lighting';
+import { Pickups } from './game/pickups';
 import { spawnEntity, type Breakable, type Gate, type Interactable, type LevelHost, type PickupKind } from './game/levelObjects';
 
 
 
-const ITEM_FRAME: Record<Exclude<PickupKind, 'coin'>, number> = { potion: 0, oil: 1, key: 2, shard: 3, vessel: 0, echo: 6, gear: 7 };
 
 /** Отметка в списке «убранного» уровня: концовка «Пепельный Покой» уже была (без смены формата сохранения). */
 const ASH_ENDING_ID = 'ending-ash';
@@ -54,7 +53,8 @@ export class GameScene extends Phaser.Scene implements LevelHost {
   private enemyGroup!: Phaser.Physics.Arcade.Group;
   private enemies: Enemy[] = [];
   private projectiles!: Phaser.Physics.Arcade.Group;
-  private pickups!: Phaser.Physics.Arcade.Group;
+  /** Предметы на земле: появление, притяжение монет, подбор (game/pickups.ts). */
+  items!: Pickups;
   private solids!: Phaser.Physics.Arcade.StaticGroup;
   interactables: Interactable[] = [];
   breakables: Breakable[] = [];
@@ -80,14 +80,13 @@ export class GameScene extends Phaser.Scene implements LevelHost {
   fakeWalls: { e: ParsedEntity; zone: Phaser.GameObjects.Zone }[] = [];
   private dialogOpen = false;
   private transitioning = false;
-  private dead = false;
+  dead = false;
   private inputLockUntil = 0;
   private tileTimer = 0;
   private achTimer = 0;
   private oilWarned = false;
   /** Сколько ещё свет героя погашен Фонарщиком-отступником, мс (копится из длительности кадров). */
   snuffLeft = 0;
-  private bagFullToastAt = 0;
   private hitstopUntil = 0;
   private guardFx!: Phaser.GameObjects.Graphics;
   beaconSprite: Phaser.GameObjects.Sprite | null = null;
@@ -136,7 +135,7 @@ export class GameScene extends Phaser.Scene implements LevelHost {
     this.solids = this.physics.add.staticGroup();
     this.enemyGroup = this.physics.add.group();
     this.projectiles = this.physics.add.group();
-    this.pickups = this.physics.add.group();
+    this.items = new Pickups(this, this);
     this.lighting = new Lighting(this, W, H, this.def.darkness, this.def.darkColor);
     this.baseDarkness = this.def.darkness;
 
@@ -175,7 +174,7 @@ export class GameScene extends Phaser.Scene implements LevelHost {
     this.physics.add.collider(this.projectiles, this.solids, (p) => this.destroyProjectile(p as Phaser.Physics.Arcade.Sprite));
     this.physics.add.overlap(this.player, this.projectiles, (_pl, p) => this.onProjectileHit(p as Phaser.Physics.Arcade.Sprite));
     this.physics.add.overlap(this.enemyGroup, this.projectiles, (e, p) => this.onReflectedHit(e as Enemy, p as Phaser.Physics.Arcade.Sprite));
-    this.physics.add.overlap(this.player, this.pickups, (_pl, it) => this.tryCollect(it as Phaser.Physics.Arcade.Sprite));
+    this.physics.add.overlap(this.player, this.items.group, (_pl, it) => this.items.collect(it as Phaser.Physics.Arcade.Sprite));
 
     // Камера
     const cam = this.cameras.main;
@@ -265,49 +264,7 @@ export class GameScene extends Phaser.Scene implements LevelHost {
   }
 
   spawnPickup(kind: PickupKind, x: number, y: number, value: number, id?: string, scatter = false): void {
-    const tex = kind === 'coin' ? (value >= 5 ? 'items' : 'coin') : 'items';
-    const frameIdx = kind === 'coin' ? (value >= 5 ? 6 : 0) : kind === 'gear' ? (GEAR_PICKUPS[value].kind === 'blade' ? 7 : 8) : ITEM_FRAME[kind];
-    const s = this.pickups.create(x, y, tex, frameIdx) as Phaser.Physics.Arcade.Sprite;
-    const b = s.body as Phaser.Physics.Arcade.Body;
-    b.setSize(10, 10);
-    b.setCollideWorldBounds(true);
-    s.setData({ kind, value, id, readyAt: this.time.now + (scatter ? 350 : 0) });
-    s.setDepth(DEPTH.entityBase + y);
-    if (kind === 'coin' && value < 5) s.play({ key: 'coin:spin', startFrame: randInt(0, 3) });
-    if (kind === 'shard') {
-      s.play('shard:glow');
-      const l = this.lighting.add({ radius: 26, follow: s, color: hex(P.fire2), intensity: 0.35, flicker: 0.1 });
-      s.once(Phaser.GameObjects.Events.DESTROY, () => this.lighting.remove(l));
-    }
-    if (kind === 'vessel') {
-      s.setTint(0xffd27a);
-      const l = this.lighting.add({ radius: 22, follow: s, color: hex(P.gold2), intensity: 0.35, flicker: 0.06 });
-      s.once(Phaser.GameObjects.Events.DESTROY, () => this.lighting.remove(l));
-    }
-    if (kind === 'gear') {
-      const l = this.lighting.add({ radius: 24, follow: s, color: hex(P.steel2), intensity: 0.35, flicker: 0.05 });
-      this.tweens.add({ targets: s, y: y - 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-      s.once(Phaser.GameObjects.Events.DESTROY, () => this.lighting.remove(l));
-    }
-    if (kind === 'echo') {
-      s.setTint(0xb49cff).setAlpha(0.85);
-      const l = this.lighting.add({ radius: 30, follow: s, color: hex(P.wisp2), intensity: 0.4, flicker: 0.12 });
-      const fx = this.add.particles(0, 0, 'ember', {
-        follow: s, lifespan: 1200, speedY: { min: -22, max: -8 }, speedX: { min: -5, max: 5 },
-        alpha: { start: 0.9, end: 0 }, tint: hex(P.wisp3), frequency: 140, blendMode: 'ADD',
-      }).setDepth(DEPTH.airFx);
-      s.once(Phaser.GameObjects.Events.DESTROY, () => {
-        this.lighting.remove(l);
-        fx.destroy();
-      });
-    }
-    if (scatter) {
-      const { x: tx, y: ty } = findDropPosition(this.grid, x, y);
-      this.tweens.add({ targets: s, x: tx, duration: 350, ease: 'Quad.easeOut' });
-      this.tweens.add({ targets: s, y: { from: y, to: ty }, duration: 350, ease: 'Bounce.easeOut' });
-    } else {
-      this.tweens.add({ targets: s, y: y - 2, duration: 700 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
+    this.items.spawn(kind, x, y, value, id, scatter);
   }
 
   // ------------------------------------------------------------------ ввод
@@ -445,7 +402,7 @@ export class GameScene extends Phaser.Scene implements LevelHost {
     this.drawGuardFx();
 
     for (const e of this.enemies) e.updateAI(dt);
-    this.updatePickups();
+    this.items.updateMagnet(this.player.x, this.player.feetY);
     this.updateInteraction(locked, cmd.interact);
 
     if (cmd.pause) {
@@ -461,18 +418,6 @@ export class GameScene extends Phaser.Scene implements LevelHost {
     if (this.achTimer > 1000) {
       this.achTimer = 0;
       checkAchievements({ event: 'tick' });
-    }
-  }
-
-  private updatePickups(): void {
-    const px = this.player.x;
-    const py = this.player.feetY;
-    for (const obj of this.pickups.getChildren()) {
-      const s = obj as Phaser.Physics.Arcade.Sprite;
-      if (s.getData('kind') !== 'coin' || this.time.now < s.getData('readyAt')) continue;
-      const v = magnetVelocity(px, py, s.x, s.y);
-      if (v.vx !== 0 || v.vy !== 0) this.tweens.killTweensOf(s);
-      (s.body as Phaser.Physics.Arcade.Body).setVelocity(v.vx, v.vy);
     }
   }
 
@@ -1242,77 +1187,7 @@ export class GameScene extends Phaser.Scene implements LevelHost {
     }
   }
 
-  private tryCollect(s: Phaser.Physics.Arcade.Sprite): void {
-    if (!s.active || this.time.now < (s.getData('readyAt') as number) || this.dead) return;
-    const data = this.data_;
-    const kind = s.getData('kind') as PickupKind;
-    const value = s.getData('value') as number;
-    const id = s.getData('id') as string | undefined;
-    switch (kind) {
-      case 'coin':
-        addCoins(data, value);
-        audio.play('coin');
-        this.floatText(s.x, s.y - 6, `+${value}`, P.gold2);
-        break;
-      case 'potion':
-        if (!addPotion(data)) {
-          if (this.time.now > this.bagFullToastAt) {
-            this.bagFullToastAt = this.time.now + 3000;
-            this.toast(tr('Сумка полна: больше 9 зелий не унести'), P.gray3);
-          }
-          return;
-        }
-        audio.play('pickup');
-        this.toast(tr('Зелье здоровья ({key} — выпить)', { key: keyLabel(Session.settings.bindings.drink) }), P.red3);
-        break;
-      case 'oil':
-        addOil(data, value);
-        audio.play('pickup');
-        this.toast(tr('Масло для фонаря +{n}', { n: value }), P.gold2);
-        break;
-      case 'key':
-        data.inventory.keys++;
-        audio.play('pickup');
-        this.toast(tr('Получен ключ'), P.gold2);
-        break;
-      case 'vessel':
-        addFlaskMax(data);
-        audio.play('levelup');
-        this.toast(tr('Осколок сосуда: Флакон Угля вмещает {n} глотков', { n: data.player.flaskMax }), P.gold2);
-        this.burst(s.x, s.y, hex(P.gold2), 16);
-        break;
-      case 'echo': {
-        const n = recoverEcho(data);
-        Session.profile.echoes++;
-        audio.play('echo');
-        this.toast(tr('Вы вернули свой пепел: +{n} монет', { n }), P.wisp3);
-        this.burst(s.x, s.y, hex(P.wisp2), 18);
-        saveGame(Session.storage, SAVE_SLOTS[0], data);
-        break;
-      }
-      case 'gear': {
-        const g = GEAR_PICKUPS[value];
-        addGear(data, g.kind, g.id);
-        const def = g.kind === 'blade' ? BLADES[g.id as BladeId] : LANTERNS[g.id as LanternId];
-        audio.play('levelup');
-        this.toast(tr('{name}: {desc} ({key} — снаряжение)', { name: tr(def.name), desc: tr(def.desc), key: keyLabel(Session.settings.bindings.inventory) }), P.gold2);
-        this.burst(s.x, s.y, hex(P.steel2), 14);
-        saveGame(Session.storage, SAVE_SLOTS[0], data);
-        break;
-      }
-      case 'shard':
-        data.inventory.shards++;
-        audio.play('quest');
-        this.toast(tr('Осколок угля ({n}/{m})', { n: data.inventory.shards, m: this.def.shardsRequired }), P.fire3);
-        this.burst(s.x, s.y, hex(P.fire3), 14);
-        this.questEvent({ type: 'shard', total: data.inventory.shards });
-        break;
-    }
-    if (id && kind !== 'echo') markRemoved(data, id);
-    s.destroy();
-  }
-
-  private questEvent(ev: QuestEvent): void {
+  questEvent(ev: QuestEvent): void {
     const res = applyQuestEvent(this.data_, ev);
     for (const q of res.completed) {
       audio.play('quest');
@@ -1346,12 +1221,12 @@ export class GameScene extends Phaser.Scene implements LevelHost {
   }
 
   // ------------------------------------------------------------------ эффекты
-  private burst(x: number, y: number, color: number, n: number): void {
+  burst(x: number, y: number, color: number, n: number): void {
     this.sparks.setParticleTint(color);
     this.sparks.explode(n, x, y);
   }
 
-  private floatText(x: number, y: number, str: string, color: string): void {
+  floatText(x: number, y: number, str: string, color: string): void {
     const t = this.add.text(x, y, str, {
       fontFamily: FONT, fontSize: '8px', color, stroke: '#0b0910', strokeThickness: 2, resolution: WORLD_ZOOM,
     }).setOrigin(0.5).setDepth(DEPTH.text);

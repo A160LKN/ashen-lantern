@@ -32,7 +32,7 @@ test('кинжал за стеной-иллюзией склепа: подбор
   await load(page, 1);
   await frames(page, 2);
   const sword = await swing(page);
-  expect(await A(page, `${game} return g.pickups.getChildren().some((s) => s.getData('kind') === 'gear')`)).toBe(true);
+  expect(await A(page, `${game} return g.items.group.getChildren().some((s) => s.getData('kind') === 'gear')`)).toBe(true);
 
   await teleport(page, 10, 3);
   await expect.poll(() => A(page, 'return A.session.data.gear.blades')).toEqual(['sword', 'dagger']);

@@ -166,7 +166,7 @@ test('гибель оставляет отголосок; его подбор в
   await expect.poll(async () => (await state(page)).hp).toBe(60);
   s = await state(page);
   expect(s.inventory.potions).toBe(3);
-  await A(page, `${game} const p = g.pickups.getChildren().find(c => c.getData('kind') === 'echo'); g.player.body.reset(p.x, p.y - 3)`);
+  await A(page, `${game} const p = g.items.group.getChildren().find(c => c.getData('kind') === 'echo'); g.player.body.reset(p.x, p.y - 3)`);
   await frames(page, 5);
   s = await state(page);
   expect(s.inventory.coins).toBe(42);

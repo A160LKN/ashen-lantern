@@ -61,7 +61,7 @@ test('победа: осколок сосуда, достижение, хор н
   expect(await A(page, 'return !!A.session.profile.unlocked.silence')).toBe(true);
   const flask0 = (await state(page)).flaskMax;
   // Подбираем только сосуд: герой не идёт к нему, иначе мог бы заодно подобрать лежащий рядом фонарь Хора.
-  await A(page, `${game} const p = g.pickups.getChildren().find(c => c.getData('kind') === 'vessel' && String(c.getData('id')).startsWith('vessel-C')); p.setData('readyAt', 0); g.tryCollect(p)`);
+  await A(page, `${game} const p = g.items.group.getChildren().find(c => c.getData('kind') === 'vessel' && String(c.getData('id')).startsWith('vessel-C')); p.setData('readyAt', 0); g.items.collect(p)`);
   await frames(page, 5);
   expect((await state(page)).flaskMax).toBe(flask0 + 1);
   await A(page, 'A.game.scene.getScene("Game").scene.restart()');
@@ -69,10 +69,10 @@ test('победа: осколок сосуда, достижение, хор н
   await frames(page, 5);
   expect((await state(page)).enemies.some((e: any) => e.type === 'chronicler')).toBe(false);
   // Фонарь Хора не подобран до перезапуска — он ждёт на месте, а сосуд второй раз не появляется.
-  const drops = await A(page, `${game} return g.pickups.getChildren().map(c => String(c.getData('id')))`);
+  const drops = await A(page, `${game} return g.items.group.getChildren().map(c => String(c.getData('id')))`);
   expect(drops.filter((id: string) => id.startsWith('gear-C'))).toHaveLength(1);
   expect(drops.filter((id: string) => id.startsWith('vessel-C'))).toHaveLength(0);
-  await A(page, `${game} const p = g.pickups.getChildren().find(c => String(c.getData('id')).startsWith('gear-C')); g.player.body.reset(p.x, p.y - 3)`);
+  await A(page, `${game} const p = g.items.group.getChildren().find(c => String(c.getData('id')).startsWith('gear-C')); g.player.body.reset(p.x, p.y - 3)`);
   await frames(page, 5);
   expect(await A(page, 'return A.session.data.gear.lanterns')).toEqual(['old', 'choir']);
 });

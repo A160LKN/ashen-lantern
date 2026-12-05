@@ -63,7 +63,7 @@ test('победа: осколок сосуда, достижение, посл�
   await frames(page, 30);
   expect((await state(page)).boss).toBeNull();
   expect(await A(page, 'return !!A.session.profile.unlocked.broodbane')).toBe(true);
-  await A(page, `${game} const p = g.pickups.getChildren().find(c => c.getData('kind') === 'vessel' && String(c.getData('id')).startsWith('vessel-M')); g.player.body.reset(p.x, p.y - 3)`);
+  await A(page, `${game} const p = g.items.group.getChildren().find(c => c.getData('kind') === 'vessel' && String(c.getData('id')).startsWith('vessel-M')); g.player.body.reset(p.x, p.y - 3)`);
   await frames(page, 5);
   expect((await state(page)).flaskMax).toBe(4);
   await A(page, 'A.game.scene.getScene("Game").scene.restart()');
@@ -79,9 +79,9 @@ test('несобранный осколок сосуда Матки ждёт н�
   await A(page, 'A.game.scene.getScene("Game").scene.restart()');
   await expect.poll(() => A(page, `${game} return g.sys.settings.status === 5`)).toBe(true);
   await frames(page, 5);
-  const vessel = `${game} return g.pickups.getChildren().filter(c => String(c.getData('id')).startsWith('vessel-M')).length`;
+  const vessel = `${game} return g.items.group.getChildren().filter(c => String(c.getData('id')).startsWith('vessel-M')).length`;
   expect(await A(page, vessel)).toBe(1);
-  await A(page, `${game} const p = g.pickups.getChildren().find(c => String(c.getData('id')).startsWith('vessel-M')); p.setData('readyAt', 0); g.tryCollect(p)`);
+  await A(page, `${game} const p = g.items.group.getChildren().find(c => String(c.getData('id')).startsWith('vessel-M')); p.setData('readyAt', 0); g.items.collect(p)`);
   expect((await state(page)).flaskMax).toBe(4);
   await A(page, 'A.game.scene.getScene("Game").scene.restart()');
   await expect.poll(() => A(page, `${game} return g.sys.settings.status === 5`)).toBe(true);
