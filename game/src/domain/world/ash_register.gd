@@ -1,0 +1,46 @@
+class_name AshRegister
+extends RefCounted
+## The Register: who was found, carried, buried or burned. Burning is irreversible.
+
+enum Fate { UNKNOWN, CARRIED, BURIED, BURNED }
+
+const CARRY_LIMIT: int = 4
+
+var _facts: WorldFacts
+
+
+func _init(facts: WorldFacts) -> void:
+	_facts = facts
+
+
+func fate(id: String) -> Fate:
+	var value: Variant = _facts.read(_fate_fact(id))
+	return Fate.UNKNOWN if value == null else (value as int) as Fate
+
+
+func carried(ids: Array[String]) -> int:
+	return ids.filter(func(id: String) -> bool: return fate(id) == Fate.CARRIED).size()
+
+
+## A full pouch refuses openly; the ash stays where it was.
+func take(id: String, all_ids: Array[String]) -> bool:
+	if fate(id) != Fate.UNKNOWN or carried(all_ids) >= CARRY_LIMIT:
+		return false
+	return _facts.write(_fate_fact(id), Fate.CARRIED, "found " + id)
+
+
+func bury(id: String) -> bool:
+	if fate(id) != Fate.CARRIED:
+		return false
+	return _facts.write(_fate_fact(id), Fate.BURIED, "buried " + id)
+
+
+func burn(id: String) -> bool:
+	if fate(id) != Fate.CARRIED:
+		return false
+	return _facts.write(_fate_fact(id), Fate.BURNED, "burned " + id) \
+		and _facts.write(StringName("forgotten." + id), true, "burned " + id)
+
+
+static func _fate_fact(id: String) -> StringName:
+	return StringName("ash.%s.fate" % id)
