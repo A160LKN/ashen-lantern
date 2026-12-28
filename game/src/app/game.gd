@@ -60,7 +60,7 @@ func _physics_process(delta: float) -> void:
 	if testimony and session.testimony_left <= 0.0:
 		view.rebuild()
 	if mode == Mode.EXPLORE:
-		view.set_prompt(_prompt())
+		_show_prompt()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -113,12 +113,17 @@ func _enter_room() -> void:
 		view.toast(tr("toast.scar" if scars.size() > 0 else "toast.sortie"))
 
 
-func _prompt() -> String:
-	var key: Dictionary = {"key": Controls.label(&"interact")}
-	if world.ambush_target() != null:
-		return tr("prompt.ambush").format(key)
+func _show_prompt() -> void:
+	var key: String = Controls.label(&"interact")
+	var prey: Exploration.Foe = world.ambush_target()
 	var id: String = world.nearby()
-	return "" if id == "" else tr("prompt." + world.things()[id]["type"]).format(key)
+	if prey != null:
+		view.set_prompt(key, tr("prompt.ambush"), prey.at)
+	elif id != "":
+		var thing: Dictionary = world.things()[id]
+		view.set_prompt(key, tr("prompt." + thing["type"]), RoomMap.center(Exploration._cell(thing["at"])))
+	else:
+		view.hide_prompt()
 
 
 func _interact() -> void:
@@ -190,7 +195,7 @@ func _carried_names() -> Array[String]:
 func _start_dialogue(id: String) -> void:
 	_before = session.snapshot()
 	mode = Mode.DIALOGUE
-	view.set_prompt("")
+	view.hide_prompt()
 	var runner: DialogueRunner = DialogueRunner.new(ContentLoader.dialogue(id), session.facts, "talk: " + id)
 	var talk: DialogueView = DialogueView.new(runner, id, Settings.TEXT_SPEEDS[_settings.text_speed])
 	talk.finished.connect(_end_dialogue)
@@ -205,7 +210,7 @@ func _end_dialogue() -> void:
 func _start_fight(foe: Exploration.Foe, ambush: bool) -> void:
 	_before = session.snapshot()
 	mode = Mode.FIGHT
-	view.set_prompt("")
+	view.hide_prompt()
 	_foe = foe
 	fight = session.begin_fight(_enemies.spawn(foe.enemy))
 	for fact: StringName in session.facts.declared():
@@ -295,7 +300,7 @@ func _show_panel(title: String, body: String, items: Array[Dictionary], handler:
 		add_child(panel)
 	_on_panel = handler
 	mode = next
-	view.set_prompt("")
+	view.hide_prompt()
 	panel.display(title, body, items)
 
 
@@ -434,7 +439,14 @@ func show_for_picture(scene: String) -> void:
 	if ContentLoader.rooms().has(scene):
 		world.enter(scene, Vector2.ZERO)
 		_enter_room()
+	if scene == "well_yard":
+		world.hero_at = Vector2(322, 176)
+		world.facing = Vector2.DOWN
 	match scene:
+		"yard_talk":
+			world.enter("well_yard", Vector2.ZERO)
+			_enter_room()
+			_start_dialogue("bram")
 		"dialogue":
 			_start_dialogue("oska")
 		"fight":

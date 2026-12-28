@@ -17,19 +17,20 @@ static func light(side: int) -> GradientTexture2D:
 	return texture
 
 
-static func hero() -> ImageTexture:
-	var image: Image = Image.create_empty(30, 46, false, Image.FORMAT_RGBA8)
-	for y: int in 46:
-		for x: int in 30:
-			var dx: float = absf(x - 15.0)
-			if y >= 13 and y < 44 and dx < 5.5 + (y - 13) * 0.2:
-				image.set_pixel(x, y, Color("cfc4ad") if y > 22 and y % 5 < 2 and (x == 10 or x == 20) else Color("555769").darkened(0.35 if (x + y) % 3 == 0 else 0.0))
-			if y < 20 and dx < 7.0 and Vector2(dx / 7.0, (y - 8.0) / 8.0).length() < 1.0 or (y >= 8 and y < 24 and dx < 7.5 and dx > 3.8):
-				image.set_pixel(x, y, Color("dfe2ee") if (x + y) % 5 else Color("a9adbb"))
-			if y > 5 and y < 14 and dx < 4.0:
-				image.set_pixel(x, y, Color("96684a"))
-	image.fill_rect(Rect2i(2, 26, 5, 7), Color("ffe2a8"))
-	image.fill_rect(Rect2i(2, 25, 5, 1), Color("6a5a45"))
+static func flame() -> ImageTexture:
+	var image: Image = Image.create_empty(3, 5, false, Image.FORMAT_RGBA8)
+	image.fill_rect(Rect2i(0, 1, 3, 4), Color.WHITE)
+	image.set_pixel(1, 0, Color.WHITE)
+	return ImageTexture.create_from_image(image)
+
+
+static func ground_shadow() -> ImageTexture:
+	var image: Image = Image.create_empty(28, 12, false, Image.FORMAT_RGBA8)
+	for y: int in 12:
+		for x: int in 28:
+			var off: float = Vector2((x - 13.5) / 13.5, (y - 5.5) / 5.5).length()
+			if off < 0.7 or off < 1.0 and (x + y) % 2 == 0:
+				image.set_pixel(x, y, Color(0, 0, 0, 0.45))
 	return ImageTexture.create_from_image(image)
 
 

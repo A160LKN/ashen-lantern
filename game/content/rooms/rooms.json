@@ -65,6 +65,7 @@
   },
   "well_yard": {
     "name_key": "room.well_yard", "ground": "stone", "start": [9, 7],
+    "props": {"well": {"at": [256, 208], "shift": [0, -16]}},
     "rows": [
       "####################",
       "####################",
@@ -83,10 +84,10 @@
       "pim": {"type": "npc", "at": [5, 3], "dialogue": "pim"},
       "bram": {"type": "npc", "at": [12, 4], "dialogue": "bram", "when": "!bram.gone and bram.told != \"together\" or !bram.gone and lars.up"},
       "lars_home": {"type": "npc", "at": [14, 3], "dialogue": "lars", "when": "lars.up"},
-      "thanks": {"type": "pickup", "at": [13, 5], "item": "oil_flask", "amount": 2, "when": "bram.told == \"silent\""},
-      "grate": {"type": "sign", "at": [8, 4], "text": "sign.grate", "fact": "well.looked", "when": "!well.open"},
-      "descent": {"type": "way", "at": [10, 4], "to": "well_bottom", "arrive": [4, 5], "vigour": 15, "when": "well.open or well.looked and room.forest.rope == 1"},
-      "ladder": {"type": "way", "at": [9, 3], "to": "well_bottom", "arrive": [4, 5], "testimony": "marta_fell"},
+      "thanks": {"type": "pickup", "at": [13, 5], "look": "flasks", "item": "oil_flask", "amount": 2, "when": "bram.told == \"silent\""},
+      "grate": {"type": "sign", "at": [8, 5], "look": "grate", "on": "well", "text": "sign.grate", "fact": "well.looked", "when": "!well.open"},
+      "descent": {"type": "way", "at": [7, 5], "look": "rope", "on": "well", "to": "well_bottom", "arrive": [4, 5], "vigour": 15, "when": "well.open or well.looked and room.forest.rope == 1"},
+      "ladder": {"type": "way", "at": [9, 5], "look": "ladder", "on": "well", "to": "well_bottom", "arrive": [4, 5], "testimony": "marta_fell"},
       "night_guest": {"type": "foe", "enemy": "hushed", "at": [8, 3], "patrol": [[8, 3], [13, 6], [5, 5]], "when": "quest.whose_well.outcome == \"ignored\""}
     }
   },

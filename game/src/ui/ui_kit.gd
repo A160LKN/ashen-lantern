@@ -1,11 +1,13 @@
 class_name UiKit
 extends RefCounted
-## Shared colours and controls. The final look comes in phase 7.
+## Shared colours, controls and materials: sooted paper, thread, bone, dull metal (art/ui).
 
 const TEXT: Color = Color("d8d2c4")
 const DIM: Color = Color("8d8a83")
 const FLAME: Color = Color("ffc46b")
+const INK: Color = Color("1c1814")
 const PAPER: Color = Color(0.05, 0.055, 0.07, 0.94)
+const PIECES: String = "res://art/ui/"
 
 
 static func label(font_size: int, color: Color) -> Label:
@@ -24,6 +26,56 @@ static func sheet(left: float, top: float, right: float, bottom: float, color: C
 	out.anchor_top = top
 	out.anchor_right = right
 	out.anchor_bottom = bottom
+	return out
+
+
+## A sheet of sooted paper with a torn rim.
+static func paper(left: float, top: float, right: float, bottom: float) -> NinePatchRect:
+	var out: NinePatchRect = _patch("sheet", 26)
+	out.anchor_left = left
+	out.anchor_top = top
+	out.anchor_right = right
+	out.anchor_bottom = bottom
+	return out
+
+
+## A running stitch that divides a sheet.
+static func thread() -> TextureRect:
+	var out: TextureRect = TextureRect.new()
+	out.texture = piece("thread")
+	out.stretch_mode = TextureRect.STRETCH_TILE
+	out.custom_minimum_size = Vector2(0, 12)
+	out.modulate = Color(1, 1, 1, 0.55)
+	return out
+
+
+## Dark words on a piece of another material: a name on bone, a key on metal.
+static func plate(material_name: String, edge: int, text: Label) -> MarginContainer:
+	var out: MarginContainer = MarginContainer.new()
+	out.add_child(_patch(material_name, edge))
+	var inside: MarginContainer = MarginContainer.new()
+	inside.add_theme_constant_override("margin_left", edge)
+	inside.add_theme_constant_override("margin_right", edge)
+	text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	inside.add_child(text)
+	out.add_child(inside)
+	return out
+
+
+static func piece(material_name: String) -> Texture2D:
+	return load(PIECES + material_name + ".png")
+
+
+static func _patch(material_name: String, edge: int) -> NinePatchRect:
+	var out: NinePatchRect = NinePatchRect.new()
+	out.texture = piece(material_name)
+	out.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	out.patch_margin_left = edge
+	out.patch_margin_right = edge
+	out.patch_margin_top = mini(edge, out.texture.get_height() / 2 - 2)
+	out.patch_margin_bottom = out.patch_margin_top
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return out
 
 

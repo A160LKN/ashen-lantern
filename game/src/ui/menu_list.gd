@@ -80,7 +80,14 @@ func _button(item: Dictionary, font_size: int) -> Button:
 	button.add_theme_color_override("font_disabled_color", Color("4d4c4a"))
 	for state: String in ["font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		button.add_theme_color_override(state, UiKit.FLAME)
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var bare: StyleBoxEmpty = StyleBoxEmpty.new()
+	bare.content_margin_left = 48.0
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, bare)
+	# A needle points at the chosen line, so colour is not the only sign.
+	button.draw.connect(func() -> void:
+		if button.has_focus():
+			button.draw_texture(UiKit.piece("needle"), Vector2(4, button.size.y / 2.0 - 6.0)))
 	button.mouse_entered.connect(func() -> void: if not button.disabled: button.grab_focus())
 	button.pressed.connect(_on_pressed.bind(item["id"]))
 	return button

@@ -22,7 +22,11 @@ uniform float mouth_wide = 0.0;
 uniform vec2 gaze = vec2(0.0);
 uniform float corner_skew = 0.0;
 uniform float tears = 0.0;
-uniform int debug = 0;
+uniform int debug = 0; // 2 writes view normals on black
+uniform float stride = 0.0; // walk: -1 to 1, which leg is in front
+uniform float foot_lift = 0.0; // walk: -1 to 1, which foot is off the ground
+uniform float bob = 0.0;
+uniform float breath = 0.0;
 
 const float SKIN = 1.0;
 const float HAIR = 2.0;
@@ -415,6 +419,13 @@ float hair(vec3 p) {
 
 vec2 scene(vec3 p) {
 	vec2 r = vec2(1e3, 0.0);
+	float side = p.x > 0.0 ? 1.0 : -1.0;
+	float low = clamp((0.98 - p.y) / 0.98, 0.0, 1.0);
+	p.y -= bob + breath * smoothstep(0.7, 1.3, p.y);
+	vec3 step_p = p - vec3(0.0, max(0.0, side * foot_lift) * 0.09, side * stride * 0.26) * low;
+	// The free arm swings against the legs, the lantern arm much less.
+	p.z += side * stride * (side > 0.0 ? 0.05 : 0.15) * smoothstep(0.17, 0.3, abs(p.x)) * clamp((1.4 - p.y) / 0.46, 0.0, 1.2);
+	p.z += stride * 0.05 * low * low;
 	vec3 q = vec3(abs(p.x), p.yz);
 	float holding = p.x > 0.0 ? 1.0 : 0.0;
 	bool all = only == 0 || only == 6;
@@ -437,7 +448,7 @@ vec2 scene(vec3 p) {
 		float opening = max(neckline, (p.y - 1.462) * 0.6);
 		tunic = max(tunic, opening);
 		r = pick(r, vec2(tunic * 0.9, TUNIC));
-		r = pick(r, vec2(max(legs(p) - 0.007 - 0.0015 * sin(p.y * 80.0 + q.z * 50.0) * smoothstep(0.1, 0.0, abs(p.y - 0.5)), 0.38 - p.y), TROUSERS));
+		r = pick(r, vec2(max(legs(step_p) - 0.007 - 0.0015 * sin(p.y * 80.0 + q.z * 50.0) * smoothstep(0.1, 0.0, abs(p.y - 0.5)), 0.38 - p.y), TROUSERS));
 		// Skin of the throat and collarbones.
 		r = pick(r, vec2(max(smin(neck(p), body, 0.045), max(1.3 - p.y, p.y - 1.52)), SKIN));
 		r = pick(r, vec2(smin(max(arms(q) - 0.008, dot(q - WRIST, normalize(WRIST - ELBOW)) + 0.03), max(body - 0.013, opening), 0.03), TUNIC));
@@ -452,7 +463,7 @@ vec2 scene(vec3 p) {
 		r = pick(r, vec2(hair(p), HAIR));
 	}
 	if (all || only == 2) {
-		r = pick(r, boots(p));
+		r = pick(r, boots(step_p));
 	}
 	if (all || only == 3) {
 		r = pick(r, hand(q, holding));
@@ -696,5 +707,10 @@ void fragment() {
 	if (debug == 1 && found) {
 		col = vec3(hit.y / 20.0, fract(hit.x * 5000.0), step(3.9, t));
 	}
-	COLOR = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 1.8)), 1.0);
+	if (debug == 2) {
+		vec3 n = found ? normal_at(ro + fwd * t, px) : vec3(0.0);
+		COLOR = found ? vec4(vec3(dot(n, right), dot(n, up), -dot(n, fwd)) * 0.5 + 0.5, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
+	} else {
+		COLOR = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 1.8)), 1.0);
+	}
 }

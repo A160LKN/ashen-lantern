@@ -25,14 +25,14 @@ room.well_yard,Колодезный двор,Well Yard
 room.well_bottom,Дно колодца,Bottom of the Well
 room.forest,Тлеющий лес,Smouldering Forest
 room.collier_hut,Хижина угольщиков,Colliers' Hut
-prompt.npc,{key} — говорить,{key} — talk
-prompt.pickup,{key} — взять,{key} — take
-prompt.ash,{key} — прочесть имя,{key} — read the name
-prompt.refuge,{key} — к огню,{key} — to the fire
-prompt.grave,{key} — похоронить,{key} — bury
-prompt.sign,{key} — рассмотреть,{key} — look closer
-prompt.way,{key} — спуститься или подняться,{key} — climb
-prompt.ambush,{key} — напасть первой,{key} — strike first
+prompt.npc,говорить,talk
+prompt.pickup,взять,take
+prompt.ash,прочесть имя,read the name
+prompt.refuge,к огню,to the fire
+prompt.grave,похоронить,bury
+prompt.sign,рассмотреть,look closer
+prompt.way,спуститься или подняться,climb
+prompt.ambush,напасть первой,strike first
 toast.took,"{item}, {amount}","{item}, {amount}"
 toast.bag_full,"Сумка полна. {item} остаётся здесь.","The bag is full. {item} stays here."
 toast.ash,"{name}. Теперь её несу я.","{name}. I carry this one now."

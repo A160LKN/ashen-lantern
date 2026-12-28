@@ -7,7 +7,7 @@ signal finished
 var runner: DialogueRunner
 var _letters_per_second: float
 var _shown: float = 0.0
-var _speaker: Label = UiKit.label(22, UiKit.FLAME)
+var _speaker: Label = UiKit.label(24, UiKit.INK)
 var _text: Label = UiKit.label(28, UiKit.TEXT)
 var _list: MenuList = MenuList.new()
 var _portraits: Dictionary[String, PortraitPlaceholder] = {}
@@ -25,16 +25,18 @@ func _ready() -> void:
 	var dim: ColorRect = UiKit.sheet(0, 0, 1, 1, Color(0.01, 0.012, 0.02, 0.5))
 	add_child(dim)
 	move_child(dim, 0)
-	var panel: ColorRect = UiKit.sheet(0, 0.68, 1, 1, Color("0d0e12"))
+	var panel: NinePatchRect = UiKit.paper(0.08, 0.66, 0.92, 0.985)
 	add_child(panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.anchor_left = 0.18
-	box.anchor_right = 0.82
-	box.anchor_bottom = 1.0
-	box.offset_top = 16.0
-	panel.add_child(box)
-	for part: Control in [_speaker, _text, _list]:
+	UiKit.fill(panel, box, 40.0)
+	box.offset_top = 34.0
+	box.add_theme_constant_override("separation", 6)
+	for part: Control in [_text, _list]:
 		box.add_child(part)
+	var name_plate: MarginContainer = UiKit.plate("tag", 26, _speaker)
+	name_plate.position = Vector2(34, -20)
+	name_plate.custom_minimum_size = Vector2(0, 44)
+	panel.add_child(name_plate)
 	_list.chosen.connect(_on_chosen)
 	_show_step()
 

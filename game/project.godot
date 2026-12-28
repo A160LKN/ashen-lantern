@@ -20,6 +20,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/resizable=true
 
+[gui]
+
+theme/custom_font="res://art/fonts/Alegreya.ttf"
+
 [input]
 
 [internationalization]
