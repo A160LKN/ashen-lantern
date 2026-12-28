@@ -1,0 +1,97 @@
+{
+  "ember_dog": {
+    "tier": "normal", "weak_part": "head", "pursuit": 14,
+    "parts": {
+      "head": {"integrity": 14, "armor": 0, "exposure": 0.75, "vital": true, "disables": ["bite", "leap"]},
+      "torso": {"integrity": 30, "armor": 1, "exposure": 1.0, "vital": true},
+      "legs": {"integrity": 13, "armor": 0, "exposure": 0.85, "disables": ["leap"]}
+    },
+    "actions": {
+      "bite": {"damage": 23, "hit": 0.8, "targets": ["left_leg", "right_leg", "left_arm"], "inflicts": "bleeding"},
+      "leap": {"damage": 39, "hit": 0.8, "targets": ["torso", "left_arm"], "maims": true}
+    },
+    "pattern": ["bite", "bite", "leap"],
+    "light": {"shuttered": {"damage": 1.1}, "low": {}, "open": {"hit": -0.1}, "flare": {"stun": 1}}
+  },
+  "bone_guard": {
+    "tier": "normal", "weak_part": "head", "pursuit": 6,
+    "parts": {
+      "head": {"integrity": 16, "armor": 2, "exposure": 0.65, "vital": true},
+      "torso": {"integrity": 30, "armor": 3, "exposure": 1.0, "vital": true},
+      "sword_arm": {"integrity": 14, "armor": 1, "exposure": 0.85, "disables": ["slash", "cleave"]},
+      "shield_arm": {"integrity": 18, "armor": 4, "exposure": 0.9, "disables": ["shove"]}
+    },
+    "actions": {
+      "slash": {"damage": 24, "hit": 0.8, "targets": ["torso", "right_arm", "left_arm"]},
+      "cleave": {"damage": 42, "hit": 0.85, "targets": ["left_leg", "right_leg"], "maims": true},
+      "shove": {"damage": 14, "hit": 0.75, "targets": ["torso"]}
+    },
+    "pattern": ["slash", "shove", "cleave"],
+    "naming": {"needs": "name.bone_guard"},
+    "light": {"shuttered": {}, "low": {}, "open": {}, "flare": {"stun": 0}}
+  },
+  "faceless_collier": {
+    "tier": "normal", "weak_part": "hands", "pursuit": 8,
+    "parts": {
+      "head": {"integrity": 18, "armor": 0, "exposure": 0.7, "vital": true},
+      "torso": {"integrity": 34, "armor": 1, "exposure": 1.0, "vital": true},
+      "hands": {"integrity": 16, "armor": 0, "exposure": 0.8, "disables": ["grab", "coals"]}
+    },
+    "actions": {
+      "grab": {"damage": 22, "hit": 0.8, "targets": ["left_arm", "right_arm"]},
+      "coals": {"damage": 37, "hit": 0.75, "targets": ["head", "torso"], "maims": true, "inflicts": "burning"},
+      "stagger": {"damage": 15, "hit": 0.7, "targets": ["torso"]}
+    },
+    "pattern": ["grab", "stagger", "grab", "coals"],
+    "naming": {"needs": "name.faceless_collier"},
+    "light": {"shuttered": {"damage": 1.15}, "low": {}, "open": {"damage": 0.9}, "flare": {"stun": 1}}
+  },
+  "renegade_lamplighter": {
+    "tier": "normal", "weak_part": "head", "pursuit": 10,
+    "parts": {
+      "head": {"integrity": 16, "armor": 1, "exposure": 0.65, "vital": true},
+      "torso": {"integrity": 28, "armor": 2, "exposure": 1.0, "vital": true},
+      "censer_arm": {"integrity": 15, "armor": 0, "exposure": 0.85, "disables": ["snuff", "censer"]},
+      "hook_arm": {"integrity": 15, "armor": 1, "exposure": 0.85, "disables": ["hook"]}
+    },
+    "actions": {
+      "snuff": {"damage": 14, "hit": 0.8, "targets": ["left_arm", "torso"], "steals_light": true},
+      "censer": {"damage": 30, "hit": 0.8, "targets": ["head", "left_arm"], "maims": true, "inflicts": "burning"},
+      "hook": {"damage": 17, "hit": 0.8, "targets": ["right_leg", "torso"], "inflicts": "bleeding"}
+    },
+    "pattern": ["snuff", "hook", "censer"],
+    "naming": {"needs": "secret.lamplighter_debt"},
+    "light": {"shuttered": {"damage": 0.65}, "low": {}, "open": {"damage": 1.05}, "flare": {"stun": 1}}
+  },
+  "hushed": {
+    "tier": "normal", "weak_part": "", "pursuit": 5,
+    "parts": {
+      "head": {"integrity": 7, "armor": 0, "exposure": 0.75, "vital": true},
+      "torso": {"integrity": 12, "armor": 0, "exposure": 1.0, "vital": true},
+      "arms": {"integrity": 8, "armor": 0, "exposure": 0.9, "disables": ["claw"]}
+    },
+    "actions": {
+      "claw": {"damage": 12, "hit": 0.75, "targets": ["torso", "left_arm", "right_arm"]},
+      "press": {"damage": 7, "hit": 0.7, "targets": ["torso"]}
+    },
+    "pattern": ["claw", "press", "claw"],
+    "light": {"shuttered": {"damage": 0.6, "hit": -0.1}, "low": {}, "open": {"damage": 1.35}, "flare": {"stun": 0}}
+  },
+  "blight_mother": {
+    "tier": "boss", "weak_part": "heart", "pursuit": 24,
+    "parts": {
+      "heart": {"integrity": 40, "armor": 1, "exposure": 0.6, "vital": true},
+      "trunk": {"integrity": 95, "armor": 3, "exposure": 1.0, "vital": true},
+      "root_arm": {"integrity": 26, "armor": 1, "exposure": 0.85, "disables": ["crush"]},
+      "spore_sacs": {"integrity": 22, "armor": 0, "exposure": 0.8, "disables": ["spores"]}
+    },
+    "actions": {
+      "lash": {"damage": 11, "hit": 0.8, "targets": ["torso", "left_leg", "right_leg"]},
+      "spores": {"damage": 13, "hit": 0.8, "targets": ["head", "torso"], "inflicts": "burning"},
+      "crush": {"damage": 32, "hit": 0.85, "targets": ["torso", "right_arm", "left_arm"], "maims": true}
+    },
+    "pattern": ["lash", "spores", "crush"],
+    "naming": {"needs": "secret.blight_mother_child", "after_losing": "root_arm"},
+    "light": {"shuttered": {"damage": 1.15}, "low": {}, "open": {"damage": 0.75}, "flare": {"stun": 1}}
+  }
+}

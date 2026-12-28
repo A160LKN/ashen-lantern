@@ -48,6 +48,13 @@ func flare() -> bool:
 	return true
 
 
+## Combat burns fuel per round. Running dry closes the lantern.
+func burn(amount: float) -> void:
+	fuel = maxf(0.0, fuel - maxf(0.0, amount))
+	if fuel <= 0.0:
+		state = State.SHUTTERED
+
+
 ## Returns the amount that did not fit, so nothing is lost silently.
 func add_fuel(amount: float) -> float:
 	var room: float = CAPACITY - fuel

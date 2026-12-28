@@ -50,8 +50,29 @@ for (const file of walk(path.join(root, 'content/localization'), '.csv')) {
 for (const { file, text } of allCode)
   for (const [, key] of text.matchAll(/"((?:menu|dlg|name|hint)\.[a-z0-9_.]+)"/g)) if (!keys.has(key)) errors.push(`${file}: unknown text key ${key}`);
 
+const enemies = JSON.parse(fs.readFileSync(path.join(root, 'content/enemies/enemies.json'), 'utf8'));
+const HERO_PARTS = ['head', 'torso', 'left_arm', 'right_arm', 'left_leg', 'right_leg'];
+for (const [id, enemy] of Object.entries(enemies)) {
+  const fail = (text) => errors.push(`enemy ${id}: ${text}`);
+  const parts = Object.entries(enemy.parts);
+  if (parts.length < 3 || parts.length > 7) fail('needs 3 to 7 parts');
+  if (!parts.some(([, part]) => part.vital)) fail('has no vital part and cannot be beaten');
+  if (enemy.weak_part !== '' && !enemy.parts[enemy.weak_part]) fail(`unknown weak part ${enemy.weak_part}`);
+  for (const mode of ['shuttered', 'low', 'open', 'flare']) if (!enemy.light[mode]) fail(`no reaction to light mode ${mode}`);
+  if (enemy.light.flare && !('stun' in enemy.light.flare)) fail('flare must say whether it stuns');
+  for (const [name, part] of parts) for (const action of part.disables ?? []) if (!enemy.actions[action]) fail(`${name} disables unknown action ${action}`);
+  for (const action of enemy.pattern) if (!enemy.actions[action]) fail(`pattern uses unknown action ${action}`);
+  if (enemy.actions[enemy.pattern[0]]?.maims) fail('the first blow cannot be warned about, so it must not maim');
+  for (const [name, action] of Object.entries(enemy.actions)) {
+    if (!action.targets?.length || action.targets.some((t) => !HERO_PARTS.includes(t))) fail(`${name} has bad targets`);
+    if (action.maims && !parts.some(([, part]) => part.disables?.includes(name))) fail(`${name} maims, so losing some part must prevent it`);
+  }
+  const after = enemy.naming?.after_losing;
+  if (after && !enemy.parts[after]) fail(`naming waits for unknown part ${after}`);
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`content ok: ${scripts.length} scripts, ${keys.size} text keys`);
+console.log(`content ok: ${scripts.length} scripts, ${keys.size} text keys, ${Object.keys(enemies).length} enemies`);
