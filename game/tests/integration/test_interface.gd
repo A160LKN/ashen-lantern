@@ -52,3 +52,18 @@ func test_every_mood_in_the_talks_has_its_silhouette() -> void:
 		for found: RegExMatch in pattern.search_all(FileAccess.get_file_as_string("res://content/dialogue/" + file)):
 			var path: String = "res://art/portraits/%s_%s.png" % [found.get_string(1), found.get_string(2)]
 			assert_true(ResourceLoader.exists(path), path)
+
+
+func test_the_painted_dog_shows_every_part_it_can_lose() -> void:
+	for id: String in FightStage.FOES:
+		var foe: EnemyState = ContentLoader.enemies().spawn(id)[0]
+		for part: StringName in foe.integrity:
+			assert_has(FightStage.FOES[id]["parts"], part)
+			assert_eq(FightStage.state_of(foe, part), 0)
+			foe.integrity[part] *= 0.6
+			assert_eq(FightStage.state_of(foe, part), 1)
+			foe.integrity[part] *= 0.5
+			assert_eq(FightStage.state_of(foe, part), 2)
+			foe.integrity[part] = 0.0
+			assert_eq(FightStage.state_of(foe, part), 3)
+		assert_true(ResourceLoader.exists(FightStage.FOLDER + id + "_m.png"))

@@ -119,7 +119,10 @@ combat.intent_none,": нечем бить.",": nothing left to strike with."
 combat.intent_sound,": не видно. Слышно дыхание.",": out of sight. You hear breathing."
 combat.maiming_now,Этот удар калечит!,This blow maims!
 combat.maiming_next,"Следующий удар будет калечащим.","The next blow will be a maiming one."
-combat.state,"Раунд {round} · Кровь {blood} · Силы {stamina} · Фонарь {light}, масло {fuel}","Round {round} · Blood {blood} · Stamina {stamina} · Lantern {light}, oil {fuel}"
+combat.blood,Кровь {blood},Blood {blood}
+combat.stamina,Силы {stamina},Stamina {stamina}
+combat.lantern,"Фонарь {light}, масло {fuel}","Lantern {light}, oil {fuel}"
+combat.round,Раунд {round},Round {round}
 combat.strike,Ударить (силы 2),Strike (stamina 2)
 combat.heavy,Ударить изо всех сил (силы 6),Strike with everything (stamina 6)
 combat.guard,Закрыть часть тела (силы 1),Guard a body part (stamina 1)

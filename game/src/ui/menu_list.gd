@@ -3,6 +3,7 @@ extends VBoxContainer
 ## The one list every screen uses. Keyboard, mouse and the playthrough bot share it.
 
 signal chosen(id: String)
+signal pointed(id: String)
 
 const GROUP: StringName = &"menu_list"
 const LOCK_SECONDS: float = 0.2
@@ -91,6 +92,7 @@ func _button(item: Dictionary, font_size: int) -> Button:
 		if button.has_focus():
 			button.draw_texture(_needle, Vector2(4, button.size.y / 2.0 - 6.0)))
 	button.mouse_entered.connect(func() -> void: if not button.disabled: button.grab_focus())
+	button.focus_entered.connect(pointed.emit.bind(item["id"]))
 	button.pressed.connect(_on_pressed.bind(item["id"]))
 	return button
 

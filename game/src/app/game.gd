@@ -459,6 +459,10 @@ func show_for_picture(scene: String) -> void:
 		"fight":
 			world.enter("forest", Vector2.ZERO)
 			_start_fight(world.foes[0], true)
+		"fight_wounds":
+			world.enter("forest", Vector2.ZERO)
+			_start_fight(world.foes[0], true)
+			(overlay as CombatView).show_wounds()
 		"status":
 			session.register.take("marta_fell", _all_names())
 			session.body.wounds[&"left_arm"] = HeroBody.Wound.HEAVY

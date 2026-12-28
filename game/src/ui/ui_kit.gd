@@ -5,6 +5,7 @@ extends RefCounted
 const TEXT: Color = Color("d8d2c4")
 const DIM: Color = Color("8d8a83")
 const FLAME: Color = Color("ffc46b")
+const BLOOD: Color = Color("b8705f")
 const INK: Color = Color("1c1814")
 const PAPER: Color = Color(0.05, 0.055, 0.07, 0.94)
 ## The smallest text in the game. At 1080p the brief asks for 24 px; a window with a title bar is a little lower than that.
