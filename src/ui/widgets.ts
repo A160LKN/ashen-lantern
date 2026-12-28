@@ -122,7 +122,7 @@ export class MenuList {
   private readonly createdAt: number;
   private off: () => void;
 
-  constructor(private scene: Phaser.Scene, public items: MenuItem[], private opts: { onCancel?: () => void; horizontal?: boolean; instant?: boolean } = {}) {
+  constructor(private scene: Phaser.Scene, public items: MenuItem[], private opts: { onCancel?: () => void; horizontal?: boolean; instant?: boolean; intercept?: (e: KeyboardEvent) => boolean } = {}) {
     // Защита от «сквозного» нажатия, открывшего экран; при перестройке того же экрана не нужна.
     this.createdAt = opts.instant ? 0 : performance.now();
     items.forEach((it, i) => {
@@ -157,6 +157,8 @@ export class MenuList {
   private onKey(e: KeyboardEvent): void {
     const log = (window as unknown as { __ashen?: { inputLog: unknown[] } }).__ashen?.inputLog;
     log?.push({ t: Math.round(performance.now()), src: `menu:${this.scene.scene.key}`, type: this.active ? 'handled' : 'inactive', code: e.code, repeat: e.repeat, frame: this.scene.game.loop.frame });
+    // Экран может перехватить клавишу раньше меню (например, ожидая новую привязку).
+    if (this.opts.intercept?.(e)) return;
     if (!this.active || performance.now() - this.createdAt < 150) return;
     const prev = this.opts.horizontal ? ['ArrowLeft', 'KeyA'] : ['ArrowUp', 'KeyW'];
     const next = this.opts.horizontal ? ['ArrowRight', 'KeyD'] : ['ArrowDown', 'KeyS'];
@@ -216,4 +218,52 @@ export function closeOverlay(scene: Phaser.Scene, from?: string): void {
 export function openOverlay(scene: Phaser.Scene, key: string, data: Record<string, unknown> = {}): void {
   scene.scene.pause();
   scene.scene.launch(key, { ...data, from: scene.scene.key });
+}
+
+const PAD_COLORS: Record<string, number> = { A: 0x5fae3e, B: 0xd2493a, X: 0x3a7fd2, Y: 0xd9ad2b };
+
+/**
+ * Значок кнопки для подсказок: клавиша — «колпачок» с подписью, кнопка геймпада — цветной кружок
+ * (A/B/X/Y) или плашка (LB, RT, Start). Ширина подстраивается под подпись.
+ */
+export class ButtonGlyph extends Phaser.GameObjects.Container {
+  private g: Phaser.GameObjects.Graphics;
+  private t: Phaser.GameObjects.Text;
+  label = '';
+  kind: 'key' | 'pad' = 'key';
+
+  constructor(scene: Phaser.Scene, x: number, y: number, label: string, kind: 'key' | 'pad' = 'key', private size = 14) {
+    super(scene, x, y);
+    this.g = scene.add.graphics();
+    this.t = text(scene, 0, -1, '', size, '#ffffff').setOrigin(0.5);
+    this.add([this.g, this.t]);
+    scene.add.existing(this);
+    this.set(label, kind);
+  }
+
+  /** Полная ширина значка в пикселях — чтобы выстроить рядом текст. */
+  get glyphWidth(): number {
+    return this.kind === 'pad' && PAD_COLORS[this.label] ? this.size * 1.9 : Math.max(this.size * 1.9, this.t.width + 14);
+  }
+
+  set(label: string, kind: 'key' | 'pad' = 'key'): this {
+    if (label === this.label && kind === this.kind && this.t.text) return this;
+    this.label = label;
+    this.kind = kind;
+    this.t.setText(label);
+    const h = this.size * 1.9;
+    const w = this.glyphWidth;
+    const g = this.g.clear();
+    if (kind === 'pad' && PAD_COLORS[label]) {
+      g.fillStyle(0x0b0910, 1).fillCircle(0, 1, h / 2 + 1);
+      g.fillStyle(PAD_COLORS[label], 1).fillCircle(0, 0, h / 2);
+      g.fillStyle(0xffffff, 0.25).fillCircle(-h / 7, -h / 7, h / 5);
+    } else {
+      const r = kind === 'pad' ? h / 2 : 4;
+      g.fillStyle(0x0b0910, 1).fillRoundedRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + 4, r);
+      g.fillStyle(kind === 'pad' ? 0x3a3448 : 0x5a5070, 1).fillRoundedRect(-w / 2, -h / 2 + 3, w, h, r);
+      g.fillStyle(kind === 'pad' ? 0x544c66 : 0x8a7fa6, 1).fillRoundedRect(-w / 2, -h / 2, w, h - 1, r);
+    }
+    return this;
+  }
 }

@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results', 'coverage'] },
+  { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results', 'coverage', 'desktop/node_modules', 'desktop/game', 'desktop/release'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -16,5 +16,11 @@ export default tseslint.config(
       'no-console': 'error',
     },
   },
-  { files: ['e2e/**', 'tests/**', '*.config.*'], languageOptions: { globals: { ...globals.node } } },
+  { files: ['e2e/**', 'tests/**', 'store/**', '*.config.*'], languageOptions: { globals: { ...globals.node } } },
+  {
+    // Настольная оболочка: Node/Electron, CommonJS.
+    files: ['desktop/**/*.cjs'],
+    languageOptions: { globals: { ...globals.node }, sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
 );

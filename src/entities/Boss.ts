@@ -1,6 +1,7 @@
 /**
  * Пепельный Король. Собственный автомат состояний:
- * dormant → chase ⇄ {slam, ring, summon, dash}; при 50% здоровья — вторая фаза.
+ * dormant → chase ⇄ {slam, ring, summon, dash}; при 50% здоровья — вторая фаза,
+ * при 25% — третья: Король гасит жаровни арены, бой идёт при свете одного фонаря героя.
  */
 import Phaser from 'phaser';
 import { randRange } from '../core/rng';
@@ -51,7 +52,8 @@ export class Boss extends Enemy {
             this.world.shake(260, 0.01);
             this.world.shockwave(this.cx, this.cy, 46);
             const p = this.world.player;
-            if (Phaser.Math.Distance.Between(this.cx, this.cy, p.x, p.feetY) < 46) this.world.enemyContact(this, this.damage);
+            // Удар по площади нельзя парировать — только увернуться или принять на щит.
+            if (Phaser.Math.Distance.Between(this.cx, this.cy, p.x, p.feetY) < 46) this.world.enemyContact(this, this.damage, { parryable: false });
           }
           if (t >= 1150) this.endMove();
         },
@@ -60,8 +62,8 @@ export class Boss extends Enemy {
         enter: () => this.b.setVelocity(0, 0),
         update: () => {
           const t = this.fsm.elapsed;
-          const waves = this.phase === 2 ? 2 : 1;
-          const n = this.phase === 2 ? 14 : 10;
+          const waves = this.phase === 3 ? 3 : this.phase === 2 ? 2 : 1;
+          const n = this.phase >= 2 ? 14 : 10;
           for (let w = 0; w < waves; w++) {
             const at = 600 + w * 450;
             if (t >= at && this.hitCount === w) {
@@ -109,7 +111,8 @@ export class Boss extends Enemy {
         },
         exit: () => this.clearTint(),
       })
-      .add('hurt', { update: () => this.fsm.set('chase') });
+      .add('hurt', { update: () => this.fsm.set('chase') })
+      .add('stagger', this.staggerState());
   }
 
   private hitCount = 0;
@@ -136,22 +139,22 @@ export class Boss extends Enemy {
     this.dashCd -= dt;
     const d = this.distToPlayer();
     if (d < 40 && this.slamCd <= 0) {
-      this.slamCd = this.phase === 2 ? 1800 : 2600;
+      this.slamCd = this.phase === 3 ? 1500 : this.phase === 2 ? 1800 : 2600;
       return this.startMove('slam');
     }
     if (this.ringCd <= 0 && d < 170) {
-      this.ringCd = this.phase === 2 ? 4200 : 6000;
+      this.ringCd = this.phase === 3 ? 3600 : this.phase === 2 ? 4200 : 6000;
       return this.startMove('ring');
     }
     if (this.phase === 2 && this.summonCd <= 0 && this.world.minionCount() < 3) {
       this.summonCd = 11000;
       return this.startMove('summon');
     }
-    if (this.phase === 2 && this.dashCd <= 0 && d > 56) {
+    if (this.phase >= 2 && this.dashCd <= 0 && d > 56) {
       this.dashCd = randRange(3500, 5000);
       return this.startMove('dash');
     }
-    const speed = this.def.chaseSpeed * (this.phase === 2 ? 1.25 : 1);
+    const speed = this.def.chaseSpeed * (this.phase === 3 ? 1.35 : this.phase === 2 ? 1.25 : 1);
     if (d > 26) {
       this.repathTimer -= dt;
       if (lineOfSight(this.world.grid, this.cx, this.cy, p.x, p.feetY)) {
@@ -169,13 +172,13 @@ export class Boss extends Enemy {
     }
   }
 
-  takeHit(dmg: number, fromX: number, fromY: number): boolean {
+  takeHit(dmg: number, fromX: number, fromY: number, _knock = 0, postureDmg = dmg * 0.6): boolean {
     if (!this.activated) {
       this.activated = true;
       this.world.onBossActivate(this);
       this.fsm.set('chase');
     }
-    const killed = super.takeHit(dmg, fromX, fromY, 0);
+    const killed = super.takeHit(dmg, fromX, fromY, 0, postureDmg);
     if (!killed && this.phase === 1 && this.hp <= this.maxHp / 2) {
       this.phase = 2;
       this.summonCd = 1500;
@@ -184,7 +187,26 @@ export class Boss extends Enemy {
       this.world.shake(400, 0.008);
       this.world.onBossPhase(this);
     }
+    if (!killed && this.phase === 2 && this.hp <= this.maxHp / 4) {
+      // Третья фаза: тьма. Король перестаёт призывать мёртвых — теперь только он и герой.
+      this.phase = 3;
+      this.ringCd = 1200;
+      this.dashCd = 1800;
+      audio.play('roar');
+      this.world.shake(600, 0.01);
+      this.world.onBossPhase(this);
+    }
     return killed;
+  }
+
+  get isBossLike(): boolean {
+    return true;
+  }
+
+  onParried(): void {
+    super.onParried();
+    // Отбитый рывок обрывается — короткое окно для контратаки.
+    if (!this.staggered && this.aiState === 'dash') this.fsm.set('chase');
   }
 
   protected updateVisuals(dt: number): void {
@@ -195,9 +217,10 @@ export class Boss extends Enemy {
     if (st === 'slam') key = this.fsm.elapsed < 650 ? 'boss:windup' : 'boss:slam';
     else if (st === 'ring' || st === 'summon') key = 'boss:cast';
     else if (st === 'dash') key = this.fsm.elapsed < 420 ? 'boss:windup' : 'boss:walk';
+    else if (st === 'stagger') key = 'boss:hurt';
     else if (this.b.speed > 4) key = 'boss:walk';
     if (this.anims.currentAnim?.key !== key) this.play(key, true);
-    if (this.phase === 2 && !this.isTinted) this.setTint(0xffd0c0);
+    if (this.phase >= 2 && !this.isTinted && st !== 'stagger') this.setTint(this.phase === 3 ? 0xff9a80 : 0xffd0c0);
     this.syncDecor(dt, 13);
   }
 }

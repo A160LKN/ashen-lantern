@@ -134,7 +134,7 @@ test('босс: пробуждение, полоса здоровья, побе�
   await page.waitForTimeout(600);
   const picked = await page.evaluate(() => {
     const gs = (window as any).__ashen.game.scene.getScene('Game');
-    const p = gs.pickups.getChildren().find((c: any) => c.getData('id') === 'boss-shard');
+    const p = gs.items.group.getChildren().find((c: any) => c.getData('id') === 'boss-shard');
     if (!p) return false;
     gs.player.body.reset(p.x, p.y - 3);
     return true;

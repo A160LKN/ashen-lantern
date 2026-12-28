@@ -10,6 +10,7 @@ import { randRange } from '../core/rng';
 import { ENEMIES, type EnemyDef, type EnemyType } from '../data/enemies';
 import { charAnim } from '../graphics/TextureFactory';
 import { audio } from '../systems/Audio';
+import { addPosture, tickPosture, type Posture, type ShieldResult } from '../systems/Combat';
 import { findPath, isSolid, lineOfSight, type Grid, type Pt } from '../world/grid';
 import { sheetDir, vecToDir, type Dir } from './common';
 import type { Player } from './Player';
@@ -19,8 +20,8 @@ export interface EnemyWorld {
   player: Player;
   /** Удар ближнего боя: сцена проверяет попадание по игроку. */
   enemyMelee(enemy: Enemy, rect: Phaser.Geom.Rectangle, damage: number): void;
-  /** Контактный урон (прыжок слизня, рывок босса). Возвращает true при попадании. */
-  enemyContact(enemy: Enemy, damage: number): boolean;
+  /** Контактный урон (прыжок слизня, рывок босса). Возвращает true при попадании (или если удар принят на защиту). */
+  enemyContact(enemy: Enemy, damage: number, opts?: { parryable?: boolean; blockable?: boolean }): boolean;
   spawnProjectile(x: number, y: number, angle: number, speed: number, damage: number, kind: 'orb' | 'fireball'): void;
   spawnMinion(type: EnemyType, x: number, y: number): void;
   minionCount(): number;
@@ -29,6 +30,8 @@ export interface EnemyWorld {
   shockwave(x: number, y: number, radius: number): void;
   onBossActivate(enemy: Enemy): void;
   onBossPhase(enemy: Enemy): void;
+  /** Фонарщик-отступник: свет героя почти гаснет на ms. */
+  snuffLight(ms: number): void;
 }
 
 export class Enemy extends Phaser.Physics.Arcade.Sprite {
@@ -55,6 +58,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   protected leapDir = new Phaser.Math.Vector2();
   /** Враги-«призванные» не дают лута. */
   minion = false;
+  /** Идентификатор клетки карты, откуда враг появился (для мини-боссов, которые не возрождаются). */
+  spawnId?: string;
+  /** Стойка: заполняется ударами и парированиями; полная — враг оглушён и открыт для рипоста. */
+  posture: Posture;
 
   constructor(scene: Phaser.Scene, protected world: EnemyWorld, type: EnemyType, x: number, y: number, mult: { hp: number; dmg: number }) {
     const def = ENEMIES[type];
@@ -69,7 +76,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.hp = this.maxHp;
     this.damage = Math.round(def.damage * mult.dmg);
     this.home = { x, y };
-    this.shadow = scene.add.image(x, y, type === 'boss' ? 'shadow-big' : 'shadow', 0).setDepth(DEPTH.entityBase - 1);
+    this.posture = { value: 0, max: def.posture, idle: 0 };
+    this.shadow = scene.add.image(x, y, type === 'boss' || type === 'broodmother' ? 'shadow-big' : 'shadow', 0).setDepth(DEPTH.entityBase - 1);
     this.hpBar = scene.add.graphics().setDepth(DEPTH.text - 1);
     this.alertIcon = scene.add.image(x, y - 14, 'alert', 0).setDepth(DEPTH.text).setVisible(false);
     this.lastPos.set(x, y);
@@ -150,7 +158,79 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
           e.b.velocity.scale(0.85);
           if (e.fsm.elapsed > 160) e.fsm.set('chase');
         },
-      });
+      })
+      .add('stagger', this.staggerState());
+  }
+
+  /** Оглушение: враг беззащитен, следующий удар — рипост. Общее для всех врагов, включая босса. */
+  protected staggerState(): { enter: (e: Enemy) => void; update: (e: Enemy) => void; exit: (e: Enemy) => void } {
+    return {
+      enter: (e) => {
+        e.path = [];
+        e.clearTint();
+        e.setTint(0xb8a8d8);
+      },
+      update: (e) => {
+        e.b.velocity.scale(0.85);
+        if (e.fsm.elapsed > e.def.staggerMs) e.fsm.set('chase');
+      },
+      exit: (e) => {
+        e.posture.value = 0;
+        e.posture.idle = 0;
+        e.clearTint();
+        e.attackCd = Math.max(e.attackCd, 400);
+      },
+    };
+  }
+
+  /** Босс или мини-босс: полоса здоровья внизу экрана, а не над головой. */
+  get isBossLike(): boolean {
+    return false;
+  }
+
+  get staggered(): boolean {
+    return this.aiState === 'stagger';
+  }
+
+  /** Ломает стойку: враг оглушён. */
+  breakPosture(): void {
+    if (this.dead || this.staggered) return;
+    this.posture.value = this.posture.max;
+    this.alertIcon.setVisible(false);
+    audio.play('stagger');
+    this.fsm.set('stagger');
+  }
+
+  /** Удар врага отбит идеальным парированием. */
+  onParried(): void {
+    if (this.dead) return;
+    const p = this.world.player;
+    const a = Math.atan2(this.cy - p.feetY, this.cx - p.x);
+    this.b.setVelocity(Math.cos(a) * 60, Math.sin(a) * 60);
+    // Обычные враги ломаются с одного парирования, босс — копит.
+    if (this.isBossLike) {
+      if (addPosture(this.posture, this.posture.max * 0.34)) this.breakPosture();
+      else this.hitThisAttack = true;
+    } else this.breakPosture();
+  }
+
+  /**
+   * Встреча с ударом игрока до нанесения урона. У обычных врагов щита нет — удар всегда проходит.
+   * Враги со щитом сами меняют своё состояние (например, щит выбит).
+   */
+  meetStrike(_fromX: number, _fromY: number, _heavy: boolean): ShieldResult {
+    return 'open';
+  }
+
+  /** Удар принят на щит: здоровье цело, но часть урона по стойке проходит. */
+  absorbOnShield(postureDmg: number): void {
+    if (this.dead || this.staggered) return;
+    if (addPosture(this.posture, postureDmg)) this.breakPosture();
+  }
+
+  /** Выход из оглушения после рипоста. */
+  endStagger(): void {
+    if (this.staggered) this.fsm.set('hurt');
   }
 
   protected alert(): void {
@@ -262,9 +342,14 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  protected comboFollow = false;
+  protected secondSwing = false;
+
   protected beginAttack(): void {
     this.b.setVelocity(0, 0);
     this.hitThisAttack = false;
+    this.comboFollow = false;
+    this.secondSwing = false;
     const p = this.world.player;
     this.facing = vecToDir(p.x - this.cx, p.feetY - this.cy, this.facing);
     this.setTint(0xffb0a0);
@@ -278,15 +363,30 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const t = this.fsm.elapsed;
     const p = this.world.player;
     if (def.attack === 'melee') {
+      // Скелет иногда продолжает замах вторым ударом — наказание за ранний кувырок.
+      const swing = (at: number) => {
+        const ang = Math.atan2(p.feetY - this.cy, p.x - this.cx);
+        this.facing = vecToDir(Math.cos(ang), Math.sin(ang), this.facing);
+        const r = new Phaser.Geom.Rectangle(this.cx + Math.cos(ang) * 10 - 8, this.cy + Math.sin(ang) * 10 - 8, 16, 16);
+        audio.play('swing');
+        this.b.setVelocity(Math.cos(ang) * 40, Math.sin(ang) * 40);
+        this.world.enemyMelee(this, r, this.damage);
+        void at;
+      };
       if (t >= def.windup && !this.hitThisAttack) {
         this.hitThisAttack = true;
         this.clearTint();
-        const ang = Math.atan2(p.feetY - this.cy, p.x - this.cx);
-        const r = new Phaser.Geom.Rectangle(this.cx + Math.cos(ang) * 10 - 8, this.cy + Math.sin(ang) * 10 - 8, 16, 16);
-        audio.play('swing');
-        this.world.enemyMelee(this, r, this.damage);
+        this.comboFollow = Math.random() < 0.4;
+        swing(t);
       }
-      if (t >= def.windup + 320) this.finishAttack();
+      if (this.comboFollow && t >= def.windup + 200 && t < def.windup + 260) this.setTint(0xffb0a0);
+      if (this.comboFollow && t >= def.windup + 380 && !this.secondSwing) {
+        this.secondSwing = true;
+        this.clearTint();
+        swing(t);
+      }
+      if (t > def.windup + 60 && t < def.windup + 200) this.b.velocity.scale(0.8);
+      if (t >= def.windup + (this.comboFollow ? 680 : 320)) this.finishAttack();
     } else if (def.attack === 'leap') {
       if (t < def.windup) return;
       if (t < def.windup + 300) {
@@ -315,7 +415,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   /** Получение удара. Возвращает true, если враг погиб. */
-  takeHit(dmg: number, fromX: number, fromY: number, knock = 130): boolean {
+  takeHit(dmg: number, fromX: number, fromY: number, knock = 130, postureDmg = dmg * 0.6): boolean {
     if (this.dead) return false;
     this.hp -= dmg;
     this.hpBarTimer = 2500;
@@ -326,6 +426,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (this.hp <= 0) {
       this.dead = true;
       return true;
+    }
+    if (this.staggered) return false;
+    if (addPosture(this.posture, postureDmg)) {
+      this.breakPosture();
+      return false;
     }
     if (knock > 0 && this.aiState !== 'attack') {
       const a = Math.atan2(this.cy - fromY, this.cx - fromX);
@@ -341,6 +446,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   updateAI(dt: number): void {
     if (this.dead) return;
     this.attackCd -= dt;
+    if (!this.staggered) tickPosture(this.posture, dt);
     this.fsm.update(dt);
     this.lastPos.set(this.x, this.y);
     this.updateVisuals(dt);
@@ -352,7 +458,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.setFlipX(this.facing === 'left');
     let anim = 'idle';
     if (this.aiState === 'attack') anim = this.fsm.elapsed < this.def.windup ? 'idle' : 'attack';
-    else if (this.aiState === 'hurt') anim = 'hurt';
+    else if (this.aiState === 'hurt' || this.aiState === 'stagger') anim = 'hurt';
     else if (this.b.speed > 4) anim = 'walk';
     const key = charAnim(tex, anim, dir);
     if (this.anims.currentAnim?.key !== key) this.play(key, true);
@@ -369,13 +475,29 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.alertIcon.setPosition(Math.round(this.x), Math.round(this.y - this.height / 2 - 6));
     this.hpBarTimer -= dt;
     this.hpBar.clear();
-    if (this.hpBarTimer > 0 && this.def.type !== 'boss') {
+    const isBoss = this.isBossLike;
+    const showPosture = this.posture.value > 0.5 && !isBoss;
+    if ((this.hpBarTimer > 0 || showPosture) && !isBoss) {
       const w = 14;
       const x = Math.round(this.x - w / 2);
       const y = Math.round(this.y - this.height / 2 - 3);
-      this.hpBar.fillStyle(0x0b0910, 1).fillRect(x - 1, y - 1, w + 2, 4);
+      this.hpBar.fillStyle(0x0b0910, 1).fillRect(x - 1, y - 1, w + 2, showPosture ? 6 : 4);
       this.hpBar.fillStyle(0x8f1f31, 1).fillRect(x, y, w, 2);
       this.hpBar.fillStyle(0xd1394c, 1).fillRect(x, y, Math.max(0, Math.round((w * this.hp) / this.maxHp)), 2);
+      if (showPosture) {
+        // Полоса стойки растёт от центра к краям, как в фехтовальных играх.
+        const pw = Math.round((w * this.posture.value) / this.posture.max);
+        this.hpBar.fillStyle(this.staggered ? 0xfff4c2 : 0xf2c443, 1).fillRect(x + Math.round((w - pw) / 2), y + 3, pw, 1);
+      }
+    }
+    if (this.staggered) {
+      // Мигающий ромб над головой — знак «добей».
+      const k = Math.floor(this.scene.time.now / 120) % 2;
+      const cx = Math.round(this.x);
+      const cy = Math.round(this.y - this.height / 2 - (isBoss ? 2 : 9));
+      this.hpBar.fillStyle(k ? 0xfff4c2 : 0xf2c443, 1);
+      this.hpBar.fillTriangle(cx, cy - 4, cx + 3, cy, cx - 3, cy);
+      this.hpBar.fillTriangle(cx, cy + 4, cx + 3, cy, cx - 3, cy);
     }
   }
 

@@ -7,12 +7,16 @@ import Phaser from 'phaser';
 import { TILE } from '../config';
 import { audio } from '../systems/Audio';
 import { getDerived } from '../systems/GameState';
+import { missing, setLang, type Lang } from '../i18n';
 import { Session } from '../systems/Session';
 import type { GameScene } from '../scenes/GameScene';
 
 export interface AshenTestApi {
   game: Phaser.Game;
   session: typeof Session;
+  /** Смена языка и строки, оставшиеся без перевода. */
+  setLang(l: Lang): void;
+  i18nMissing: Set<string>;
   /** Активные (не на паузе) сцены. */
   activeScenes(): string[];
   /** Журнал событий клавиатуры (DOM и обработанных меню) — для разбора нестабильных тестов. */
@@ -64,6 +68,8 @@ export function installTestHooks(game: Phaser.Game): void {
   const api: AshenTestApi = {
     game,
     session: Session,
+    setLang,
+    i18nMissing: missing,
     inputLog,
     audio: () => audio.debugState(),
     activeScenes: () => game.scene.getScenes(true).map((s) => s.scene.key),
@@ -78,6 +84,8 @@ export function installTestHooks(game: Phaser.Game): void {
         level: d.player.level,
         xp: d.player.xp,
         oil: d.player.oil,
+        flaskMax: d.player.flaskMax,
+        echo: d.echo ? { ...d.echo } : null,
         inventory: { ...d.inventory },
         upgrades: { ...d.upgrades },
         quests: JSON.parse(JSON.stringify(d.quests)),

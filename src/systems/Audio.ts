@@ -7,7 +7,8 @@ import type { MusicTrack, Theme } from '../data/levels';
 export type Sfx =
   | 'step' | 'swing' | 'hit' | 'crit' | 'hurt' | 'pickup' | 'coin' | 'button' | 'hover' | 'door' | 'chest'
   | 'beacon' | 'levelup' | 'enemyDie' | 'shoot' | 'slam' | 'potion' | 'denied' | 'break' | 'portal'
-  | 'alert' | 'roar' | 'save' | 'quest' | 'dash';
+  | 'alert' | 'roar' | 'save' | 'quest' | 'dash'
+  | 'roll' | 'guard' | 'block' | 'parry' | 'guardBreak' | 'stagger' | 'riposte' | 'charge' | 'echo' | 'echoLost' | 'flask';
 
 interface TrackDef {
   bpm: number;
@@ -37,6 +38,8 @@ const TRACKS: Record<MusicTrack, TrackDef> = {
   crypt: { bpm: 60, root: 50, scale: PHRYGIAN, prog: [0, 1, 0, 6], arp: [0, -1, 4, -1, 2, -1, -1, 7], steps: 8, padWave: 'sawtooth', arpWave: 'triangle', padVol: 0.05, arpVol: 0.04, bassVol: 0.09, drums: false, cutoff: 700 },
   citadel: { bpm: 92, root: 52, scale: HARM, prog: [0, 5, 3, 4], arp: [0, 2, 4, 7, 4, 2, 0, -1], steps: 8, padWave: 'sawtooth', arpWave: 'square', padVol: 0.05, arpVol: 0.022, bassVol: 0.09, drums: false, cutoff: 1000 },
   boss: { bpm: 138, root: 52, scale: HARM, prog: [0, 0, 5, 4], arp: [0, 2, 4, 2, 7, 4, 2, 4, 0, 2, 4, 2, 6, 4, 2, 4], steps: 16, padWave: 'sawtooth', arpWave: 'square', padVol: 0.04, arpVol: 0.028, bassVol: 0.11, drums: true, cutoff: 1800 },
+  // Третья фаза Короля: ниже, быстрее, фригийский лад — тьма сгущается.
+  bossFinal: { bpm: 150, root: 47, scale: PHRYGIAN, prog: [0, 1, 0, 6], arp: [0, 1, 4, 1, 7, 4, 1, 4, 0, 1, 4, 1, 8, 7, 4, 1], steps: 16, padWave: 'sawtooth', arpWave: 'square', padVol: 0.05, arpVol: 0.03, bassVol: 0.12, drums: true, cutoff: 1300 },
   victory: { bpm: 96, root: 60, scale: MAJOR, prog: [0, 4, 5, 3], arp: [0, 2, 4, 7, 4, 2, 4, 7], steps: 8, padWave: 'triangle', arpWave: 'square', padVol: 0.06, arpVol: 0.03, bassVol: 0.07, drums: false, cutoff: 2200 },
 };
 
@@ -226,6 +229,25 @@ class AudioEngine {
       case 'save': this.tone(523, 0.25, 'sine', 0.09); this.tone(784, 0.35, 'sine', 0.09, { delay: 0.12 }); break;
       case 'quest': [587, 740, 880].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.08, { delay: i * 0.1 })); break;
       case 'dash': this.noiseBurst(0.3, 0.2, 'bandpass', 500, { slide: 2000, q: 1.5 }); break;
+      case 'roll': this.noiseBurst(0.22, 0.12, 'bandpass', 1400, { slide: 400, q: 1.2 }); break;
+      case 'guard': this.noiseBurst(0.06, 0.08, 'highpass', 2500); break;
+      case 'block': this.tone(260, 0.12, 'square', 0.1, { slide: 180 }); this.noiseBurst(0.1, 0.16, 'bandpass', 1800, { q: 3 }); break;
+      case 'parry':
+        this.tone(1760, 0.35, 'triangle', 0.1, { slide: 1500 });
+        this.tone(2640, 0.25, 'sine', 0.06, { delay: 0.01 });
+        this.noiseBurst(0.12, 0.22, 'highpass', 3000);
+        break;
+      case 'guardBreak': this.noiseBurst(0.4, 0.28, 'lowpass', 1200, { slide: 100 }); this.tone(140, 0.4, 'sawtooth', 0.14, { slide: 50 }); break;
+      case 'stagger': this.tone(600, 0.3, 'square', 0.07, { slide: 200 }); this.tone(450, 0.3, 'square', 0.05, { delay: 0.08, slide: 150 }); break;
+      case 'riposte':
+        this.noiseBurst(0.25, 0.3, 'lowpass', 2500, { slide: 200 });
+        this.tone(110, 0.4, 'square', 0.18, { slide: 40 });
+        this.tone(1320, 0.2, 'triangle', 0.08, { delay: 0.05 });
+        break;
+      case 'charge': this.tone(180, 0.3, 'sawtooth', 0.06, { slide: 420, attack: 0.08 }); break;
+      case 'echo': [330, 415, 494, 659].forEach((f, i) => this.tone(f, 0.5, 'sine', 0.07, { delay: i * 0.09, attack: 0.03 })); break;
+      case 'echoLost': [440, 349, 262, 196].forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.07, { delay: i * 0.14, attack: 0.03 })); break;
+      case 'flask': this.noiseBurst(0.25, 0.08, 'bandpass', 700, { slide: 1400, q: 4 }); this.tone(520, 0.3, 'sine', 0.06, { delay: 0.18, slide: 880 }); break;
     }
   }
 

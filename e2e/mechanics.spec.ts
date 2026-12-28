@@ -49,14 +49,20 @@ test.beforeEach(async ({ page }) => {
 test('TC-CTRL-03: бег тратит выносливость, после паузы она восстанавливается', async ({ page }) => {
   await teleport(page, 5, 18);
   const max = (await A(page, `${game} return g.player.stamina`)) as number;
+  // Весь сценарий — на замороженном цикле: иначе на медленной машине CI между вызовами проходят
+  // реальные кадры и задержка восстановления истекает раньше пошаговых 30 кадров.
+  await A(page, 'A.pauseLoop()');
   await page.keyboard.down('ShiftLeft');
-  await holdFrames(page, ['KeyD'], 30); // 0,5 с бега: −16 при расходе 32/с
+  await page.keyboard.down('KeyD');
+  await A(page, 'A.stepLogic(30)'); // 0,5 с бега: −16 при расходе 32/с
+  await page.keyboard.up('KeyD');
   await page.keyboard.up('ShiftLeft');
+  await A(page, 'A.stepLogic(1)');
   const afterRun = (await A(page, `${game} return g.player.stamina`)) as number;
   expect(afterRun).toBeLessThan(max - 12);
-  await frames(page, 30); // задержка восстановления 0,7 с — ещё не восстановилась
+  await A(page, 'A.stepLogic(30)'); // задержка восстановления 0,7 с — ещё не восстановилась
   expect((await A(page, `${game} return g.player.stamina`)) as number).toBeCloseTo(afterRun, 0);
-  await frames(page, 120); // ещё 2 с: восстановление 26/с
+  await A(page, 'A.stepLogic(120); A.resumeLoop()'); // ещё 2 с: восстановление 26/с
   expect((await A(page, `${game} return g.player.stamina`)) as number).toBe(max);
 });
 
@@ -122,12 +128,14 @@ test('TC-INT-03: дверь без ключа не открывается', asyn
   expect(await A(page, 'return A.session.data.levels[0].removed.includes("D@31,6")')).toBe(false);
 });
 
-test('TC-INT-09: Q лечит и тратит зелье; при полном здоровье — отказ без траты', async ({ page }) => {
+test('TC-INT-09: Q — глоток из флакона лечит и тратит заряд; при полном здоровье — отказ без траты', async ({ page }) => {
   await tap(page, 'KeyQ');
-  expect((await state(page)).inventory.potions).toBe(1);
+  expect((await state(page)).inventory.potions).toBe(3);
   expect(await toasts(page)).toContain('Здоровье и так полное');
-  await A(page, 'A.session.data.player.hp = 20');
+  await A(page, 'A.session.data.player.hp = 20; A.session.data.inventory.potions = 1');
   await tap(page, 'KeyQ');
+  expect((await state(page)).hp).toBe(20); // глоток занимает время — лечение не мгновенное
+  await frames(page, 45);
   const s = await state(page);
   expect(s.inventory.potions).toBe(0);
   expect(s.hp).toBe(20 + Math.ceil(60 * 0.45));
@@ -138,7 +146,7 @@ test('TC-INT-09: Q лечит и тратит зелье; при полном з
 test('TC-INT-10: горшок разбивается ударом и освобождает клетку', async ({ page }) => {
   await teleport(page, 7, 21); // горшок на (7,22) — бьём вниз
   await frames(page, 3);
-  await A(page, `${game} g.queuedAttack = true; g.queuedAim = Math.PI / 2;`);
+  await A(page, `${game} g.inp.pointer('left', Math.PI / 2);`);
   await frames(page, 20);
   expect(await A(page, 'return A.session.data.levels[0].removed.includes("p@7,22")')).toBe(true);
   expect(await A(page, `${game} return g.grid.solid[22 * g.grid.w + 7]`)).toBe(0);

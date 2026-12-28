@@ -3,7 +3,7 @@
  * Любую текстуру можно заменить PNG-файлом с тем же ключом и раскладкой кадров.
  */
 import Phaser from 'phaser';
-import { ANIM_FRAMES, BOSS_FRAMES, buildBossFrames, buildHumanoidFrames, buildSlimeFrames, buildWispFrames, FRAMES_PER_DIR, LOOKS, SHEET_DIRS } from './characters';
+import { ANIM_FRAMES, BOSS_FRAMES, buildBossFrames, buildHumanoidFrames, buildPlayerExtraFrames, buildSlimeFrames, buildWispFrames, FRAMES_PER_DIR, LOOKS, PLAYER_X, SHEET_DIRS } from './characters';
 import { strip } from './canvas';
 import * as O from './objects';
 import { buildTileset } from './tiles';
@@ -46,10 +46,14 @@ function characterAnims(scene: Phaser.Scene, tex: string, rates = { idle: 3, wal
 export function generateAllTextures(scene: Phaser.Scene): void {
   addSingle(scene, 'tiles', buildTileset());
 
-  for (const k of ['player', 'skeleton', 'keeper', 'ghost', 'knight']) {
+  for (const k of ['player', 'skeleton', 'keeper', 'ghost', 'knight', 'ashknight', 'lamplighter', 'chronicler']) {
     addStrip(scene, k, buildHumanoidFrames(LOOKS[k]));
     characterAnims(scene, k);
   }
+  // Отдельные кадры героя: защита (по направлениям) и кувырок клубком.
+  addStrip(scene, 'player-x', buildPlayerExtraFrames(LOOKS.player));
+  SHEET_DIRS.forEach((dir, d) => anim(scene, charAnim('player-x', 'guard', dir), 'player-x', PLAYER_X.guard(d), 3));
+  anim(scene, 'player-x:roll', 'player-x', [...PLAYER_X.roll.slice(0, 3), 7, 8, 9], 18, 0);
   addStrip(scene, 'slime', buildSlimeFrames());
   characterAnims(scene, 'slime', { idle: 3, walk: 7, attack: 8 });
   addStrip(scene, 'wisp', buildWispFrames());
@@ -65,6 +69,8 @@ export function generateAllTextures(scene: Phaser.Scene): void {
 
   addStrip(scene, 'chest', O.chestFrames());
   addSingle(scene, 'door', O.doorFrame());
+  addSingle(scene, 'gate', O.gateFrame());
+  addStrip(scene, 'lever', O.leverFrames());
   addStrip(scene, 'brazier', O.brazierFrames());
   anim(scene, 'brazier:burn', 'brazier', [0, 1, 2, 3], 8);
   addStrip(scene, 'beacon', O.beaconFrames());
@@ -95,5 +101,6 @@ export function generateAllTextures(scene: Phaser.Scene): void {
   addSingle(scene, 'glow', O.glowStamp(64));
   addSingle(scene, 'alert', O.alertFrame());
   addSingle(scene, 'key-e', O.keyPromptFrame('E'));
+  addSingle(scene, 'key-blank', O.keyPromptFrame(''));
   addStrip(scene, 'icons', O.iconFrames());
 }
