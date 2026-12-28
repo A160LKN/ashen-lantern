@@ -7,6 +7,8 @@ signal chosen(id: String)
 const GROUP: StringName = &"menu_list"
 const LOCK_SECONDS: float = 0.2
 
+## Held here: a texture loaded inside a draw call is freed before it reaches the screen.
+var _needle: Texture2D = UiKit.piece("needle")
 var _locked: float = 0.0
 var _ids: Array[String] = []
 
@@ -21,7 +23,7 @@ func _process(delta: float) -> void:
 
 
 ## Items are {"id", "text", optional "off"}. A choice cannot be confirmed in the first moment.
-func show_items(items: Array[Dictionary], font_size: int = 22) -> void:
+func show_items(items: Array[Dictionary], font_size: int = 28) -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -87,7 +89,7 @@ func _button(item: Dictionary, font_size: int) -> Button:
 	# A needle points at the chosen line, so colour is not the only sign.
 	button.draw.connect(func() -> void:
 		if button.has_focus():
-			button.draw_texture(UiKit.piece("needle"), Vector2(4, button.size.y / 2.0 - 6.0)))
+			button.draw_texture(_needle, Vector2(4, button.size.y / 2.0 - 6.0)))
 	button.mouse_entered.connect(func() -> void: if not button.disabled: button.grab_focus())
 	button.pressed.connect(_on_pressed.bind(item["id"]))
 	return button

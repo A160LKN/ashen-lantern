@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxma0ebfhu3ta"
-path="res://.godot/imported/ishtra_fear.png-086b8b42c9617d5a3d31ef04b64c91e1.ctex"
+uid="uid://da02sdqkxcv45"
+path="res://.godot/imported/oska_confused.png-7c4a256ea497c5e40f38b997f671b6d4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/portraits/ishtra_fear.png"
-dest_files=["res://.godot/imported/ishtra_fear.png-086b8b42c9617d5a3d31ef04b64c91e1.ctex"]
+source_file="res://art/portraits/oska_confused.png"
+dest_files=["res://.godot/imported/oska_confused.png-7c4a256ea497c5e40f38b997f671b6d4.ctex"]
 
 [params]
 

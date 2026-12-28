@@ -10,9 +10,9 @@ const LOG_LINES: int = 9
 var fight: Combat
 var _page: String = "main"
 var _log: PackedStringArray = []
-var _intents: Label = UiKit.label(22, UiKit.TEXT)
-var _state: Label = UiKit.label(20, UiKit.DIM)
-var _journal: Label = UiKit.label(18, UiKit.DIM)
+var _intents: Label = UiKit.label(28, UiKit.TEXT)
+var _state: Label = UiKit.label(26, UiKit.DIM)
+var _journal: Label = UiKit.label(26, UiKit.DIM)
 var _list: MenuList = MenuList.new()
 var _figures: Array[EnemyPlaceholder] = []
 
@@ -124,7 +124,7 @@ func _refresh() -> void:
 	_journal.text = "\n".join(_log.slice(maxi(0, _log.size() - LOG_LINES)))
 	for figure: EnemyPlaceholder in _figures:
 		figure.queue_redraw()
-	_list.show_items(_items(), 20)
+	_list.show_items(_items(), 28)
 
 
 func _items() -> Array[Dictionary]:

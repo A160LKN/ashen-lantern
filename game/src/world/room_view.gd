@@ -24,10 +24,10 @@ var _finished: bool = false
 var _foes: Array[Sprite2D] = []
 var _ambient: CanvasModulate = CanvasModulate.new()
 var _prompt: HBoxContainer = HBoxContainer.new()
-var _prompt_key: Label = UiKit.label(20, UiKit.TEXT)
-var _prompt_words: Label = UiKit.label(24, UiKit.TEXT)
+var _prompt_key: Label = UiKit.label(26, UiKit.TEXT)
+var _prompt_words: Label = UiKit.label(28, UiKit.TEXT)
 var _prompt_at: Vector2
-var _toast: Label = UiKit.label(26, UiKit.TEXT)
+var _toast: Label = UiKit.label(28, UiKit.TEXT)
 var _toast_left: float = 0.0
 var _time: float = 0.0
 
@@ -50,7 +50,7 @@ func _ready() -> void:
 	_layer.add_child(_screen)
 	_prompt_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var cap: MarginContainer = UiKit.plate("key", 11, _prompt_key)
-	cap.custom_minimum_size = Vector2(36, 36)
+	cap.custom_minimum_size = Vector2(40, 40)
 	_prompt.add_child(cap)
 	_prompt_words.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_prompt.add_child(_prompt_words)

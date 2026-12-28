@@ -141,6 +141,25 @@ vec2 roof(vec3 p, float x0, float x1, float z, float eave, float slope) {
 	return vec2(d, SHINGLE);
 }
 
+// A roof between the viewer and the yard: thick slabs stepping up, a gutter board along the eave, a verge board on each side.
+vec2 near_roof(vec3 p, float x0, float x1, float z, float eave) {
+	float along = p.z - z;
+	float course = along * 2.7;
+	float row = floor(course);
+	float tab = p.x * 2.3 + row * 0.5 + hash(vec2(row, x0)) * 0.5;
+	float id = hash(vec2(floor(tab), row));
+	float height = eave + max(along, 0.0) * 0.16 + (1.0 - fract(course)) * 0.13 + (id - 0.5) * 0.09;
+	height -= 0.12 * smoothstep(0.1, 0.02, 0.5 - abs(fract(tab) - 0.5));
+	height -= 0.2 * step(0.93, id);
+	vec2 r = vec2(max(max((p.y - height) * 0.6, eave - 0.3 - p.y), max(-along, max(x0 - p.x, p.x - x1))), SHINGLE);
+	r = pick(r, vec2(box(p, vec3(x0 - 0.08, eave - 0.2, z - 0.12), vec3(x1 + 0.08, eave + 0.17 + 0.03 * noise(vec2(p.x * 2.0, 1.0)), z + 0.02), 0.03), TIMBER));
+	for (int i = 0; i < 2; i++) {
+		float x = i == 0 ? x0 : x1;
+		r = pick(r, vec2(box(p, vec3(x - 0.09, eave - 0.2, z - 0.1), vec3(x + 0.09, eave + 0.3 + max(along, 0.0) * 0.16, z + 6.0), 0.03) * 0.9, TIMBER));
+	}
+	return r;
+}
+
 vec2 door(vec3 p, float x, float z) {
 	vec2 r = vec2(box(p, vec3(x - 0.4, 0.0, z - 0.1), vec3(x + 0.4, 1.22, z + 0.02), 0.01) + 0.018 * smoothstep(0.1, 0.0, abs(fract(p.x * 5.0) - 0.5) * 2.0), BOARD);
 	float frame = max(box(p, vec3(x - 0.49, 0.0, z - 0.1), vec3(x + 0.49, 1.33, z + 0.08), 0.015), -box(p, vec3(x - 0.38, -0.1, z - 1.0), vec3(x + 0.38, 1.21, z + 1.0), 0.0));
@@ -221,11 +240,11 @@ vec2 yard(vec3 p) {
 		r = pick(r, vec2(tree * 0.8, BARK));
 	}
 	if (p.z > 8.4) {
-		r = pick(r, roof(p, -2.0, 7.4, 9.1, 0.35, 0.55));
-		r = pick(r, roof(p, 11.7, 22.0, 9.35, 0.4, 0.6));
+		r = pick(r, near_roof(p, -2.0, 7.4, 9.1, 0.4));
+		r = pick(r, near_roof(p, 11.7, 22.0, 9.35, 0.45));
 	}
 	if (p.x > 17.2 && p.z > 6.2) {
-		r = pick(r, roof(p, 17.4, 24.0, 6.9, 0.3, 0.5));
+		r = pick(r, near_roof(p, 17.4, 24.0, 6.9, 0.35));
 	}
 	return r;
 }
@@ -386,7 +405,7 @@ void fragment() {
 			// Beyond the yard the drawing sinks into soot.
 			float out_x = max(2.6 - p.x, p.x - 17.6);
 			float far = max(out_x, max(p.z - 8.7, 0.0));
-			if (who == 0) { col *= mix(1.0, 0.2, smoothstep(0.0, 2.6, far)); }
+			if (who == 0) { col *= mix(1.0, hit.y == SHINGLE || hit.y == TIMBER ? 0.5 : 0.2, smoothstep(0.0, 2.6, far)); }
 			COLOR.rgb = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 1.35));
 		}
 	}

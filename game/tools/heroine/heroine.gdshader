@@ -33,6 +33,7 @@ uniform vec3 tilt = vec3(0.0); // nod, turn and lean of the head
 uniform float cheeks = 0.0;
 uniform vec3 lamp = vec3(0.2, 1.42, 0.45);
 uniform float lamp_soft = 0.3;
+#include "res://tools/art/silhouette.gdshaderinc"
 
 const float SKIN = 1.0;
 const float HAIR = 2.0;
@@ -822,7 +823,19 @@ void fragment() {
 	if (debug == 1 && found) {
 		col = vec3(hit.y / 20.0, fract(hit.x * 5000.0), step(3.9, t));
 	}
-	if (portrait > 0.5) {
+	if (portrait > 1.5) {
+		COLOR = vec4(0.0);
+		if (found) {
+			vec3 p = ro + fwd * t;
+			vec3 n = normal_at(p, max(px * 0.7, 0.0004));
+			vec3 view_n = vec3(dot(n, right), dot(n, up), -dot(n, fwd));
+			bool soft = hit.y == SKIN || hit.y == LIPS || hit.y == LID || hit.y == MOUTH;
+			float kind = soft ? 1.0 : (hit.y == HAIR ? 2.0 : (hit.y == METAL ? 3.0 : 0.0));
+			float line = hit.y == HAIR ? (hair_raw(turned(p)).y * 0.5 + dot(p, right) * 0.35) / (px * 7.0) : (dot(p, normalize(up + right * 0.25)) + dot(n, right) * 0.02) / (px * (soft ? 9.0 : 13.0));
+			float open_air = clamp(scene(p + n * 0.02).x / 0.012, 0.0, 1.0);
+			COLOR = framed(hit.y == EYE ? eye_spark(view_n, vec3(1.0, 0.6, 0.12)) : silhouette(view_n, line, kind, open_air), uv, image_size.x / image_size.y);
+		}
+	} else if (portrait > 0.5) {
 		COLOR = vec4(0.0);
 		if (found) { COLOR = engraved(ro + fwd * t, hit.y, fwd, right, up, px); }
 	} else if (debug == 2) {

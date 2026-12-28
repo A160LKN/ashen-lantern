@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0ki6vdcfpm6i"
-path="res://.godot/imported/ishtra_tenderness.png-23ec233cab830599733c0e353e340f76.ctex"
+uid="uid://buqw5fihor0ds"
+path="res://.godot/imported/lars_confused.png-6153477f21aaa2dd94506f9828c6ccc8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/portraits/ishtra_tenderness.png"
-dest_files=["res://.godot/imported/ishtra_tenderness.png-23ec233cab830599733c0e353e340f76.ctex"]
+source_file="res://art/portraits/lars_confused.png"
+dest_files=["res://.godot/imported/lars_confused.png-6153477f21aaa2dd94506f9828c6ccc8.ctex"]
 
 [params]
 

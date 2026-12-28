@@ -4,8 +4,8 @@ extends CanvasLayer
 
 signal chosen(id: String)
 
-var _title: Label = UiKit.label(34, UiKit.FLAME)
-var _body: Label = UiKit.label(20, UiKit.TEXT)
+var _title: Label = UiKit.label(40, UiKit.FLAME)
+var _body: Label = UiKit.label(28, UiKit.TEXT)
 var _list: MenuList = MenuList.new()
 
 

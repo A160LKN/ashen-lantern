@@ -30,6 +30,8 @@ func _init(who: String) -> void:
 	hframes = texture.get_width() / FRAME.x
 	vframes = texture.get_height() / FRAME.y
 	offset = FEET
+	material = ShaderMaterial.new()
+	(material as ShaderMaterial).shader = preload("res://src/world/figure.gdshader")
 
 
 ## Turns only when the new direction is clearly different, so diagonals do not flicker.

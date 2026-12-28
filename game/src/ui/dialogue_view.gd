@@ -1,14 +1,15 @@
 class_name DialogueView
 extends CanvasLayer
-## Shows a DialogueRunner: placeholder busts, typed text and choices.
+## Shows a DialogueRunner: silhouettes, typed text and choices.
 
 signal finished
 
 var runner: DialogueRunner
 var _letters_per_second: float
 var _shown: float = 0.0
-var _speaker: Label = UiKit.label(24, UiKit.INK)
-var _text: Label = UiKit.label(28, UiKit.TEXT)
+var _speaker: Label = UiKit.label(28, UiKit.INK)
+var _text: Label = UiKit.label(30, UiKit.TEXT)
+var _name_plate: MarginContainer = UiKit.plate("tag", 26, _speaker)
 var _list: MenuList = MenuList.new()
 var _portraits: Dictionary[String, Control] = {}
 
@@ -18,7 +19,10 @@ func _init(dialogue: DialogueRunner, other: String, letters_per_second: float) -
 	_letters_per_second = letters_per_second
 	layer = 5
 	_add_painted("ishtra", 0.0)
-	_add_portrait(other, 0.7, -1.0)
+	if ResourceLoader.exists("res://art/portraits/%s_calm.png" % other):
+		_add_painted(other, 0.66)
+	else:
+		_add_portrait(other, 0.7, -1.0)
 
 
 func _ready() -> void:
@@ -33,10 +37,8 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 6)
 	for part: Control in [_text, _list]:
 		box.add_child(part)
-	var name_plate: MarginContainer = UiKit.plate("tag", 26, _speaker)
-	name_plate.position = Vector2(34, -20)
-	name_plate.custom_minimum_size = Vector2(0, 44)
-	panel.add_child(name_plate)
+	_name_plate.custom_minimum_size = Vector2(0, 48)
+	panel.add_child(_name_plate)
 	_list.chosen.connect(_on_chosen)
 	_show_step()
 
@@ -136,3 +138,12 @@ func _add_portrait(speaker: String, left: float, facing: float) -> void:
 func _light_speaker(speaker: String) -> void:
 	for key: String in _portraits:
 		_portraits[key].modulate = Color.WHITE if key == speaker else Color(0.4, 0.42, 0.5)
+	# The name stands under the one who speaks: Ishtra on the left, everyone else on the right.
+	var side: float = 0.0 if speaker == "ishtra" else 1.0
+	_name_plate.anchor_left = side
+	_name_plate.anchor_right = side
+	_name_plate.grow_horizontal = Control.GROW_DIRECTION_BEGIN if side > 0.0 else Control.GROW_DIRECTION_END
+	_name_plate.offset_left = -34.0 if side > 0.0 else 34.0
+	_name_plate.offset_right = _name_plate.offset_left
+	_name_plate.offset_top = -22.0
+	_name_plate.offset_bottom = 26.0
