@@ -1,0 +1,695 @@
+shader_type canvas_item;
+render_mode unshaded, blend_disabled;
+// Ishtra, sculpted as a signed distance field. One model gives every view of the sheet.
+// Metres. Y is up, she faces +Z, her left hand is on +X.
+
+uniform vec2 image_size = vec2(800.0, 1200.0);
+uniform float yaw = 0.0;
+uniform float pitch = 0.0;
+uniform vec3 look = vec3(0.0, 0.9, 0.0);
+uniform float span = 1.0;
+uniform int only = 0; // 0 all, 1 coat, 2 boots, 3 gloves, 4 lantern, 5 belts, 6 without coat, 7 book, 8 knife
+uniform vec3 paper = vec3(0.71, 0.70, 0.68);
+// Expression: brow inner, brow outer, frown, upper lid, lower lid, mouth open, corners, width, gaze x, gaze y
+uniform float brow_in = 0.0;
+uniform float brow_out = 0.0;
+uniform float frown = 0.0;
+uniform float lid_up = 0.0;
+uniform float lid_low = 0.0;
+uniform float mouth_open = 0.0;
+uniform float corners = 0.0;
+uniform float mouth_wide = 0.0;
+uniform vec2 gaze = vec2(0.0);
+uniform float corner_skew = 0.0;
+uniform float tears = 0.0;
+uniform int debug = 0;
+
+const float SKIN = 1.0;
+const float HAIR = 2.0;
+const float COAT = 3.0;
+const float LINING = 4.0;
+const float TUNIC = 5.0;
+const float LINEN = 6.0;
+const float LEATHER = 7.0;
+const float GLOVE = 8.0;
+const float METAL = 9.0;
+const float GLASS = 10.0;
+const float EYE = 12.0;
+const float LID = 13.0;
+const float LIPS = 14.0;
+const float SOLE = 15.0;
+const float BOOK = 16.0;
+const float TROUSERS = 17.0;
+const float PAGES = 18.0;
+const float MOUTH = 19.0;
+const vec3 HEAD = vec3(0.0, 1.655, 0.012);
+
+float smin(float a, float b, float k) {
+	float h = max(k - abs(a - b), 0.0) / k;
+	return min(a, b) - h * h * k * 0.25;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+vec2 pick(vec2 a, vec2 b) { return a.x < b.x ? a : b; }
+float ell(vec3 p, vec3 r) {
+	float k0 = length(p / r);
+	float k1 = length(p / (r * r));
+	return k0 * (k0 - 1.0) / max(k1, 1e-5);
+}
+float cap(vec3 p, vec3 a, vec3 b, float ra, float rb) {
+	vec3 pa = p - a;
+	vec3 ba = b - a;
+	float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+	return length(pa - ba * h) - mix(ra, rb, h);
+}
+float box(vec3 p, vec3 b, float r) {
+	vec3 q = abs(p) - b + r;
+	return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+}
+float cyl(vec3 p, float r, float h, float e) {
+	vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h) + e;
+	return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - e;
+}
+float hex(vec3 p, float r, float h) {
+	vec3 q = abs(p);
+	return max(max(q.x * 0.866 + q.z * 0.5, q.z) - r, q.y - h);
+}
+float hash(vec2 p) {
+	uvec2 q = uvec2(ivec2(floor(p + 0.5)) + 32768) * uvec2(1597334673u, 3812015801u);
+	uint n = (q.x ^ q.y) * 1597334673u;
+	n ^= n >> 15u;
+	return float(n & 0xffffffu) / 16777215.0;
+}
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+float torso(vec3 p) {
+	vec3 q = vec3(abs(p.x), p.yz);
+	float d = ell(p - vec3(0.0, 1.265, -0.012), vec3(0.126, 0.175, 0.096));
+	d = smin(d, ell(p - vec3(0.0, 1.09, -0.004), vec3(0.098, 0.13, 0.079)), 0.07);
+	d = smin(d, ell(p - vec3(0.0, 0.94, -0.012), vec3(0.158, 0.125, 0.112)), 0.08);
+	d = smin(d, ell(q - vec3(0.06, 1.27, 0.058), vec3(0.064, 0.068, 0.06)), 0.05);
+	d = smin(d, ell(q - vec3(0.07, 0.9, -0.055), vec3(0.085, 0.1, 0.085)), 0.05);
+	d = smin(d, cap(q, vec3(0.025, 1.452, -0.024), vec3(0.13, 1.408, -0.018), 0.034, 0.04), 0.05);
+	return d;
+}
+float neck(vec3 p) {
+	return cap(p, vec3(0.0, 1.42, -0.032), vec3(0.0, 1.61, -0.022), 0.049, 0.039);
+}
+float legs(vec3 p) {
+	vec3 q = vec3(abs(p.x), p.yz);
+	float d = cap(q, vec3(0.08, 0.9, -0.008), vec3(0.092, 0.5, 0.008), 0.09, 0.056);
+	d = smin(d, cap(q, vec3(0.092, 0.49, 0.004), vec3(0.1, 0.1, -0.012), 0.052, 0.036), 0.03);
+	return smin(d, ell(q - vec3(0.098, 0.36, -0.026), vec3(0.05, 0.12, 0.05)), 0.03);
+}
+const vec3 SHOULDER = vec3(0.142, 1.402, -0.018);
+const vec3 ELBOW = vec3(0.252, 1.16, -0.03);
+const vec3 WRIST = vec3(0.362, 0.942, 0.022);
+float arms(vec3 q) {
+	return smin(cap(q, SHOULDER, ELBOW, 0.042, 0.033), cap(q, ELBOW, WRIST, 0.036, 0.025), 0.02);
+}
+
+// Hand frame: y runs down the fingers, x is across the palm.
+vec2 hand(vec3 q, float holding) {
+	vec3 h = q - WRIST;
+	h.xy = mat2(vec2(0.962, 0.274), vec2(-0.274, 0.962)) * h.xy;
+	h.y = -h.y;
+	float palm = box(h - vec3(0.0, 0.048, 0.004), vec3(0.014, 0.042, 0.036), 0.013);
+	float d = smin(palm, cap(h, vec3(0.0, -0.02, 0.0), vec3(0.0, 0.03, 0.0), 0.024, 0.023), 0.02);
+	float bend = mix(0.35, 1.45, holding);
+	for (int i = 0; i < 4; i++) {
+		float f = float(i);
+		float len = 0.034 - abs(f - 1.3) * 0.0035;
+		vec3 a = vec3(0.0, 0.086 - abs(f - 1.4) * 0.003, 0.031 - f * 0.018);
+		float a1 = bend * 0.55 + f * 0.04;
+		vec3 b = a + vec3(-sin(a1), cos(a1), 0.0) * len * 1.15;
+		float a2 = bend * 1.5 + f * 0.05;
+		vec3 c = b + vec3(-sin(a2), cos(a2), 0.0) * len * 0.85;
+		float a3 = bend * 2.1;
+		vec3 e = c + vec3(-sin(a3), cos(a3), 0.0) * len * 0.6;
+		float finger = min(cap(h, a, b, 0.0095, 0.0088), min(cap(h, b, c, 0.0088, 0.0078), cap(h, c, e, 0.0078, 0.0066)));
+		d = smin(d, finger, 0.006);
+	}
+	vec3 t1 = vec3(-0.006, 0.022, 0.034);
+	vec3 t2 = vec3(-0.018, 0.052, 0.054);
+	vec3 t3 = mix(vec3(-0.024, 0.082, 0.056), vec3(-0.04, 0.074, 0.036), holding);
+	d = smin(d, min(cap(h, t1, t2, 0.0125, 0.01), cap(h, t2, t3, 0.01, 0.0075)), 0.012);
+	return vec2(d, GLOVE);
+}
+
+vec2 boots(vec3 p) {
+	vec3 q = vec3(abs(p.x), p.yz);
+	vec3 f = q - vec3(0.102, 0.0, 0.0);
+	f.xz = mat2(vec2(0.985, 0.174), vec2(-0.174, 0.985)) * f.xz;
+	float foot = ell(f - vec3(0.0, 0.055, 0.012), vec3(0.04, 0.05, 0.07));
+	foot = smin(foot, ell(f - vec3(0.0, 0.045, 0.1), vec3(0.043, 0.034, 0.075)), 0.05);
+	foot = smin(foot, ell(f - vec3(0.0, 0.075, 0.03), vec3(0.036, 0.055, 0.055)), 0.04);
+	float shaft = legs(p) - 0.014 - 0.002 * sin(q.y * 95.0 + q.z * 30.0) * smoothstep(0.24, 0.12, q.y);
+	shaft = max(shaft, q.y - 0.42);
+	float d = max(smin(foot, max(shaft, 0.06 - q.y), 0.035), 0.022 - q.y);
+	vec2 r = vec2(d, LEATHER);
+	float cuff = max(abs(legs(p) - 0.022) - 0.004, abs(q.y - 0.402 + q.z * 0.12) - 0.03);
+	r = pick(r, vec2(cuff - 0.002, LEATHER));
+	for (int i = 0; i < 3; i++) {
+		float y = 0.135 + float(i) * 0.085;
+		float strap = max(abs(legs(p) - 0.0185) - 0.003, abs(q.y - y - q.x * 0.1) - 0.009);
+		r = pick(r, vec2(strap - 0.001, SOLE));
+		r = pick(r, vec2(box(q - vec3(0.162 - float(1 - i) * 0.004, y + 0.016, -0.004), vec3(0.006, 0.013, 0.012), 0.002), METAL));
+	}
+	vec2 outline = vec2(length((f.xz - vec2(0.0, 0.055)) / vec2(0.043, 0.121)) - 1.0, 0.0) * 0.043;
+	float sole = max(outline.x, abs(f.y - 0.013) - 0.013);
+	sole = max(sole, -max(abs(f.z - 0.03) - 0.028, f.y - 0.011));
+	return pick(r, vec2(sole, SOLE));
+}
+
+const vec3 LANTERN = vec3(0.318, 0.682, 0.026);
+vec2 lantern(vec3 p) {
+	vec3 q = p - LANTERN;
+	vec2 r = vec2(hex(q, 0.036, 0.055), GLASS);
+	vec3 a = q;
+	float ang = atan(a.x, a.z);
+	float sector = 1.0471976;
+	float k = mod(ang + sector * 0.5, sector) - sector * 0.5;
+	vec3 s = vec3(sin(k) * length(a.xz), a.y, cos(k) * length(a.xz));
+	float cage = length(vec2(abs(s.x) - 0.0225, s.z - 0.039)) - 0.0035;
+	cage = max(cage, abs(q.y) - 0.062);
+	float metal = min(cage, max(hex(q - vec3(0.0, -0.068, 0.0), 0.05, 0.013), -hex(q - vec3(0.0, -0.068, 0.0), 0.046, 0.004)));
+	metal = min(metal, hex(q - vec3(0.0, 0.066, 0.0), 0.05, 0.005));
+	float roof = max(hex(q - vec3(0.0, 0.088, 0.0), 0.047 - (q.y - 0.071) * 0.72, 0.02), -1.0) * 0.8;
+	metal = min(metal, roof);
+	metal = min(metal, cyl(q - vec3(0.0, 0.114, 0.0), 0.014, 0.012, 0.003));
+	metal = min(metal, cyl(q - vec3(0.0, 0.129, 0.0), 0.02, 0.003, 0.002));
+	// Shutter plate, half open, on the outer side.
+	metal = min(metal, max(abs(hex(q, 0.0435, 0.05)) - 0.0012, max(0.004 - q.x, abs(q.y) - 0.05)));
+	vec3 g = q - vec3(0.0, 0.158, 0.0);
+	metal = min(metal, length(vec2(length(g.zy * vec2(1.0, 0.8)) - 0.032, g.x)) - 0.0032);
+	return pick(r, vec2(metal, METAL));
+}
+
+float skirt_opening(float y) { return mix(0.98, 0.34, smoothstep(0.3, 1.05, y)); }
+
+vec2 coat(vec3 p) {
+	vec3 q = vec3(abs(p.x), p.yz);
+	float around = atan(q.x, p.z);
+	vec2 r = vec2(1e3, COAT);
+	// Bodice of the coat.
+	float body = min(torso(p), 1e3);
+	float shell = abs(body - 0.025) - 0.0045;
+	shell = max(shell, 1.078 - p.y);
+	float throat = max(length((p.xz - vec2(0.0, -0.022)) * vec2(1.0, 0.95)), 0.074 * smoothstep(1.425, 1.4, p.y));
+	shell = max(shell, 0.074 - throat);
+	float gap = 0.036 + smoothstep(1.34, 1.02, p.y) * 0.03 + smoothstep(1.36, 1.46, p.y) * 0.035;
+	shell = max(shell, min(gap - q.x, p.z + 0.02));
+	// Skirt with folds.
+	float t = clamp((1.05 - p.y) / 0.78, 0.0, 1.0);
+	vec2 e = mix(vec2(0.139, 0.12), vec2(0.192, 0.158), smoothstep(1.068, 0.95, p.y)) + vec2(0.128, 0.112) * smoothstep(0.0, 1.0, t * 0.9 + 0.05);
+	float fold = sin(around * 9.0 + sin(p.y * 7.0) * 0.4) * 0.016 * t * t + sin(around * 4.0 + 1.0) * 0.01 * t;
+	vec2 c = vec2(q.x, p.z + 0.012 + 0.02 * t);
+	float ring = (length(c / e) - 1.0) * min(e.x, e.y) + fold;
+	float skirt = abs(ring) * 0.8 - 0.005;
+	float hem = 0.27 + 0.012 * sin(around * 9.0) + 0.02 * cos(around);
+	skirt = smax(skirt, max(hem - p.y, p.y - 1.094), 0.006);
+	skirt = max(skirt, (skirt_opening(p.y) - around) * length(c) * 0.8);
+	float vent = min(0.004 + 0.022 * t - q.x, min(-p.z, 0.74 - p.y));
+	skirt = max(skirt, vent);
+	float d = smin(shell, skirt, 0.012);
+	// Sleeves, turned back at the cuff.
+	float sleeve_axis = clamp(dot(q - ELBOW, WRIST - ELBOW) / dot(WRIST - ELBOW, WRIST - ELBOW), -2.0, 2.0);
+	float sleeve = arms(q) - 0.017 - 0.0022 * sin(q.y * 120.0 + q.z * 40.0) * smoothstep(0.1, 0.0, abs(q.y - 1.165));
+	sleeve = max(sleeve, sleeve_axis - 0.56);
+	sleeve = max(sleeve, -(arms(q) - 0.012));
+	d = smin(d, sleeve, 0.022);
+	r = vec2(d, COAT);
+	float cuff = max(abs(arms(q) - 0.0235) - 0.004, abs(sleeve_axis - 0.47) - 0.105);
+	r = pick(r, vec2(cuff - 0.001, LINING));
+	// Short mantle over the shoulders.
+	float over = min(body, arms(q));
+	over = smin(body, arms(q), 0.05);
+	float drop = 1.29 + 0.02 * cos(around * 2.0) + 0.006 * sin(around * 14.0);
+	float mantle = abs(over - 0.028 - 0.004 * sin(around * 14.0) * smoothstep(1.42, 1.3, p.y)) - 0.0045;
+	mantle = max(mantle, max(drop - p.y, 0.075 - throat));
+	mantle = max(mantle, min(0.082 + (1.44 - p.y) * 0.18 - q.x, p.z + 0.01));
+	r = pick(r, vec2(mantle * 0.85, COAT));
+	// Standing collar, open at the throat.
+	vec3 n = p - vec3(0.0, 1.49, -0.022);
+	float flare = 0.076 + clamp(n.y, -0.05, 0.08) * 0.32;
+	float collar = abs(length(n.xz * vec2(1.0, 0.94)) - flare) - 0.0045;
+	collar = max(collar, abs(n.y) - 0.056 + 0.028 * smoothstep(-0.05, 0.07, n.z));
+	collar = max(collar, (0.62 - atan(q.x, n.z)) * 0.07);
+	return pick(r, vec2(collar * 0.85, COAT));
+}
+
+vec2 belts(vec3 p) {
+	vec3 q = vec3(abs(p.x), p.yz);
+	float body = torso(p);
+	vec2 r = vec2(max(abs(body - 0.036) - 0.004, abs(p.y - 1.085) - 0.019) - 0.001, LEATHER);
+	// Buckle.
+	vec3 b = p - vec3(0.0, 1.085, 0.128);
+	float buckle = max(box(b, vec3(0.024, 0.025, 0.004), 0.004), -box(b, vec3(0.016, 0.017, 0.02), 0.002));
+	r = pick(r, vec2(min(buckle, box(b, vec3(0.002, 0.02, 0.005), 0.001)), METAL));
+	// Lantern harness: from the right shoulder to the left hip, over the tunic.
+	float line = dot(p.xy - vec2(0.02, 1.23), normalize(vec2(0.8, 0.6)));
+	float strap = max(abs(body - 0.0335) - 0.0035, abs(line) - 0.014);
+	strap = max(strap, max(1.07 - p.y, p.y - 1.46));
+	r = pick(r, vec2(strap - 0.001, LEATHER));
+	r = pick(r, vec2(length(vec2(length(p.xy - vec2(0.105, 1.115)) - 0.014, p.z - 0.092)) - 0.0035, METAL));
+	// The Register, on her right hip.
+	vec3 k = p - vec3(-0.205, 0.9, 0.052);
+	k.xz = mat2(vec2(0.36, 0.933), vec2(-0.933, 0.36)) * k.xz;
+	k.xy = mat2(vec2(0.996, 0.087), vec2(-0.087, 0.996)) * k.xy;
+	float cover = max(box(k, vec3(0.056, 0.077, 0.023), 0.005), -box(k - vec3(0.012, 0.0, 0.0), vec3(0.062, 0.09, 0.0175), 0.001));
+	r = pick(r, vec2(cover, BOOK));
+	r = pick(r, vec2(box(k - vec3(-0.001, 0.0, 0.0), vec3(0.051, 0.071, 0.018), 0.002), PAGES));
+	r = pick(r, vec2(box(k - vec3(0.02, 0.0, 0.0), vec3(0.007, 0.0785, 0.0255), 0.002), LEATHER));
+	vec3 corner = vec3(abs(k.x) - 0.049, abs(k.y) - 0.07, abs(k.z) - 0.0215);
+	r = pick(r, vec2(box(corner, vec3(0.009, 0.009, 0.0035), 0.002), METAL));
+	r = pick(r, vec2(cap(p, vec3(-0.142, 1.085, 0.05), vec3(-0.2, 0.97, 0.055), 0.006, 0.006), LEATHER));
+	// The scribe's knife, on her left hip.
+	vec3 ka = vec3(0.158, 0.985, 0.118);
+	vec3 kd = normalize(vec3(0.13, -1.0, 0.1));
+	vec3 kp = p - ka;
+	float kl = dot(kp, kd);
+	vec3 ko = kp - kd * kl;
+	vec3 kn = normalize(vec3(0.75, 0.05, 0.66));
+	float kt = dot(ko, kn);
+	float kw = length(ko - kn * kt);
+	float sheath = max(max(kw - 0.0135 + max(kl - 0.1, 0.0) * 0.22, abs(kt) - 0.0065), abs(kl - 0.07) - 0.07) - 0.002;
+	r = pick(r, vec2(sheath, SOLE));
+	r = pick(r, vec2(max(max(kw - 0.0145, abs(kt) - 0.0085), min(abs(kl - 0.008), abs(kl - 0.128)) - 0.007), METAL));
+	r = pick(r, vec2(max(length(vec2(kw * 0.8, kt)) - 0.0085 - 0.001 * sin(kl * 700.0), abs(kl + 0.042) - 0.036) * 0.7, LINEN));
+	r = pick(r, vec2(length(kp + kd * 0.082) - 0.0105, METAL));
+	r = pick(r, vec2(cap(p, vec3(0.128, 1.085, 0.088), vec3(0.16, 0.975, 0.112), 0.005, 0.005), LEATHER));
+	r = pick(r, vec2(box(p - vec3(-0.03, 1.064, 0.122), vec3(0.005, 0.028, 0.0065), 0.002), SOLE));
+	r = pick(r, vec2(box(p - vec3(0.02, 1.062, 0.122), vec3(0.009, 0.026, 0.0065), 0.002), LEATHER));
+	// Ink case and pouch beside it.
+	r = pick(r, vec2(cyl(p - vec3(-0.03, 1.016, 0.126), 0.0105, 0.036, 0.004), METAL));
+	r = pick(r, vec2(box(p - vec3(0.02, 1.022, 0.125), vec3(0.024, 0.03, 0.014), 0.012), LEATHER));
+	return pick(r, vec2(box(p - vec3(0.02, 1.038, 0.131), vec3(0.0255, 0.015, 0.012), 0.006), SOLE));
+}
+
+float mouth_line(float x) {
+	float w = 0.0228 + mouth_wide * 0.004;
+	float u = clamp(x / w, -1.3, 1.3);
+	return (corners + 0.22 + corner_skew * u) * 0.0075 * u * u - 0.0012 * (1.0 - u * u) * cos(u * 6.0);
+}
+
+vec2 face(vec3 h) {
+	vec3 q = vec3(abs(h.x), h.yz);
+	// Skull, tapering jaw, small chin.
+	float d = ell(h - vec3(0.0, 0.028, -0.014), vec3(0.068, 0.087, 0.09));
+	d = smin(d, ell(h - vec3(0.0, -0.03, 0.022), vec3(0.043, 0.053, 0.05)), 0.05);
+	d = smin(d, ell(h - vec3(0.0, 0.042, 0.022), vec3(0.052, 0.04, 0.048)), 0.03);
+	float jaw = cap(q, vec3(0.0345, -0.036, -0.006), vec3(0.006, -0.0865 - mouth_open * 0.008, 0.05), 0.009, 0.0085);
+	d = smin(d, jaw, 0.042);
+	d = smin(d, ell(h - vec3(0.0, -0.085 - mouth_open * 0.008, 0.06), vec3(0.0105, 0.0115, 0.0125)), 0.018);
+	d = smin(d, ell(q - vec3(0.0365, -0.009, 0.0465), vec3(0.015, 0.009, 0.0135)), 0.036);
+	d = smin(d, cap(q, vec3(0.01, 0.0225 + brow_in * 0.002, 0.0705), vec3(0.042, 0.0245, 0.056), 0.0055, 0.0045), 0.028);
+	d = smax(d, -ell(q - vec3(0.0298, 0.0035, 0.0905), vec3(0.021, 0.0125, 0.015)), 0.016);
+	// Nose.
+	float nose = cap(h, vec3(0.0, 0.016, 0.0735), vec3(0.0, -0.0205, 0.0885), 0.0042, 0.0052);
+	nose = smin(nose, ell(h - vec3(0.0, -0.0235, 0.0885), vec3(0.006, 0.0056, 0.0072)), 0.007);
+	nose = smin(nose, ell(q - vec3(0.0074, -0.0262, 0.0812), vec3(0.0046, 0.0046, 0.0068)), 0.008);
+	d = smin(d, nose, 0.013);
+	d = smax(d, -ell(q - vec3(0.0052, -0.0318, 0.0848), vec3(0.0024, 0.0018, 0.0036)), 0.002);
+	// Mouth.
+	d = smin(d, ell(h - vec3(0.0, -0.053, 0.0565), vec3(0.019, 0.02, 0.0172)), 0.028);
+	float ml = mouth_line(h.x);
+	float w = 0.0228 + mouth_wide * 0.004;
+	float u = clamp(abs(h.x) / w, 0.0, 1.0);
+	float fall = pow(max(1.0 - u * u, 0.0005), 0.8);
+	float open = mouth_open * 0.0085 * fall;
+	float bend = 0.0792 - 19.0 * h.x * h.x;
+	float bow = 0.0013 * cos(clamp(h.x / 0.007, -3.14, 3.14));
+	float up = length(vec2((h.y + 0.0505 - ml - open * 0.5 + bow * 0.6) * 1.3, h.z - bend + 0.0018)) - 0.0044 * fall;
+	float low = length(vec2(h.y + 0.0583 - ml * 0.8 + open, h.z - bend + 0.002)) - 0.0053 * fall;
+	float lips = smax(min(up, low), abs(h.x) - w * 0.88, 0.006);
+	d = smax(d, -(length(vec2(h.y + 0.0545 - ml, (h.z - bend) * 0.45)) - 0.0006 * fall - open + smoothstep(w * 0.7, w * 0.95, abs(h.x)) * 0.006), 0.003);
+	bool on_lips = lips < d + 0.0009;
+	vec2 r = vec2(smin(d, lips, 0.0055), on_lips ? LIPS : SKIN);
+	float seam = length(vec2(h.y + 0.0545 - ml, (h.z - bend) * 0.5)) - 0.0006 * fall - open;
+	if (abs(h.x) < w * 0.86) { r.x = smax(r.x, -seam, 0.0012); }
+	r = pick(r, vec2(ell(h - vec3(0.0, -0.055, 0.05), vec3(0.019, 0.013, 0.013)), MOUTH));
+	// Eyes: a ball and two lids around an almond opening.
+	vec3 c = q - vec3(0.0298, 0.0035, 0.0615);
+	r = pick(r, vec2(length(c) - 0.0168, EYE));
+	float ex = (c.x + 0.0006) / 0.0178;
+	float lift = c.x * 0.16;
+	float arch = max(1.0 - ex * ex, 0.0);
+	float top = 0.0068 * (1.0 + lid_up) * pow(arch, 0.62) + lift;
+	float bottom = -0.0052 * (1.0 + lid_low) * arch + lift;
+	float hole = max(max(c.y - top, bottom - c.y), abs(c.x) - 0.0176);
+	float lids = max(length(c) - 0.0176, max(-hole + 0.0004, -c.z));
+	if (r.y == EYE && lids < r.x) { r.y = SKIN; }
+	r.x = r.y == EYE ? min(r.x, lids) : smin(r.x, lids, 0.005);
+	float lash = max(abs(length(c) - 0.0179) - 0.001, max(abs(c.y - top - 0.0004) - 0.0009 - 0.0007 * smoothstep(0.0, 0.016, c.x), abs(c.x - 0.0012) - 0.0185));
+	r = pick(r, vec2(max(lash, -c.z), LID));
+	r.x += 0.0011 * smoothstep(0.0011, 0.0, abs(c.y - top - 0.0036)) * step(abs(c.x), 0.015) * step(0.0, c.z);
+	// Long ears, swept back.
+	vec3 e = q - vec3(0.064, -0.008, -0.014);
+	vec3 tip = vec3(0.058, 0.044, -0.062);
+	float along = clamp(dot(e, tip) / dot(tip, tip), 0.0, 1.0);
+	vec3 off = e - tip * along;
+	vec3 dirn = normalize(tip);
+	vec3 side = normalize(cross(dirn, vec3(0.62, 0.0, 0.78)));
+	vec3 thin = cross(dirn, side);
+	float wide = dot(off, side);
+	float width = mix(0.0165, 0.002, pow(along, 1.15));
+	width *= 0.95;
+	float ear = length(vec3(wide / width * 0.0045, dot(off, thin), dot(off, dirn))) - 0.0045;
+	ear = smax(ear, -(length(vec3(wide / width * 0.0056, dot(off, thin) - 0.0052, dot(off, dirn))) - 0.0053), 0.003);
+	r.x = smin(r.x, ear * 0.4, 0.007);
+	return r;
+}
+
+// Returns distance and a coordinate that is constant along one strand.
+vec2 hair_raw(vec3 p) {
+	vec3 h = p - HEAD;
+	float part = h.x + 0.012;
+	// Cap: strands leave the parting and run down and back.
+	float d = ell(h - vec3(0.0, 0.031, -0.014), vec3(0.081, 0.0925, 0.1));
+	d += 0.0038 * exp(-part * part * 16000.0) * smoothstep(-0.04, 0.05, h.z + h.y * 0.5);
+	float line = 0.07 - 0.1 * abs(part) - 9.0 * part * part;
+	line = mix(line, 0.0, smoothstep(0.045, 0.02, h.z));
+	line = mix(line, -0.35, smoothstep(0.022, -0.03, h.z));
+	d = smax(d, (line - h.y) * 0.45, 0.012);
+	vec2 r = vec2(d, atan(h.y + 0.004, h.z + 0.122) * 0.15 + 3.0 * sign(part));
+	vec2 k = vec2(ell(h - vec3(0.0, 0.01, -0.122), vec3(0.027, 0.02, 0.018)), h.y + 5.0);
+	float mixed = smin(r.x, k.x, 0.018);
+	r = vec2(mixed, k.x < r.x ? k.y : r.y);
+	// Long back, bound low.
+	float y = p.y;
+	float t = clamp((1.66 - y) / 0.62, 0.0, 1.0);
+	float width = mix(0.066, 0.06, smoothstep(0.0, 0.35, t));
+	width = mix(width, 0.024, smoothstep(0.45, 0.74, t));
+	width = mix(width, 0.034, smoothstep(0.76, 0.87, t)) * mix(1.0, 0.3, smoothstep(0.87, 1.0, t));
+	float depth = mix(0.045, 0.028, smoothstep(0.0, 0.5, t)) * mix(1.0, 0.6, smoothstep(0.87, 1.0, t));
+	float z = mix(-0.05, -0.118, smoothstep(0.0, 0.3, t)) - 0.052 * smoothstep(0.1, 0.42, t) + 0.028 * smoothstep(0.6, 1.0, t);
+	vec2 c = vec2(p.x, p.z - z);
+	float back = smax((length(c / vec2(width, depth)) - 1.0) * depth, max(1.035 - y, y - 1.665 + 1.2 * abs(p.x)), 0.02) * 0.75;
+	float before = r.x;
+	r = vec2(smin(r.x, back, 0.028), back < before ? atan(c.x / width, -c.y / depth) * 0.045 + 9.0 : r.y);
+	// Front locks start at the parting and frame the face.
+	for (int i = 0; i < 2; i++) {
+		float sgn = i == 0 ? 1.0 : -1.0;
+		float end = i == 0 ? 1.285 : 1.36;
+		float start = 1.728;
+		float u = clamp((start - y) / (start - end), 0.0, 1.0);
+		float x = sgn * (0.024 + 0.05 * sin(min(u * 3.4, 1.571)) + 0.007 * sin(u * 8.0)) - 0.008;
+		float zz = 0.064 - 0.034 * smoothstep(0.0, 0.25, u) + 0.094 * smoothstep(0.3, 0.85, u);
+		float rad = 0.0115 * smoothstep(0.0, 0.3, u + 0.08) * (1.0 - 0.92 * smoothstep(0.6, 1.0, u)) + 0.0008;
+		vec3 o = vec3(p.x - x, max(max(end - y, y - start), 0.0), p.z - zz);
+		float lock = (length(o * vec3(1.0, 1.0, 0.62)) - rad) * 0.62;
+		before = r.x;
+		r = vec2(smin(r.x, lock, 0.009), lock < before ? atan(o.x, o.z) * 0.014 + 13.0 + sgn : r.y);
+	}
+	return r;
+}
+float hair(vec3 p) {
+	vec2 r = hair_raw(p);
+	if (r.x > 0.02) { return r.x; }
+	float s = noise(vec2(r.y * 190.0, p.y * 5.0)) - 0.5 + 0.5 * (noise(vec2(r.y * 520.0, p.y * 9.0)) - 0.5);
+	return (r.x - s * 0.0016) * 0.85;
+}
+
+vec2 scene(vec3 p) {
+	vec2 r = vec2(1e3, 0.0);
+	vec3 q = vec3(abs(p.x), p.yz);
+	float holding = p.x > 0.0 ? 1.0 : 0.0;
+	bool all = only == 0 || only == 6;
+	if (all || only == 1) {
+		if (only != 6) {
+			r = pick(r, coat(p));
+		}
+	}
+	if (all) {
+		float body = torso(p);
+		// Tunic: wrapped front, hem at mid-thigh.
+		float t = clamp((1.0 - p.y) / 0.25, 0.0, 1.0);
+		vec2 e = mix(vec2(0.155, 0.12), vec2(0.196, 0.152), smoothstep(0.0, 0.45, t));
+		float hem = (length((p.xz + vec2(0.0, 0.01)) / e) - 1.0) * 0.118 + 0.005 * sin(atan(p.x, p.z) * 12.0) * t;
+		hem = max(hem, max(0.79 + p.x * 0.12 - p.y, p.y - 1.0));
+		float tunic = smin(max(body - 0.014, p.y - 1.475), hem, 0.02);
+		float edge = p.x * 0.78 - (p.y - 1.32) * 0.62;
+		tunic -= 0.0035 * smoothstep(0.004, -0.004, edge) * step(1.02, p.y) * step(0.0, p.z);
+		r = pick(r, vec2(tunic * 0.9, TUNIC));
+		r = pick(r, vec2(max(legs(p) - 0.007 - 0.0015 * sin(p.y * 80.0 + q.z * 50.0) * smoothstep(0.1, 0.0, abs(p.y - 0.5)), 0.38 - p.y), TROUSERS));
+		// Linen wound around the throat.
+		float wrap = neck(p) - 0.011 - 0.0035 * abs(sin((p.y + p.x * 0.18 + p.z * 0.1) * 150.0));
+		wrap = max(wrap, max(1.41 - p.y, p.y - 1.535 - p.z * 0.12));
+		r = pick(r, vec2(wrap * 0.8, LINEN));
+		r = pick(r, vec2(smin(arms(q) - 0.008, body - 0.013, 0.03) + step(1.47, p.y) * 0.02, TUNIC));
+		float headd = length(p - HEAD) - 0.17;
+		if (headd > 0.06) {
+			r = pick(r, vec2(headd, SKIN));
+		} else {
+			vec2 f = face(p - HEAD);
+			f.x = f.y == SKIN ? smin(f.x, max(neck(p), 1.5 - p.y), 0.012) : f.x;
+			r = pick(r, f);
+		}
+		r = pick(r, vec2(hair(p), HAIR));
+		// Linen band around the bound hair.
+		vec2 c = vec2(p.x, p.z + 0.163);
+		float band = max((length(c / vec2(0.031, 0.027)) - 1.0) * 0.027, abs(p.y - 1.195) - 0.02);
+		r = pick(r, vec2(band, LINEN));
+	}
+	if (all || only == 2) {
+		r = pick(r, boots(p));
+	}
+	if (all || only == 3) {
+		r = pick(r, hand(q, holding));
+		float axis = dot(q - ELBOW, WRIST - ELBOW) / dot(WRIST - ELBOW, WRIST - ELBOW);
+		float wrap = arms(q) - 0.0105 - 0.003 * abs(sin(axis * 38.0 + atan(q.z, q.x) * 0.5));
+		wrap = max(wrap, max(0.42 - axis, axis - 0.93) * 0.22);
+		r = pick(r, vec2(wrap * 0.8, LINEN));
+		float cuff = max(abs(arms(q) - 0.013) - 0.004, abs(axis - 0.97) * 0.22 - 0.012);
+		r = pick(r, vec2(cuff, GLOVE));
+	}
+	if (all || only == 4) {
+		float far = length(p - LANTERN - vec3(0.0, 0.05, 0.0)) - 0.16;
+		r = pick(r, far > 0.05 ? vec2(far, METAL) : lantern(p));
+	}
+	if (all || only == 5) {
+		r = pick(r, belts(p));
+	}
+	if (only == 7 || only == 8) {
+		vec2 b = belts(p);
+		float frame = only == 7 ? box(p - vec3(-0.205, 0.9, 0.052), vec3(0.1, 0.095, 0.1), 0.0) : box(p - vec3(0.17, 0.95, 0.125), vec3(0.036, 0.135, 0.045), 0.0);
+		r = pick(r, vec2(max(b.x, frame), b.y));
+	}
+	return r;
+}
+
+vec3 normal_at(vec3 p, float e) {
+	vec3 n = vec3(0.0);
+	for (int i = 0; i < 4; i++) {
+		vec3 s = 0.5773 * (2.0 * vec3(float(((i + 3) >> 1) & 1), float((i >> 1) & 1), float(i & 1)) - 1.0);
+		n += s * scene(p + s * e).x;
+	}
+	return normalize(n);
+}
+
+// One sewn strip with a name on it. Returns coverage and ink.
+vec2 name_strip(vec2 uv, vec2 size) {
+	vec2 cell = floor(uv / size);
+	vec2 f = fract(uv / size);
+	float ragged = 0.03 * noise(vec2(f.x * 9.0, cell.y * 3.1));
+	float on = step(0.1, f.y + ragged) * step(f.y, 0.86 + ragged) * step(0.06, f.x) * step(f.x, 0.94);
+	float x = uv.x * 1000.0;
+	float seed = cell.y * 13.0 + cell.x * 57.0;
+	float tall = step(0.72, hash(vec2(floor(x / 3.1), seed)));
+	float wave = 0.47 + (0.075 + 0.11 * tall) * sin(x * 2.03 + 1.6 * noise(vec2(x * 0.8, seed)));
+	wave += 0.05 * (noise(vec2(x * 0.5, seed + 3.0)) - 0.5);
+	float gap = step(0.2, hash(vec2(floor(x / 6.2), seed + 9.0)));
+	float letters = smoothstep(0.085, 0.045, abs(f.y - wave)) * gap * step(0.14, f.x) * step(f.x, 0.66 + 0.2 * hash(cell));
+	return vec2(on, letters * on);
+}
+
+vec3 albedo(vec3 p, vec3 n, float m, out float gloss) {
+	gloss = 0.08;
+	vec3 h = p - HEAD;
+	float ax = abs(p.x);
+	float grain = noise(p.xy * 420.0 + p.z * 300.0);
+	float worn = noise(p.xy * 26.0 + p.z * 17.0);
+	if (m == SKIN || m == LID || m == LIPS) {
+		vec3 c = vec3(0.33, 0.342, 0.395);
+		gloss = 0.22;
+		vec3 q = vec3(abs(h.x), h.yz);
+		// Brows.
+		float bx = (q.x - 0.0125) / 0.037;
+		float inner = 1.0 - smoothstep(0.0, 0.55, bx);
+		float by = 0.0232 + 0.0062 * sin(clamp(bx, 0.0, 1.0) * 2.5) + brow_in * 0.0065 * inner + brow_out * 0.006 * (1.0 - inner) - frown * 0.0035 * inner;
+		float bw = 0.0026 * (1.0 - 0.75 * clamp(bx, 0.0, 1.0)) * smoothstep(-0.06, 0.1, bx) * step(bx, 1.0);
+		float brow = smoothstep(bw + 0.0006, bw - 0.0006, abs(q.y - by)) * step(0.02, h.z) * step(0.0004, bw);
+		brow *= 0.72 + 0.28 * noise(vec2(q.x * 1500.0 + q.y * 900.0, q.y * 300.0));
+		c = mix(c, vec3(0.13, 0.13, 0.155), brow * 0.92);
+		// Tired shadow around the eyes and old soot on the cheekbones.
+		float eye = length((q - vec3(0.0298, 0.0015, 0.08)) * vec3(1.0, 1.5, 0.6));
+		c *= 1.0 - 0.3 * smoothstep(0.027, 0.012, eye);
+		c = mix(c, vec3(0.38, 0.32, 0.36), 0.3 * smoothstep(0.02, 0.0, length(h - vec3(0.0, -0.027, 0.098))));
+		c = mix(c, vec3(0.27, 0.27, 0.31), 0.28 * smoothstep(0.55, 0.8, worn) * smoothstep(0.03, 0.05, q.x));
+		float crease = smoothstep(0.0012, 0.0, abs(q.x - 0.0042 - (q.y - 0.02) * 0.1)) * step(0.013, q.y) * step(q.y, 0.03);
+		c *= 1.0 - 0.4 * max(frown, 0.0) * crease * step(0.05, h.z);
+		float track = smoothstep(0.0011, 0.0003, abs(q.x - 0.031 - 0.0012 * sin(q.y * 130.0))) * step(-0.055, q.y) * step(q.y, -0.002) * step(0.03, h.z);
+		c = mix(c, vec3(0.72, 0.74, 0.8), 0.5 * tears * track);
+		float mu = clamp(h.x / (0.0222 + mouth_wide * 0.004), -1.0, 1.0);
+		float taper = 1.0 - mu * mu;
+		float my = h.y + 0.0545 - mouth_line(h.x);
+		float mopen = mouth_open * 0.0085 * taper;
+		float top = mopen * 0.6 + (0.0068 - 0.0014 * cos(clamp(h.x / 0.0066, -3.14, 3.14))) * pow(taper, 0.75);
+		float low = -mopen - 0.0086 * pow(taper, 0.7);
+		float lip = smoothstep(0.0007, -0.0007, max(my - top, low - my)) * step(0.045, h.z) * step(abs(h.x), 0.0222 + mouth_wide * 0.004);
+		c = mix(c, vec3(0.255, 0.182, 0.212), 0.85 * lip);
+		gloss = mix(gloss, 0.35, lip);
+		float inside = step(h.z, 0.0776 - 19.0 * h.x * h.x - 0.0035) * step(abs(my + mopen * 0.2), mopen * 1.1) * step(0.04, h.z);
+		c = mix(c, vec3(0.1, 0.055, 0.07), inside);
+		if (m == LID) { c = vec3(0.07, 0.07, 0.09); }
+		return c;
+	}
+	if (m == EYE) {
+		vec3 c = vec3(sign(h.x) * (abs(h.x) - 0.0298), h.y - 0.0035, h.z - 0.0615);
+		vec2 g = c.xy - gaze * 0.0055 - vec2(0.0, 0.0008);
+		float r = length(g);
+		gloss = 1.0;
+		vec3 white = vec3(0.52, 0.53, 0.57) * (0.62 + 0.38 * smoothstep(0.005, -0.004, c.y));
+		vec3 iris = mix(vec3(0.8, 0.72, 0.47), vec3(0.24, 0.19, 0.13), smoothstep(0.002, 0.0076, r));
+		iris *= 0.82 + 0.3 * noise(vec2(atan(g.x, g.y) * 9.0, r * 300.0));
+		vec3 col = mix(iris, white, smoothstep(0.0075, 0.0081, r));
+		col = mix(col, vec3(0.09), smoothstep(0.0009, 0.0, abs(r - 0.0076)) * 0.9);
+		col = mix(col, vec3(0.03), smoothstep(0.0032, 0.0026, r));
+		return mix(col, vec3(0.97), smoothstep(0.0014, 0.0009, length(g - vec2(0.0024, 0.0028))));
+	}
+	if (m == MOUTH) { return vec3(0.09, 0.05, 0.065); }
+	if (m == HAIR) {
+		float along = hair_raw(p).y;
+		float s = noise(vec2(along * 700.0, p.y * 8.0)) - 0.5 + 0.7 * (noise(vec2(along * 260.0, p.y * 4.0)) - 0.5);
+		gloss = 0.45;
+		return mix(vec3(0.5, 0.51, 0.56), vec3(0.83, 0.84, 0.88), clamp(0.55 + s * 0.8, 0.0, 1.0)) * (0.86 + 0.14 * smoothstep(1.0, 1.35, p.y));
+	}
+	if (m == COAT || m == LINING) {
+		float around = atan(ax, p.z);
+		vec3 c = mix(vec3(0.088, 0.093, 0.114), vec3(0.128, 0.133, 0.156), worn) * (0.86 + 0.24 * grain);
+		if (m == LINING) { c = mix(vec3(0.19, 0.165, 0.155), vec3(0.25, 0.22, 0.2), worn); }
+		// The inside of the skirt is lining with rows of names.
+		float facing_in = dot(normalize(vec3(p.x, 0.0, p.z + 0.02)), n);
+		float edge = (around - skirt_opening(p.y)) * length(p.xz);
+		vec2 strip = vec2(0.0);
+		if (p.y < 1.0 && facing_in < -0.05) {
+			c = mix(vec3(0.21, 0.185, 0.17), vec3(0.27, 0.24, 0.22), worn);
+			strip = name_strip(vec2(around * 0.26, p.y), vec2(0.085, 0.034));
+		} else if (p.y < 1.0 && edge > 0.004 && edge < 0.046 && p.z > -0.02) {
+			strip = name_strip(vec2(edge - 0.004, p.y), vec2(0.042, 0.03));
+		} else if (p.y < 0.79 && p.z < 0.0 && ax < 0.062 + (0.8 - p.y) * 0.04 && ax > 0.012 + (0.8 - p.y) * 0.04) {
+			strip = name_strip(vec2(ax - 0.012 - (0.8 - p.y) * 0.04, p.y), vec2(0.05, 0.034));
+		}
+		if (m == COAT && p.y > 1.27 && p.y < 1.315 + 0.02 * cos(around * 2.0)) {
+			c = mix(c, vec3(0.3, 0.27, 0.24), smoothstep(0.004, 0.0, abs(p.y - 1.307 - 0.02 * cos(around * 2.0))));
+		}
+		c = mix(c, vec3(0.64, 0.6, 0.5) * (0.82 + 0.25 * worn), strip.x);
+		c = mix(c, vec3(0.13, 0.11, 0.11), strip.y);
+		// Ash on the hem.
+		return mix(c, vec3(0.42, 0.41, 0.4), 0.45 * smoothstep(0.5, 0.28, p.y + 0.09 * worn));
+	}
+	if (m == TUNIC) {
+		vec3 c = vec3(0.225, 0.212, 0.218) * (0.8 + 0.4 * noise(vec2(p.x * 500.0, p.y * 900.0)));
+		float edge = p.x * 0.78 - (p.y - 1.32) * 0.62;
+		return mix(c, vec3(0.4, 0.36, 0.31), smoothstep(0.003, 0.001, abs(edge + 0.006)) * step(1.06, p.y) * step(0.0, p.z));
+	}
+	if (m == LINEN) { return mix(vec3(0.5, 0.47, 0.4), vec3(0.64, 0.6, 0.51), worn) * (0.86 + 0.2 * grain); }
+	if (m == LEATHER) { gloss = 0.3; return mix(vec3(0.15, 0.105, 0.08), vec3(0.235, 0.165, 0.12), worn) * (0.88 + 0.2 * grain); }
+	if (m == SOLE) { gloss = 0.2; return vec3(0.1, 0.08, 0.07) * (0.9 + 0.3 * worn); }
+	if (m == GLOVE) {
+		gloss = 0.22;
+		float ash = smoothstep(0.93, 0.83, p.y + 0.05 * worn);
+		return mix(vec3(0.13, 0.115, 0.115), vec3(0.43, 0.42, 0.41), ash * 0.8) * (0.88 + 0.2 * grain);
+	}
+	if (m == METAL) { gloss = 0.75; return mix(vec3(0.24, 0.235, 0.225), vec3(0.38, 0.35, 0.3), worn); }
+	if (m == GLASS) {
+		float core = length((p - LANTERN + vec3(0.0, 0.015, 0.0)) * vec3(1.0, 0.55, 1.0));
+		return mix(vec3(1.5, 1.2, 0.7), vec3(0.95, 0.5, 0.18), smoothstep(0.0, 0.045, core));
+	}
+	if (m == BOOK) { gloss = 0.25; return mix(vec3(0.2, 0.09, 0.075), vec3(0.28, 0.135, 0.1), worn); }
+	if (m == PAGES) { return vec3(0.62, 0.57, 0.46) * (0.75 + 0.3 * step(0.5, fract(p.x * 260.0 + p.z * 260.0))); }
+	return vec3(0.12, 0.125, 0.145) * (0.85 + 0.3 * grain);
+}
+
+void fragment() {
+	vec2 uv = (FRAGCOORD.xy / image_size) * 2.0 - 1.0;
+	uv.x *= image_size.x / image_size.y;
+	uv.y = -uv.y;
+	float cy = cos(yaw), sy = sin(yaw), cp = cos(pitch), sp = sin(pitch);
+	vec3 fwd = -vec3(sy * cp, sp, cy * cp);
+	vec3 right = vec3(cy, 0.0, -sy);
+	vec3 up = cross(right, fwd);
+	vec3 ro = look + (right * uv.x + up * uv.y) * span - fwd * 2.2;
+	float t = 0.4;
+	vec2 hit = vec2(1.0, 0.0);
+	float nearest = 1e3;
+	float px = span * 2.0 / image_size.y;
+	bool found = false;
+	for (int i = 0; i < 260; i++) {
+		hit = scene(ro + fwd * t);
+		nearest = min(nearest, hit.x);
+		if (hit.x < px * 0.25) { found = true; break; }
+		t += hit.x * 0.6;
+		if (t > 4.2) { break; }
+	}
+	vec3 col = paper;
+	float alpha = 0.0;
+	if (found) {
+		vec3 p = ro + fwd * t;
+		vec3 n = normal_at(p, max(px * 0.6, 0.00025));
+		float gloss;
+		vec3 base = albedo(p, n, hit.y, gloss);
+		// Even studio light fixed to the camera.
+		vec3 key = normalize(right * -0.45 + up * 0.65 - fwd * 0.75);
+		vec3 fill = normalize(right * 0.8 + up * 0.15 - fwd * 0.6);
+		float ao = 0.0;
+		float w = 1.0;
+		for (int i = 1; i <= 5; i++) {
+			float s = 0.006 * float(i * i) * 0.6 + 0.002;
+			ao += w * max(s - scene(p + n * s).x, 0.0) / s;
+			w *= 0.72;
+		}
+		float occ = clamp(1.0 - ao * 0.27, 0.0, 1.0);
+		float shadow = 1.0;
+		float st = 0.012;
+		for (int i = 0; i < 22; i++) {
+			float s = scene(p + n * 0.003 + key * st).x;
+			shadow = min(shadow, 9.0 * s / st);
+			st += clamp(s, 0.008, 0.05);
+			if (shadow < 0.01 || st > 0.6) { break; }
+		}
+		shadow = clamp(shadow, 0.0, 1.0);
+		float kd = clamp(dot(n, key) * 0.8 + 0.2, 0.0, 1.0) * mix(0.45, 1.0, shadow);
+		float light = kd * 1.15 + clamp(dot(n, fill), 0.0, 1.0) * 0.38 + 0.36 + 0.14 * n.y;
+		light *= occ;
+		vec3 half_way = normalize(key - fwd);
+		float spec = pow(clamp(dot(n, half_way), 0.0, 1.0), mix(14.0, 70.0, gloss)) * gloss * 0.55 * shadow;
+		if (hit.y == GLASS) { light = 1.0; spec = 0.0; }
+		col = base * light * vec3(1.02, 1.0, 0.97) + spec * vec3(0.9, 0.92, 1.0) * 0.6;
+		float rim = pow(1.0 - clamp(-dot(n, fwd), 0.0, 1.0), 3.0);
+		col += rim * 0.07 * vec3(0.7, 0.78, 1.0) * occ;
+		// Engraved hatching follows the form and thickens in shade.
+		float tone = clamp(light, 0.0, 1.4);
+		float scale = 2.0 / max(px * 6.5, 0.0004);
+		float lines = sin((dot(p, up) + dot(p, right) * 0.35 + n.x * 0.012) * scale);
+		if (hit.y != EYE && hit.y != GLASS) {
+			col *= 1.0 - 0.2 * smoothstep(0.1, 0.9, lines) * smoothstep(0.95, 0.35, tone) * (hit.y == COAT || hit.y == TUNIC || hit.y == TROUSERS || hit.y == SKIN ? 0.5 : (hit.y == HAIR ? 0.25 : 1.0));
+		}
+		// Ink contour.
+		float facing = clamp(-dot(n, fwd), 0.0, 1.0);
+		col *= mix(hit.y == HAIR ? 0.6 : 0.42, 1.0, smoothstep(0.02, 0.24, facing));
+		alpha = 1.0;
+	} else {
+		col = mix(col * 0.45, col, smoothstep(0.0, px * 1.6, nearest));
+	}
+	col = col / (1.0 + max(col - 0.75, 0.0) * 0.5);
+	col *= found ? 0.92 : 1.0;
+	if (debug == 1 && found) {
+		col = vec3(hit.y / 20.0, fract(hit.x * 5000.0), step(3.9, t));
+	}
+	COLOR = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 1.8)), 1.0);
+}
