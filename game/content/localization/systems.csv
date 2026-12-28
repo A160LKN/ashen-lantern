@@ -4,6 +4,17 @@ menu.resume,Вернуться в игру,Back to the game
 menu.save_quit,Сохранить и выйти в меню,Save and leave to the menu
 menu.fullscreen_on,Экран: полный,Screen: full
 menu.fullscreen_off,Экран: окно,Screen: window
+menu.volume,Громкость: {volume}%,Volume: {volume}%
+menu.listen,Послушать звуки,Listen to the sounds
+listen.text,Каждый пункт играет сам. Вопросы к нему — в листе прослушивания.,Every line plays its sound. The questions are in the listening sheet.
+listen.flame,1. Фонарь: тихий огонь и открытый,1. Lantern: low flame and open flame
+listen.shutter,2. Заслонка: открыть и закрыть,2. Shutter: open and close
+listen.steps,"3. Шаги: камень, земля, доски","3. Steps: stone, earth, boards"
+listen.breath,4. Дыхание: спокойное и тяжёлое,4. Breath: calm and heavy
+listen.yard,5. Двор,5. The yard
+listen.forest,6. Лес,6. The forest
+listen.mine,7. Шахта,7. The mine
+listen.silence,"8. Тишина: лес, и рядом кто-то есть","8. Silence: the forest, and someone is near"
 menu.speed_slow,Текст: медленно,Text: slow
 menu.speed_normal,Текст: обычно,Text: normal
 menu.speed_instant,Текст: сразу,Text: instant

@@ -16,6 +16,7 @@ var world: Exploration
 var fight: Combat
 var view: RoomView
 var panel: PanelView
+var sound: Soundscape = Soundscape.new()
 var overlay: CanvasLayer
 
 var _store: SaveStore
@@ -38,7 +39,19 @@ func _ready() -> void:
 	world = Exploration.new(session, ContentLoader.rooms())
 	view = RoomView.new(world)
 	add_child(view)
+	if not sound.is_inside_tree():
+		add_child(sound)
 	_enter_room()
+
+
+func _process(delta: float) -> void:
+	var near: float = INF
+	for foe: Exploration.Foe in world.foes:
+		near = minf(near, foe.at.distance_to(world.hero_at) / RoomMap.TILE)
+	var life: Survival = session.survival
+	var strain: float = 1.0 if life.vigour < 40.0 or life.fear > 25.0 or session.body.blood < 45 else 0.0
+	sound.follow(delta, near, strain, session.lantern.state, mode == Mode.FIGHT)
+	sound.walk(world.hero_at, world.moving and mode == Mode.EXPLORE, world.rooms[session.place]["ground"], delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -103,6 +116,7 @@ func suspend() -> bool:
 
 
 func _enter_room() -> void:
+	sound.enter(world.rooms[session.place]["air"])
 	view.rebuild()
 	view.toast(tr("room." + session.place))
 	if world.rooms[session.place].get("wild", false):

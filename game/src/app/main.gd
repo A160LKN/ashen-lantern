@@ -24,6 +24,7 @@ func _ready() -> void:
 	if options.locale != "":
 		settings.locale = options.locale
 	settings.apply()
+	AudioServer.set_bus_mute(0, options.automatic())
 	get_tree().auto_accept_quit = false
 	show_menu()
 	if options.smoke or options.playthrough:
@@ -64,6 +65,8 @@ func show_menu(message: String = "") -> void:
 	items.append({"id": "start", "text": tr("menu.new_again") if _latest_slot() != "" else tr("menu.start")})
 	items.append({"id": "language", "text": tr("menu.language")})
 	items.append({"id": "speed", "text": tr("menu.speed_" + settings.text_speed)})
+	items.append({"id": "volume", "text": tr("menu.volume").format({"volume": settings.volume})})
+	items.append({"id": "listen", "text": tr("menu.listen")})
 	items.append({"id": "fullscreen", "text": tr("menu.fullscreen_on" if settings.fullscreen else "menu.fullscreen_off")})
 	items.append({"id": "quit", "text": tr("menu.quit")})
 	menu.display(tr("menu.title"), message if message != "" else tr("menu.notice"), items)
@@ -137,12 +140,26 @@ func _on_menu_choice(id: String) -> void:
 			var speeds: Array = Settings.TEXT_SPEEDS.keys()
 			settings.text_speed = speeds[(speeds.find(settings.text_speed) + 1) % speeds.size()]
 			_settings_changed()
+		"volume":
+			settings.volume = 0 if settings.volume >= 100 else settings.volume + 25
+			_settings_changed()
+		"listen":
+			_listen()
 		"fullscreen":
 			_toggle_fullscreen()
 		"quit":
 			get_tree().quit()
 		_:
 			show_menu()
+
+
+## The listening sheet in docs/AUDIO_LISTENING.md names the same entries in the same order.
+func _listen() -> void:
+	var room: ListeningRoom = ListeningRoom.new()
+	add_child(room)
+	menu.queue_free()
+	menu = null
+	room.left.connect(show_menu)
 
 
 func _toggle_fullscreen() -> void:

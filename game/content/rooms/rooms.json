@@ -1,6 +1,6 @@
 {
   "keeper_house": {
-    "name_key": "room.keeper_house", "ground": "boards", "lit": true, "start": [6, 6],
+    "name_key": "room.keeper_house", "air": "house", "ground": "boards", "lit": true, "start": [6, 6],
     "rows": [
       "####################",
       "####################",
@@ -21,7 +21,7 @@
     }
   },
   "village": {
-    "name_key": "room.village", "ground": "earth", "start": [3, 5],
+    "name_key": "room.village", "air": "yard", "ground": "earth", "start": [3, 5],
     "rows": [
       "####################",
       "#######.#####.######",
@@ -45,7 +45,7 @@
     }
   },
   "oska_house": {
-    "name_key": "room.oska_house", "ground": "boards", "lit": true, "start": [9, 6],
+    "name_key": "room.oska_house", "air": "house", "ground": "boards", "lit": true, "start": [9, 6],
     "rows": [
       "####################",
       "####################",
@@ -65,7 +65,7 @@
     }
   },
   "well_yard": {
-    "name_key": "room.well_yard", "ground": "stone", "start": [9, 7],
+    "name_key": "room.well_yard", "air": "yard", "ground": "stone", "start": [9, 7],
     "props": {"well": {"at": [256, 208], "shift": [0, -16]}},
     "rows": [
       "####################",
@@ -93,7 +93,7 @@
     }
   },
   "well_bottom": {
-    "name_key": "room.well_bottom", "ground": "stone", "wild": true, "start": [4, 5],
+    "name_key": "room.well_bottom", "air": "mine", "ground": "stone", "wild": true, "start": [4, 5],
     "rows": [
       "####################",
       "####################",
@@ -118,7 +118,7 @@
     }
   },
   "forest": {
-    "name_key": "room.forest", "wild": true, "ground": "earth", "start": [2, 5],
+    "name_key": "room.forest", "air": "forest", "wild": true, "ground": "earth", "start": [2, 5],
     "rows": [
       "####################",
       "####..o......#.#####",
@@ -147,7 +147,7 @@
     }
   },
   "collier_hut": {
-    "name_key": "room.collier_hut", "wild": true, "ground": "boards", "start": [9, 6],
+    "name_key": "room.collier_hut", "air": "house", "wild": true, "ground": "boards", "start": [9, 6],
     "rows": [
       "####################",
       "####################",
@@ -171,7 +171,7 @@
     }
   },
   "kilns": {
-    "name_key": "room.kilns", "wild": true, "ground": "earth", "start": [2, 5],
+    "name_key": "room.kilns", "air": "forest", "wild": true, "ground": "earth", "start": [2, 5],
     "rows": [
       "####################",
       "######..xx..########",
@@ -200,7 +200,7 @@
     }
   },
   "mine_drift": {
-    "name_key": "room.mine_drift", "wild": true, "ground": "stone", "start": [3, 5],
+    "name_key": "room.mine_drift", "air": "mine", "wild": true, "ground": "stone", "start": [3, 5],
     "rows": [
       "####################",
       "####################",
@@ -224,7 +224,7 @@
     }
   },
   "mine_nest": {
-    "name_key": "room.mine_nest", "wild": true, "ground": "earth", "start": [3, 5],
+    "name_key": "room.mine_nest", "air": "mine", "wild": true, "ground": "earth", "start": [3, 5],
     "rows": [
       "####################",
       "#####........#######",
@@ -246,7 +246,7 @@
     }
   },
   "crypt_threshold": {
-    "name_key": "room.crypt_threshold", "wild": true, "ground": "stone", "start": [2, 5],
+    "name_key": "room.crypt_threshold", "air": "mine", "wild": true, "ground": "stone", "start": [2, 5],
     "rows": [
       "####################",
       "####################",

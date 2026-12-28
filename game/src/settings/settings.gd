@@ -7,6 +7,7 @@ const TEXT_SPEEDS: Dictionary[String, float] = {"slow": 25.0, "normal": 45.0, "i
 var locale: String = "ru" if OS.get_locale_language() == "ru" else "en"
 var fullscreen: bool = false
 var text_speed: String = "normal"
+var volume: int = 100
 var _path: String
 
 
@@ -24,9 +25,12 @@ func _init(path: String = "user://settings.json") -> void:
 		fullscreen = saved["fullscreen"]
 	if saved.get("text_speed") in TEXT_SPEEDS:
 		text_speed = saved["text_speed"]
+	if saved.get("volume") is float:
+		volume = clampi(int(saved["volume"]), 0, 100)
 
 
 func apply() -> void:
+	AudioServer.set_bus_volume_linear(0, volume / 100.0)
 	TranslationServer.set_locale(locale)
 	if DisplayServer.get_name() != "headless":
 		var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
@@ -37,4 +41,4 @@ func apply() -> void:
 func save() -> void:
 	var file: FileAccess = FileAccess.open(_path, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify({"locale": locale, "fullscreen": fullscreen, "text_speed": text_speed}))
+		file.store_string(JSON.stringify({"locale": locale, "fullscreen": fullscreen, "text_speed": text_speed, "volume": volume}))
