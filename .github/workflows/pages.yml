@@ -18,8 +18,8 @@ concurrency:
 
 jobs:
   deploy:
-    # Демо публикуется, только если CI (линтер, юнит- и E2E-тесты) прошёл.
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Демо публикуется, только если CI (линтер, юнит- и E2E-тесты) прошёл на коде, попавшем в main, а не в PR.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
