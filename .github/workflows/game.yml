@@ -54,10 +54,8 @@ jobs:
         run: GODOT=~/godot/godot bash game/tools/test.sh
       - name: Combat balance targets
         run: GODOT=~/godot/godot bash game/tools/balance.sh
-      - name: Playthrough from source, both languages
-        run: |
-          timeout 120 ~/godot/godot --headless --path game -- --playthrough --lang=ru
-          timeout 120 ~/godot/godot --headless --path game -- --playthrough --lang=en
+      - name: Every automatic route from source
+        run: GODOT=~/godot/godot bash game/tools/routes.sh
       - name: Export for Windows
         run: |
           mkdir -p game/build/windows

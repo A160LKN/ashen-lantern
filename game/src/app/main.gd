@@ -28,6 +28,8 @@ func _ready() -> void:
 	show_menu()
 	if options.smoke or options.playthrough:
 		add_child(PlaythroughBot.new(self, options.smoke))
+	elif options.well != "":
+		add_child(WellRoutes.new(self, options.well))
 	elif options.shot_path != "":
 		_take_shot()
 

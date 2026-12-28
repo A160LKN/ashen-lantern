@@ -11,6 +11,7 @@
 | Тесты (Git Bash) | `GODOT=путь bash game/tools/test.sh` |
 | Баланс боёв (Git Bash) | `GODOT=путь bash game/tools/balance.sh` |
 | Запустить | `godot --path game` |
+| Все маршруты бота сразу (Git Bash) | `GODOT=путь bash game/tools/routes.sh` |
 | Дымовая проверка | `godot --headless --path game -- --smoke` |
 | Снимок | `godot --path game --resolution 1280x720 -- --scene=room --shot=C:/temp/room.png` |
 | Сборка Windows | `godot --headless --path game --export-release Windows build/windows/AshenLantern.exe` |

@@ -33,18 +33,25 @@ func _input(event: InputEvent) -> void:
 
 
 func _play() -> void:
+	await _route()
+	_release_all()
+	var seconds: float = (Time.get_ticks_msec() - _started) / 1000.0
+	if _failed != "":
+		_print_state()
+	print("%s: %s in %.0f s, locale=%s" % [_label(), "ok" if _failed == "" else "FAILED at " + _failed, seconds, TranslationServer.get_locale()])
+	get_tree().quit(0 if _failed == "" else 1)
+
+
+func _label() -> String:
+	return "smoke" if _short else "playthrough"
+
+
+func _route() -> void:
 	await _begin_and_talk()
 	if not _short:
 		await _fight_and_gather()
 		await _save_quit_and_continue()
 		await _die_and_recover()
-	_release_all()
-	var seconds: float = (Time.get_ticks_msec() - _started) / 1000.0
-	if _failed != "":
-		_print_state()
-	var label: String = "smoke" if _short else "playthrough"
-	print("%s: %s in %.0f s, locale=%s" % [label, "ok" if _failed == "" else "FAILED at " + _failed, seconds, TranslationServer.get_locale()])
-	get_tree().quit(0 if _failed == "" else 1)
 
 
 func _print_state() -> void:
@@ -71,7 +78,7 @@ func _begin_and_talk() -> void:
 	await _go_to_room("oska_house")
 	await _use("oska")
 	await _until("the talk opens", func() -> bool: return _game().mode == Game.Mode.DIALOGUE)
-	await _talk("dlg.oska.ask_daughter")
+	await _talk(["dlg.oska.ask_daughter"] as Array[String])
 	_check("the quest is noticed", _failed != "" or _game().session.quests.stage("two_plates") == "notice")
 
 
@@ -152,12 +159,14 @@ func _win_fight() -> void:
 	await _until("the fight ends", func() -> bool: return _game().mode == Game.Mode.EXPLORE)
 
 
-func _talk(wanted: String) -> void:
+## Picks the first wanted answer on offer, or else the first answer.
+func _talk(wanted: Array[String]) -> void:
 	while _failed == "" and _game().mode == Game.Mode.DIALOGUE:
 		var runner: DialogueRunner = (_game().overlay as DialogueView).runner
 		if runner.step == DialogueRunner.Step.CHOICES:
 			var keys: Array = runner.choices.map(func(item: Dictionary) -> String: return item["key"])
-			await _choose(str(maxi(0, keys.find(wanted))))
+			var known: Array[String] = wanted.filter(func(key: String) -> bool: return key in keys)
+			await _choose(str(keys.find(known[0]) if known.size() > 0 else 0))
 		else:
 			await _tap(KEY_SPACE)
 
