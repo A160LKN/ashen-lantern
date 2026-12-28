@@ -1,6 +1,7 @@
 // Writes the job list for render.gd: node tools/heroine/views.mjs <output folder>
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 
 const out = path.resolve(process.argv[2]).replaceAll('\\', '/');
 fs.mkdirSync(out, { recursive: true });
