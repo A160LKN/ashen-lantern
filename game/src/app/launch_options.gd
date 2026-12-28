@@ -6,6 +6,8 @@ var smoke: bool = false
 var playthrough: bool = false
 ## An outcome of "Whose Well" to play to.
 var well: String = ""
+## Play the way below: Vedan, the crypt threshold, the mine.
+var depths: bool = false
 ## Measure room changes and frame times, print them and quit.
 var measure: bool = false
 var shot_path: String = ""
@@ -22,6 +24,8 @@ static func parse(arguments: PackedStringArray) -> LaunchOptions:
 			options.playthrough = true
 		elif argument.begins_with("--shot="):
 			options.shot_path = argument.trim_prefix("--shot=")
+		elif argument == "--depths":
+			options.depths = true
 		elif argument == "--measure":
 			options.measure = true
 		elif argument.begins_with("--well="):
@@ -35,4 +39,4 @@ static func parse(arguments: PackedStringArray) -> LaunchOptions:
 
 ## Automatic runs never touch the player's own files.
 func automatic() -> bool:
-	return smoke or playthrough or well != "" or measure or shot_path != ""
+	return smoke or playthrough or well != "" or depths or measure or shot_path != ""

@@ -28,6 +28,8 @@ func _ready() -> void:
 	show_menu()
 	if options.smoke or options.playthrough:
 		add_child(PlaythroughBot.new(self, options.smoke))
+	elif options.depths:
+		add_child(DepthRoute.new(self))
 	elif options.well != "":
 		add_child(WellRoutes.new(self, options.well))
 	elif options.measure:

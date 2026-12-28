@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cqxdu0bej2hq3"
+
+[deps]
+
+files=["res://content/localization/depths.ru.translation", "res://content/localization/depths.en.translation"]
+
+source_file="res://content/localization/depths.csv"
+dest_files=["res://content/localization/depths.ru.translation", "res://content/localization/depths.en.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

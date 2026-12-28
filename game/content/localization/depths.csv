@@ -1,0 +1,80 @@
+keys,ru,en
+name.hald,Хальд,Hald
+dlg.vedan.awake,"Проснулась. Тише, тише, голову не поднимай. Суп на печи.","You're awake. Easy now, don't lift your head. There's soup on the stove."
+dlg.vedan.how_long,Сколько я спала?,How long was I asleep?
+dlg.vedan.soup_first,Поешь сперва. Правда не остынет.,Eat first. The truth won't go cold.
+dlg.vedan.first_one,"Ты первая, кто проснулся сам. Я уж и ложку вторую убрал.",You're the first who woke by herself. I'd put the second spoon away.
+dlg.vedan.smells_of_ash,Пеплом от тебя пахнет. Свежим.,You smell of ash. Fresh ash.
+dlg.vedan.it_burns_well,"Ну-ну. Шубку сними, посушу. Горит-то ровно?","There, there. Give me the coat, I'll dry it. Does it burn steady?"
+dlg.vedan.floor_is_cold,"Пол сегодня холодный. Век грел, а сегодня холодный. Носочки надень.","The floor's cold today. Warm all my life, and today it's cold. Put your socks on."
+dlg.vedan.floor_is_warm,"Пол тёплый, а дымом не тянет. Что ты ей сказала, милая?","The floor's warm and there's no smoke. What did you say to her, dear?"
+dlg.vedan.sit_down,Садись. Ноги-то мокрые.,Sit down. Look at those wet feet.
+dlg.vedan.ask_lantern,Что горит в фонаре?,What burns in the lantern?
+dlg.vedan.ask_hands,Покажите руки.,Show me your hands.
+dlg.vedan.ask_before,Кто спал здесь до меня?,Who slept here before me?
+dlg.vedan.ask_crypt,Куда ведёт дорога за лесом?,Where does the road beyond the forest go?
+dlg.vedan.eat,(Взять ложку.),(Pick up the spoon.)
+dlg.vedan.leave,Я пойду.,I'm going.
+dlg.vedan.lantern_1,"Маслице горит. Когда маслица нет, горит пепел.","Oil burns. When there's no oil, ash does."
+dlg.vedan.lantern_2,С именем горит дольше. Только имени потом нет. Ни у кого.,Ash with a name burns longer. Only then the name is gone. For everyone.
+dlg.vedan.whose_names,Чьи имена?,Whose names?
+dlg.vedan.lantern_3,"Чьи найдёшь, дочка. Хлебушка ещё?","Whichever you find, my girl. A bit more bread?"
+dlg.vedan.refuse,Я записывала имена. Жечь их я не стану.,I wrote names down. I won't burn them.
+dlg.vedan.nod,(Промолчать.),(Say nothing.)
+dlg.vedan.refuse_1,"И хорошо. И не жги. Масло в лесу есть, у печей.","Good. Then don't. There's oil in the forest, by the kilns."
+dlg.vedan.refuse_2,"Все так говорят, пока светло.",They all say so while it's light.
+dlg.vedan.hands_1,Вам под восемьдесят. Рукам — тридцать.,You're near eighty. Your hands are thirty.
+dlg.vedan.hands_2,"Так в тепле держу, милая. Рукавички вяжу.","I keep them warm, dear. I knit mittens."
+dlg.vedan.hands_3,Рукавички не убирают шрамы.,Mittens don't take scars away.
+dlg.vedan.hands_4,Пересолил я сегодня? Скажи честно.,Did I put in too much salt today? Be honest.
+dlg.vedan.before_1,Никто не спал. Кроватка для гостей.,Nobody did. It's a bed for guests.
+dlg.vedan.before_2,На спинке восемь зарубок.,There are eight notches on the headboard.
+dlg.vedan.before_3,Кошка точила. Хорошая была кошка.,The cat did that. She was a good cat.
+dlg.vedan.crypt_1,"К склепу. Там дверка, а у дверки сторож. Костяной, но старательный.","To the crypt. There's a little door and a watchman at it. All bone, but he does try."
+dlg.vedan.crypt_2,Ты с ним вежливо. У него тоже имя было.,Be polite to him. He had a name too.
+dlg.vedan.eat_1,"Репа, соль, укроп. Укропа три веточки.","Turnip, salt, dill. Three sprigs of dill."
+dlg.vedan.eat_2,"Помнишь, значит, как любишь. Вот и славно.",So you remember how you like it. That's nice.
+dlg.hald.halt,Стоять. Двадцать шесть шагов от входа. Дальше вы первая.,Halt. Twenty-six steps from the entrance. From here you go first.
+dlg.hald.you_named_him,Часовой сложил оружие. Вы назвали его по имени. Принято.,The sentry laid down his arms. You called him by name. Noted.
+dlg.hald.you_broke_him,Часовой выбыл. Один. Записываю.,The sentry is lost. One man. I'm recording it.
+dlg.hald.who,Имя. Полностью.,Your name. In full.
+dlg.hald.report,Хальд. Рыцарь. Рука левая не гнётся. Остальное исправно.,Hald. Knight. Left arm won't bend. The rest is in order.
+dlg.hald.at_post,На посту. Без происшествий.,At my post. Nothing to report.
+dlg.hald.ask_count,Что вы считаете?,What are you counting?
+dlg.hald.ask_door,Почему дверь закрыта?,Why is the door shut?
+dlg.hald.tell_rott,Капитан Ротт у меня. В Книге.,I have Captain Rott. In the Book.
+dlg.hald.leave,Держите дверь.,Hold the door.
+dlg.hald.count_1,Людей. Вошло тридцать два.,My men. Thirty-two went in.
+dlg.hald.count_lost,Командовал… Прошу прощения. Командовал кто-то. Строка пустая.,Under the command of… I beg your pardon. Of someone. The line is blank.
+dlg.hald.count_2,Вышел один. Счёт не сходится. Считаю снова.,One came out. The count is off. I'm counting again.
+dlg.hald.door_1,Дверь заело.,The door is jammed.
+dlg.hald.door_2,Засов с этой стороны. Он смазан.,The bolt is on this side. It's been oiled.
+dlg.hald.door_3,Дверь заело. Доклад окончен.,The door is jammed. End of report.
+dlg.hald.rott_1,Он лежал лицом ко входу. Спиной к своим.,He lay facing the entrance. His back to his own men.
+dlg.hald.rott_2,Прикрывал. Так точно. Приказа не было.,Covering them. Yes. There was no order.
+dlg.hald.rott_3,Тридцать один. Спасибо. Счёт короче.,Thirty-one. Thank you. The count is shorter.
+room.kilns,Угольные печи,Charcoal Kilns
+room.mine_drift,Лишняя шахта,The Spare Mine
+room.mine_nest,Гнездо в углях,The Nest in the Coals
+room.crypt_threshold,Порог склепа,Threshold of the Crypt
+sign.kilns,"Три печи. На каждой имя мастера. На средней: «Гарет Уголь. Горит с восьмого числа, гасить не велено».","Three kilns, a master's name on each. The middle one reads: “Garet Coal. Burning since the eighth. Not to be put out, by order.”"
+sign.kilns_blank,"Три печи. На двух имена мастеров. На средней ровное место, будто камень никогда не трогали.","Three kilns. Two bear a master's name. The middle one is smooth, as if nobody had ever touched the stone."
+sign.collapse,"Вход завален. Между брёвен тянет теплом. Можно разобрать руками, если хватит сил.","The entrance has caved in. Warm air seeps between the logs. It could be cleared by hand, given the strength."
+sign.tally,Счёт артели: «Продана лишняя шахта. Покупатель просил не спрашивать. С того дня под лесом горит».,The guild's account: “Sold the spare mine. The buyer asked us to ask nothing. It has burned under the forest since that day.”
+sign.cradle,"На ощупь: люлька из корней. В ней детский башмак, ещё тёплый. На подошве выжжено: «Ивка». Она греет не себя.","By touch: a cradle of roots. In it a child's shoe, still warm. Burned into the sole: “Ivka”. It isn't herself she keeps warm."
+sign.statues_lit,Статуй тридцать две. Стоят ровно. У каждой стёрто лицо.,"Thirty-two statues, in straight lines. Every face has been rubbed away."
+sign.statues_dark,Тридцать три. Последняя дышит.,Thirty-three. The last one is breathing.
+sign.plate,"Табличка читается пальцами: «Эдвин Лоу, часовой. Не сменён».","The plate can be read by touch: “Edwin Low, sentry. Not relieved.”"
+sign.crypt_door,"Дверь склепа. Засов с этой стороны, свежая смазка. За дверью кто-то считает. Дальше дороги пока нет.","The crypt door. The bolt is on this side, freshly oiled. Behind it somebody is counting. The road goes no further yet."
+enemy.blight,Тлень,Blight
+q.first_name.house,"Хранитель кормит и не отвечает. Говорит, я первая, кто проснулся сам. На кровати восемь зарубок.",The Keeper feeds me and answers nothing. He says I'm the first who woke by herself. The bed has eight notches.
+q.first_name.fuel,"В фонаре горят имена. Найти первое. Решить, что с ним делать.",The lantern burns names. Find the first one. Decide what to do with it.
+q.first_name.carried,"Имя у меня. Пока оно моё, его помнят.","I have a name. As long as I carry it, it is remembered."
+q.first_name.burned,"Я сожгла имя и увидела то, что видел он. Или она. Уже не скажу.",I burned a name and saw what he saw. Or she. I can no longer tell.
+q.first_name.dark,"Дошла до порога склепа и не сожгла ни одного имени. Масла меньше, чем хотелось бы.",I reached the threshold of the crypt and burned no names. Less oil than I'd like.
+q.first_name.ignored,Имён я не искала. Время шло без меня.,I never looked for the names. Time went on without me.
+q.warm_shaft.smoke,"Под лесом горит с того дня, как продали лишнюю шахту.",It has burned under the forest since the day they sold the spare mine.
+q.warm_shaft.cradle,В шахте люлька. Ивка. Угли греют не Матку.,There is a cradle in the mine. Ivka. The coals aren't there for the Mother.
+q.warm_shaft.killed,"Матка мертва, угли остыли. Пожара не будет. Тепла в домах тоже.",The Mother is dead and the coals are cold. There will be no fire. No warmth in the houses either.
+q.warm_shaft.quieted,Я назвала Ивку. Матка легла вокруг люльки и больше не поднялась. Угли тлеют ровно.,I said Ivka's name. The Mother lay down around the cradle and did not rise again. The coals glow evenly.
+q.warm_shaft.ignored,Лес горит уже сверху. Никто не спустился спросить почему.,The forest is burning above ground now. Nobody went down to ask why.

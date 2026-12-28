@@ -16,7 +16,8 @@
     ],
     "exits": [{"at": [15, 5], "to": "village", "arrive": [2, 5]}, {"at": [15, 6], "to": "village", "arrive": [2, 6]}],
     "things": {
-      "stove": {"type": "refuge", "at": [9, 3]}
+      "stove": {"type": "refuge", "at": [9, 3]},
+      "vedan": {"type": "npc", "at": [12, 5], "dialogue": "vedan"}
     }
   },
   "village": {
@@ -123,15 +124,16 @@
       "####..o......#.#####",
       "##......o.........##",
       "#....o......o......#",
-      "..............o....#",
+      "..............o.....",
       "......o...........o#",
       "....o.....o........#",
       "#...........o......#",
       "##...o........o...##",
       "####......o.....####",
-      "####################"
+      "############.#######"
     ],
     "exits": [
+      {"at": [19, 4], "to": "kilns", "arrive": [2, 5]}, {"at": [12, 10], "to": "crypt_threshold", "arrive": [2, 5]},
       {"at": [0, 4], "to": "village", "arrive": [17, 4]}, {"at": [0, 5], "to": "village", "arrive": [16, 5]}, {"at": [0, 6], "to": "village", "arrive": [17, 6]},
       {"at": [14, 1], "to": "collier_hut", "arrive": [9, 7]}
     ],
@@ -166,6 +168,107 @@
       "charcoal": {"type": "pickup", "at": [6, 6], "item": "charcoal", "amount": 4},
       "collier": {"type": "foe", "enemy": "faceless_collier", "at": [8, 4], "patrol": [[8, 4], [11, 4]], "when": "forgotten.marta_fell"},
       "hatch": {"type": "pickup", "at": [11, 6], "item": "oil_flask", "amount": 2, "testimony": "marta_fell"}
+    }
+  },
+  "kilns": {
+    "name_key": "room.kilns", "wild": true, "ground": "earth", "start": [2, 5],
+    "rows": [
+      "####################",
+      "######..xx..########",
+      "###.....xx.....#####",
+      "##..o........xx..###",
+      "#............xx...##",
+      ".......xx.........##",
+      "#......xx...o.....##",
+      "##..............####",
+      "####....o.....######",
+      "######.....#########",
+      "####################"
+    ],
+    "exits": [{"at": [0, 5], "to": "forest", "arrive": [18, 4]}],
+    "things": {
+      "names": {"type": "sign", "at": [6, 5], "text": "sign.kilns", "fact": "kilns.looked", "when": "!forgotten.garet_coal"},
+      "no_names": {"type": "sign", "at": [6, 5], "text": "sign.kilns_blank", "fact": "kilns.looked", "when": "forgotten.garet_coal"},
+      "garet": {"type": "ash", "at": [15, 5], "name": "garet_coal"},
+      "oil": {"type": "pickup", "at": [6, 2], "item": "oil_flask", "amount": 2},
+      "charcoal": {"type": "pickup", "at": [12, 7], "item": "charcoal", "amount": 3},
+      "blight": {"type": "foe", "enemy": "blight", "at": [11, 4], "patrol": [[11, 4], [11, 8], [5, 7]]},
+      "front": {"type": "sign", "at": [10, 8], "text": "sign.collapse", "fact": "mine.looked", "when": "!mine.looked"},
+      "dug": {"type": "way", "at": [10, 8], "to": "mine_drift", "arrive": [3, 5], "vigour": 45, "fact": "mine.open", "when": "mine.looked and !mine.open"},
+      "cleared": {"type": "way", "at": [10, 8], "to": "mine_drift", "arrive": [3, 5], "when": "mine.open"},
+      "real_entrance": {"type": "way", "at": [14, 7], "to": "mine_drift", "arrive": [3, 5], "testimony": "garet_coal"}
+    }
+  },
+  "mine_drift": {
+    "name_key": "room.mine_drift", "wild": true, "ground": "stone", "start": [3, 5],
+    "rows": [
+      "####################",
+      "####################",
+      "####...####....#####",
+      "###.....##......####",
+      "##...o.......o....##",
+      "##.................#",
+      "###.....##...o.....#",
+      "####...####......###",
+      "####################",
+      "####################",
+      "####################"
+    ],
+    "exits": [],
+    "things": {
+      "out": {"type": "way", "at": [2, 5], "to": "kilns", "arrive": [9, 8]},
+      "tally": {"type": "sign", "at": [5, 3], "text": "sign.tally", "fact": "kilns.looked"},
+      "cradle": {"type": "sign", "at": [12, 3], "text": "sign.cradle", "fact": "known.secret.blight_mother_child", "light": "dark"},
+      "blight": {"type": "foe", "enemy": "blight", "at": [12, 5], "patrol": [[12, 5], [8, 5], [12, 7]], "light": "lit"},
+      "down": {"type": "way", "at": [18, 5], "to": "mine_nest", "arrive": [3, 5]}
+    }
+  },
+  "mine_nest": {
+    "name_key": "room.mine_nest", "wild": true, "ground": "earth", "start": [3, 5],
+    "rows": [
+      "####################",
+      "#####........#######",
+      "###...o........#####",
+      "##...........o..####",
+      "##...............###",
+      "##...............###",
+      "##....o.........####",
+      "###.........o..#####",
+      "#####........#######",
+      "####################",
+      "####################"
+    ],
+    "exits": [],
+    "things": {
+      "out": {"type": "way", "at": [2, 5], "to": "mine_drift", "arrive": [17, 5]},
+      "mother": {"type": "foe", "enemy": "blight_mother", "at": [12, 5], "patrol": [[12, 5]]},
+      "oil": {"type": "pickup", "at": [15, 4], "item": "oil_flask", "amount": 3}
+    }
+  },
+  "crypt_threshold": {
+    "name_key": "room.crypt_threshold", "wild": true, "ground": "stone", "start": [2, 5],
+    "rows": [
+      "####################",
+      "####################",
+      "####o..o..o..o.#####",
+      "###.............####",
+      "##...............###",
+      "..................##",
+      "##...............###",
+      "###.............####",
+      "####o..o..o..o.#####",
+      "####################",
+      "####################"
+    ],
+    "exits": [{"at": [0, 5], "to": "forest", "arrive": [12, 9]}],
+    "things": {
+      "statues_lit": {"type": "sign", "at": [5, 3], "text": "sign.statues_lit", "light": "lit"},
+      "statues_dark": {"type": "sign", "at": [5, 3], "text": "sign.statues_dark", "light": "dark"},
+      "plate": {"type": "sign", "at": [8, 7], "text": "sign.plate", "fact": "known.name.bone_guard", "light": "dark"},
+      "rott": {"type": "ash", "at": [12, 7], "name": "captain_rott"},
+      "guard": {"type": "foe", "enemy": "bone_guard", "at": [14, 5], "patrol": [[14, 5], [14, 4], [14, 6]]},
+      "hald": {"type": "npc", "at": [15, 4], "dialogue": "hald", "when": "room.crypt_threshold.guard >= 1"},
+      "door": {"type": "sign", "at": [17, 5], "text": "sign.crypt_door"}
     }
   }
 }

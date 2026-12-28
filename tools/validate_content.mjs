@@ -33,6 +33,10 @@ for (const { file, text } of allCode) {
   if (banned) errors.push(`${file}: domain layer must not use ${banned[0]}`);
 }
 
+const rooms = JSON.parse(fs.readFileSync(path.join(root, 'content/rooms/rooms.json'), 'utf8'));
+/** "room.<room>.<thing>" is a world fact, not a text. */
+const isRoomFact = (key) => rooms[key.split('.')[1]]?.things[key.split('.')[2]] !== undefined;
+
 const keys = new Set();
 for (const file of walk(path.join(root, 'content/localization'), '.csv')) {
   const [header, ...rows] = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/).map(parseCsvLine);
@@ -48,7 +52,7 @@ for (const file of walk(path.join(root, 'content/localization'), '.csv')) {
   }
 }
 for (const { file, text } of allCode)
-  for (const [, key] of text.matchAll(/"((?:menu|dlg|name|hint|save|room|prompt|toast|refuge|grave|status|death|combat|event)\.[a-z0-9_.]+)"/g)) if (!keys.has(key) && !/[._]$/.test(key)) errors.push(`${file}: unknown text key ${key}`);
+  for (const [, key] of text.matchAll(/"((?:menu|dlg|name|hint|save|room|prompt|toast|refuge|grave|status|death|combat|event)\.[a-z0-9_.]+)"/g)) if (!keys.has(key) && !/[._]$/.test(key) && !isRoomFact(key)) errors.push(`${file}: unknown text key ${key}`);
 
 const enemies = JSON.parse(fs.readFileSync(path.join(root, 'content/enemies/enemies.json'), 'utf8'));
 const HERO_PARTS = ['head', 'torso', 'left_arm', 'right_arm', 'left_leg', 'right_leg'];

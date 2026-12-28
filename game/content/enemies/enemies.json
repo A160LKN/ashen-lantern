@@ -77,6 +77,21 @@
     "pattern": ["claw", "press", "claw"],
     "light": {"shuttered": {"damage": 0.6, "hit": -0.1}, "low": {}, "open": {"damage": 1.35}, "flare": {"stun": 0}}
   },
+  "blight": {
+    "tier": "normal", "weak_part": "spore_sacs", "pursuit": 6,
+    "parts": {
+      "trunk": {"integrity": 32, "armor": 1, "exposure": 1.0, "vital": true},
+      "spore_sacs": {"integrity": 14, "armor": 0, "exposure": 0.75, "vital": true, "disables": ["spores"]},
+      "root_arm": {"integrity": 16, "armor": 0, "exposure": 0.85, "disables": ["lash", "crush"]}
+    },
+    "actions": {
+      "lash": {"damage": 20, "hit": 0.8, "targets": ["torso", "left_leg", "right_leg"]},
+      "spores": {"damage": 17, "hit": 0.8, "targets": ["head", "torso"], "inflicts": "burning"},
+      "crush": {"damage": 36, "hit": 0.8, "targets": ["torso", "right_arm", "left_arm"], "maims": true}
+    },
+    "pattern": ["lash", "spores", "crush"],
+    "light": {"shuttered": {"damage": 1.15}, "low": {}, "open": {"damage": 0.85}, "flare": {"stun": 1}}
+  },
   "blight_mother": {
     "tier": "boss", "weak_part": "heart", "pursuit": 24,
     "parts": {

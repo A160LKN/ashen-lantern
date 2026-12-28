@@ -148,6 +148,8 @@ func _interact() -> void:
 		"sign":
 			_read_sign(thing)
 		"way":
+			if thing.has("fact"):
+				session.facts.write(StringName(thing["fact"]), true, "went through")
 			session.survival.vigour = maxf(0.0, session.survival.vigour - float(thing.get("vigour", 0)))
 			world.leave_through(thing)
 			_enter_room()
@@ -446,6 +448,8 @@ func show_for_picture(scene: String) -> void:
 		show_for_picture("yard_talk")
 		(overlay as DialogueView).show_mood(scene.trim_prefix("portrait_"))
 	match scene:
+		"vedan":
+			_start_dialogue("vedan")
 		"yard_talk":
 			world.enter("well_yard", Vector2.ZERO)
 			_enter_room()

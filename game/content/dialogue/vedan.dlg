@@ -1,0 +1,75 @@
+# Vedan, the Keeper. He feeds people instead of answering them.
+~ start
+if !met.vedan
+	set met.vedan = true
+	vedan [warm]: dlg.vedan.awake
+	ishtra: dlg.vedan.how_long
+	vedan [warm]: dlg.vedan.soup_first
+	vedan [calm]: dlg.vedan.first_one
+	-> hub
+if forgotten.marta_fell and !vedan.saw_burning
+	set vedan.saw_burning = true
+	vedan [still]: dlg.vedan.smells_of_ash
+	vedan [warm]: dlg.vedan.it_burns_well
+	-> hub
+if room.mine_nest.mother == 1 and !vedan.heard_mine
+	set vedan.heard_mine = true
+	vedan [calm]: dlg.vedan.floor_is_cold
+	-> hub
+if room.mine_nest.mother == 2 and !vedan.heard_mine
+	set vedan.heard_mine = true
+	vedan [still]: dlg.vedan.floor_is_warm
+	-> hub
+vedan [warm]: dlg.vedan.sit_down
+-> hub
+
+~ hub
+- dlg.vedan.ask_lantern if !vedan.told_lantern -> lantern
+- dlg.vedan.ask_hands if vedan.told_lantern and !vedan.asked_hands -> hands
+- dlg.vedan.ask_before if !vedan.asked_before -> before
+- dlg.vedan.ask_crypt if met.oska and !vedan.told_crypt -> crypt
+- dlg.vedan.eat if !vedan.fed -> eat
+- dlg.vedan.leave -> END
+
+~ lantern
+set vedan.told_lantern = true
+vedan [calm]: dlg.vedan.lantern_1
+vedan [still]: dlg.vedan.lantern_2
+ishtra: dlg.vedan.whose_names
+vedan [calm]: dlg.vedan.lantern_3
+- dlg.vedan.refuse [truth] -> refuse
+- dlg.vedan.nod -> hub
+
+~ refuse
+set vedan.knows_refusal = true
+vedan [warm]: dlg.vedan.refuse_1
+vedan [still]: dlg.vedan.refuse_2
+-> hub
+
+~ hands
+set vedan.asked_hands = true
+ishtra: dlg.vedan.hands_1
+vedan [warm]: dlg.vedan.hands_2
+ishtra: dlg.vedan.hands_3
+vedan [still]: dlg.vedan.hands_4
+-> hub
+
+~ before
+set vedan.asked_before = true
+vedan [calm]: dlg.vedan.before_1
+ishtra: dlg.vedan.before_2
+vedan [still]: dlg.vedan.before_3
+-> hub
+
+~ crypt
+set vedan.told_crypt = true
+vedan [calm]: dlg.vedan.crypt_1
+vedan [still]: dlg.vedan.crypt_2
+-> hub
+
+~ eat
+set vedan.fed = true
+add trust.vedan 1
+ishtra: dlg.vedan.eat_1
+vedan [warm]: dlg.vedan.eat_2
+-> hub

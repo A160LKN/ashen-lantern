@@ -13,7 +13,7 @@ play() {
   # shellcheck disable=SC2086
   APPDATA="$(cygpath -w "$dir" 2>/dev/null || echo "$dir")" XDG_DATA_HOME="$dir" timeout 110 $GAME -- $1 >"$dir/log" 2>&1
   status=$?
-  grep -aE '^(playthrough:|well route|Lars:)|ERROR|mode:|list:|fight:' "$dir/log"
+  grep -aE '^(playthrough:|well route|depth route|Lars:)|ERROR|mode:|list:|fight:' "$dir/log"
   if [ $status -ne 0 ] || grep -qa 'SCRIPT ERROR' "$dir/log"; then
     echo "FAILED ($status): $1"
     exit 1
@@ -21,7 +21,8 @@ play() {
 }
 export -f play
 printf '%s\n' "--well=ignored --lang=ru" "--playthrough --lang=ru" "--playthrough --lang=en" "--well=killed --lang=en" \
-  "--well=together --lang=ru" "--well=exposed --lang=en" "--well=silent --lang=ru" | xargs -P "${JOBS:-4}" -I{} bash -c 'play "{}"'
+  "--well=together --lang=ru" "--well=exposed --lang=en" "--well=silent --lang=ru" \
+  "--depths --lang=ru" | xargs -P "${JOBS:-4}" -I{} bash -c 'play "{}"'
 status=$?
 rm -r "$home"
 exit $status

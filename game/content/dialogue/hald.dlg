@@ -1,0 +1,44 @@
+# Hald, a knight who counts his steps aloud. He guards a door he shut himself.
+~ start
+if !met.hald
+	set met.hald = true
+	hald [wary]: dlg.hald.halt
+	if room.crypt_threshold.guard == 2
+		hald [still]: dlg.hald.you_named_him
+	else
+		hald [calm]: dlg.hald.you_broke_him
+	ishtra: dlg.hald.who
+	hald [calm]: dlg.hald.report
+	-> hub
+hald [calm]: dlg.hald.at_post
+-> hub
+
+~ hub
+- dlg.hald.ask_count if !hald.told_count -> count
+- dlg.hald.ask_door if !hald.told_door -> door
+- dlg.hald.tell_rott [ash] if ash.captain_rott.fate == 1 and !hald.heard_rott -> rott
+- dlg.hald.leave -> END
+
+~ count
+set hald.told_count = true
+hald [calm]: dlg.hald.count_1
+if forgotten.captain_rott
+	hald [confused]: dlg.hald.count_lost
+else
+	hald [still]: dlg.hald.count_2
+-> hub
+
+~ door
+set hald.told_door = true
+hald [calm]: dlg.hald.door_1
+ishtra: dlg.hald.door_2
+hald [still]: dlg.hald.door_3
+-> hub
+
+~ rott
+set hald.heard_rott = true
+add trust.hald 1
+ishtra: dlg.hald.rott_1
+hald [still]: dlg.hald.rott_2
+hald [calm]: dlg.hald.rott_3
+-> hub
