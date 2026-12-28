@@ -1,0 +1,5 @@
+{
+  "marta_fell": {"number": 1, "region": "forest", "name_key": "ash.marta_fell"},
+  "garet_coal": {"number": 2, "region": "forest", "name_key": "ash.garet_coal"},
+  "captain_rott": {"number": 7, "region": "crypt", "name_key": "ash.captain_rott"}
+}

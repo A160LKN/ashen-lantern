@@ -1,0 +1,87 @@
+# Oska Fell, Underash. She lays two plates.
+~ start
+if !met.oska
+	set met.oska = true
+	oska [wary]: dlg.oska.door
+	ishtra: dlg.oska.door_reply
+if oska.told == "truth"
+	-> after_truth
+if oska.told != ""
+	-> after_lie
+if forgotten.marta_fell
+	-> two_plates
+-> remembers
+
+# Marta is still in the Register: her mother knows her.
+~ remembers
+oska [warm]: dlg.oska.waiting
+- dlg.oska.ask_daughter -> daughter
+- dlg.oska.tell_found [ash] if ash.marta_fell.fate == 1 -> found
+- dlg.oska.leave -> END
+
+~ daughter
+oska [calm]: dlg.oska.no_quarrel
+ishtra: dlg.oska.count_days
+oska [angry]: dlg.oska.a_week
+set oska.knows_quarrel = true
+-> END
+
+~ found
+ishtra: dlg.oska.found_1
+oska [still]: dlg.oska.found_2
+oska [still]: dlg.oska.found_3
+add trust.oska 2
+-> END
+
+# Marta was burned. The place at the table stayed.
+~ two_plates
+oska [confused]: dlg.oska.two_again
+oska [afraid]: dlg.oska.staring
+- dlg.oska.silence -> silence
+- dlg.oska.someone_ate [truth] -> truth
+- dlg.oska.waiting_me [lie] -> lie
+- dlg.oska.agree [village] -> shared
+- dlg.oska.her_name [gap] -> blank
+
+~ silence
+oska [confused]: dlg.oska.silence_1
+-> END
+
+~ truth
+oska [confused]: dlg.oska.truth_1
+oska [still]: dlg.oska.truth_2
+if oska.knows_quarrel
+	ishtra: dlg.oska.truth_quarrel
+	oska [grief]: dlg.oska.truth_quarrel_reply
+set oska.told = "truth"
+add trust.oska 1
+-> END
+
+~ lie
+oska [warm]: dlg.oska.lie_1
+oska [warm]: dlg.oska.lie_2
+set oska.told = "invented"
+add trust.oska 2
+-> END
+
+~ shared
+oska [calm]: dlg.oska.shared_1
+set oska.told = "shared_lie"
+-> END
+
+~ blank
+ishtra [lost]: dlg.oska.blank_1
+oska [afraid]: dlg.oska.blank_2
+- dlg.oska.someone_ate [truth] -> truth
+- dlg.oska.silence -> silence
+
+~ after_truth
+oska [still]: dlg.oska.after_truth
+-> END
+
+~ after_lie
+if village.shared_lie
+	oska [calm]: dlg.oska.after_shared
+else
+	oska [warm]: dlg.oska.after_lie
+-> END

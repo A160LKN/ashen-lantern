@@ -1,0 +1,15 @@
+{
+  "two_plates": {
+    "stages": [
+      {"id": "notice", "when": "met.oska", "journal": "q.two_plates.notice"},
+      {"id": "forgotten", "when": "met.oska and forgotten.marta_fell", "journal": "q.two_plates.forgotten"}
+    ],
+    "outcomes": [
+      {"id": "truth", "when": "oska.told == \"truth\"", "journal": "q.two_plates.truth"},
+      {"id": "invented", "when": "oska.told == \"invented\"", "sets": {"lied.oska": true}, "journal": "q.two_plates.invented"},
+      {"id": "shared_lie", "when": "oska.told == \"shared_lie\"", "sets": {"village.shared_lie": true}, "journal": "q.two_plates.shared_lie"},
+      {"id": "buried", "when": "met.oska and ash.marta_fell.fate == 2", "journal": "q.two_plates.buried"},
+      {"id": "ignored", "ignored": true, "when": "clock >= 9 and oska.told == \"\"", "sets": {"oska.gone": true}, "journal": "q.two_plates.ignored"}
+    ]
+  }
+}

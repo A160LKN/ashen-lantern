@@ -1,0 +1,44 @@
+keys,ru,en
+name.oska,Оска,Oska
+ash.marta_fell,Марта Фелл,Marta Fell
+ash.garet_coal,Гарет Уголь,Garet Coal
+ash.captain_rott,Капитан Ротт,Captain Rott
+dlg.oska.door,"Ноги вытри. Нет, не об это, это полотенце.","Wipe your feet. No, not on that, that's a towel."
+dlg.oska.door_reply,Простите.,I beg your pardon.
+dlg.oska.waiting,"Садись, раз пришла. Только не сюда. Сюда дочка сядет.","Sit, now you're here. Not there, though. That's my girl's place."
+dlg.oska.ask_daughter,Когда она ушла?,When did she leave?
+dlg.oska.tell_found,Я нашла вашу дочь.,I found your daughter.
+dlg.oska.leave,Я зайду позже.,I'll come back later.
+dlg.oska.no_quarrel,"К угольщикам, на неделю. Мы не ссорились.","To the colliers, for a week. We didn't quarrel."
+dlg.oska.count_days,"На двери девятнадцать зарубок. Последняя свежая.","There are nineteen notches on the door. The last one is fresh."
+dlg.oska.a_week,"Ну считай, если умеешь. А я сказала: на неделю.","Count, then, if you know how. I said a week."
+dlg.oska.found_1,"Марта Фелл. Хижина угольщиков, полка у печи. Мне жаль.","Marta Fell. The colliers' hut, the shelf by the stove. I'm sorry."
+dlg.oska.found_2,"Она косынку надела? Я ей говорила надеть.","Was she wearing her scarf? I told her to wear it."
+dlg.oska.found_3,"Ты её не жги. Слышишь? Я знаю, что вы делаете.","Don't you burn her. You hear? I know what your kind do."
+dlg.oska.two_again,Опять две поставила. Погляди. Руки старые.,I've laid two again. Look at that. Old hands.
+dlg.oska.staring,Ты так смотришь. Я что-то сказала?,You're staring. Did I say something?
+dlg.oska.silence,(Промолчать.),(Say nothing.)
+dlg.oska.someone_ate,Здесь с вами кто-то ел.,Someone used to eat here with you.
+dlg.oska.waiting_me,Вы ждали меня.,You were expecting me.
+dlg.oska.agree,"Соседи просили не спрашивать. Я и не спрашиваю.","The neighbours told me not to ask. So I'm not asking."
+dlg.oska.her_name,Её звали —,Her name was —
+dlg.oska.silence_1,"Ну, молчи. Суп от этого не остынет.","Hush, then. It won't cool the soup."
+dlg.oska.truth_1,Кто-то. Ну да. Кто-то всегда ест.,"Someone. Well, yes. Someone always eats."
+dlg.oska.truth_2,Ложка маленькая. Видишь? Я бы себе маленькую не взяла.,The spoon's a small one. See? I'd never take the small one for myself.
+dlg.oska.truth_quarrel,"Вы её прогнали. За неделю до того. Вы сами мне сказали.","You sent her away. The week before. You told me so yourself."
+dlg.oska.truth_quarrel_reply,"Значит, было кого.","Then there was someone to send."
+dlg.oska.lie_1,"Тебя? И то правда. Для кого ж ещё.","You? Well, that's so. Who else would it be for."
+dlg.oska.lie_2,"Ешь, ешь. Ты маленькой ложкой любила.","Eat, eat. You always liked the small spoon."
+dlg.oska.shared_1,"Вот и умница. Одну я потом сама съем.","There's a good girl. I'll eat the other one myself, after."
+dlg.oska.blank_1,Её звали            .,Her name was            .
+dlg.oska.blank_2,"Ты рот открыла, а не говоришь. Не надо так.","Your mouth's open and nothing's coming out. Don't do that."
+dlg.oska.after_truth,"Я ложку на гвоздь повесила. Чтоб видно было.","I hung the spoon on a nail. Where I can see it."
+dlg.oska.after_shared,"Одна тарелка. Гляди, как просторно.","One plate. Look at all the room."
+dlg.oska.after_lie,"Опоздала. Ничего, я подожду. Я всегда жду.","You're late. Never mind, I can wait. I always wait."
+q.two_plates.notice,"Оска Фелл, Подзолье. Стол на двоих. Живёт одна.","Oska Fell, Underash. A table for two. She lives alone."
+q.two_plates.forgotten,"Две тарелки. Для кого вторая, она не знает. Я тоже должна бы знать.","Two plates. She doesn't know who the second is for. I ought to know, too."
+q.two_plates.truth,"Сказала ей: кто-то был. Имени дать не смогла.","I told her there was someone. I had no name to give her."
+q.two_plates.invented,"Вторая тарелка теперь моя. Я солгала, и суп был горячий.","The second plate is mine now. I lied, and the soup was hot."
+q.two_plates.shared_lie,"Подзолье договорилось не спрашивать. Я подписалась со всеми.","Underash has agreed not to ask. I've signed along with the rest."
+q.two_plates.buried,"Марта Фелл. Похоронена. Мать дошла до могилы сама.","Marta Fell. Buried. Her mother walked to the grave on her own."
+q.two_plates.ignored,"Дверь открыта, на столе две тарелки. Следы ведут в лес.","The door is open, two plates on the table. The tracks lead into the forest."

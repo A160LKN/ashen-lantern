@@ -99,3 +99,7 @@ static func _coerce(value: Variant, type: int) -> Variant:
 	if type == TYPE_INT and value is float and value == floorf(value):
 		return int(value)
 	return null
+
+
+func declared() -> Array[StringName]:
+	return _types.keys()

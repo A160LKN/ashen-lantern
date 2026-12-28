@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://kig4rwq6jg36"
+
+[deps]
+
+files=["res://content/localization/village.ru.translation", "res://content/localization/village.en.translation"]
+
+source_file="res://content/localization/village.csv"
+dest_files=["res://content/localization/village.ru.translation", "res://content/localization/village.en.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

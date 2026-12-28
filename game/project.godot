@@ -24,7 +24,7 @@ window/size/resizable=true
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://content/localization/ui.ru.translation", "res://content/localization/ui.en.translation")
+locale/translations=PackedStringArray("res://content/localization/ui.ru.translation", "res://content/localization/ui.en.translation", "res://content/localization/village.ru.translation", "res://content/localization/village.en.translation")
 locale/fallback="en"
 
 [rendering]

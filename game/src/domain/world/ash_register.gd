@@ -44,3 +44,11 @@ func burn(id: String) -> bool:
 
 static func _fate_fact(id: String) -> StringName:
 	return StringName("ash.%s.fate" % id)
+
+
+static func fact_declarations(ids: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in ids:
+		out[String(_fate_fact(id))] = {"type": "int", "default": Fate.UNKNOWN}
+		out["forgotten." + id] = {"type": "bool", "default": false}
+	return out
