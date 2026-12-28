@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- command line tool */
 // Paper test of the lantern in combat: looks for a lantern state that is always best.
 // Throwaway model for phase 2; the real engine replaces it. Run: node tools/paper-test/lantern.mjs
 const N = 4000;
@@ -54,7 +55,7 @@ function fight(type, policy, fuel, r) {
 const POLICIES = {
   'always shut': () => 'shut', 'always low': () => 'low', 'always open': () => 'open',
   'open on heavy': ({ heavyNow }) => (heavyNow ? 'open' : 'low'),
-  'reads the enemy': ({ type, heavyNow, round }) => type === 'listeners' || type === 'lamplighter' ? 'shut' : type === 'brood' ? 'open' : heavyNow ? 'open' : 'low',
+  'reads the enemy': ({ type, heavyNow }) => type === 'listeners' || type === 'lamplighter' ? 'shut' : type === 'brood' ? 'open' : heavyNow ? 'open' : 'low',
   'flare first': ({ round }) => (round === 1 ? 'flare' : 'low'),
 };
 console.log('enemy        policy            win%  bloodLost  fuel  rounds');
