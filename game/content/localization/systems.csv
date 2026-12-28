@@ -21,6 +21,8 @@ save.failed,"Не удалось записать: нет места или не
 room.keeper_house,Дом Хранителя,Keeper's House
 room.village,Подзолье,Underash
 room.oska_house,Дом Оски,Oska's House
+room.well_yard,Колодезный двор,Well Yard
+room.well_bottom,Дно колодца,Bottom of the Well
 room.forest,Тлеющий лес,Smouldering Forest
 room.collier_hut,Хижина угольщиков,Colliers' Hut
 prompt.npc,{key} — говорить,{key} — talk
@@ -28,6 +30,8 @@ prompt.pickup,{key} — взять,{key} — take
 prompt.ash,{key} — прочесть имя,{key} — read the name
 prompt.refuge,{key} — к огню,{key} — to the fire
 prompt.grave,{key} — похоронить,{key} — bury
+prompt.sign,{key} — рассмотреть,{key} — look closer
+prompt.way,{key} — спуститься или подняться,{key} — climb
 prompt.ambush,{key} — напасть первой,{key} — strike first
 toast.took,"{item}, {amount}","{item}, {amount}"
 toast.bag_full,"Сумка полна. {item} остаётся здесь.","The bag is full. {item} stays here."

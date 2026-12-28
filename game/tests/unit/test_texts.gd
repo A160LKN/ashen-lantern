@@ -25,8 +25,10 @@ func _keys() -> PackedStringArray:
 	for id: String in rooms:
 		keys.append("room." + id)
 		for thing: Dictionary in rooms[id]["things"].values():
-			if thing["type"] in ["npc", "pickup", "ash", "refuge", "grave"]:
+			if thing["type"] in ["npc", "pickup", "ash", "refuge", "grave", "sign", "way"]:
 				keys.append("prompt." + thing["type"])
+			if thing["type"] == "sign":
+				keys.append(thing["text"])
 	for state: int in Lantern.State.size():
 		keys.append_array(["light.%d" % state, "combat.light_%d" % state, "event.light_%d" % state])
 	for outcome: int in range(1, Combat.Outcome.size()):

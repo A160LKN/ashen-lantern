@@ -1,0 +1,42 @@
+# Lars, Bram's brother. He speaks only while nobody shines a light on him.
+~ start
+if lars.up
+	lars [calm]: dlg.lars.home
+	-> END
+if bram.told == "together"
+	-> brothers
+if lars.met
+	lars [calm]: dlg.lars.boots
+	-> END
+ishtra: dlg.lars.who
+voice: dlg.lars.who
+- dlg.lars.say_name if lars.known -> name
+- dlg.lars.wait -> wait
+- dlg.lars.leave -> END
+
+~ name
+lars [confused]: dlg.lars.me
+-> talk
+
+~ wait
+voice: dlg.lars.no_light
+-> talk
+
+~ talk
+set lars.met = true
+set lars.known = true
+lars [calm]: dlg.lars.bolt
+ishtra: dlg.lars.he_thinks
+lars [still]: dlg.lars.let_him
+-> END
+
+~ brothers
+bram [afraid]: dlg.lars.soup
+lars [calm]: dlg.lars.whose_voice
+bram [grief]: dlg.lars.yours
+lars [calm]: dlg.lars.again
+bram [warm]: dlg.lars.yours_lars
+set lars.met = true
+set lars.up = true
+add trust.bram 3
+-> END

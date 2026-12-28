@@ -1,0 +1,42 @@
+# Pim, nine years old. He writes nicknames for people everyone else has forgotten.
+~ start
+if !met.pim
+	set met.pim = true
+	pim [wary]: dlg.pim.new_or_forgotten
+	ishtra: dlg.pim.scribe
+	pim [calm]: dlg.pim.same
+if lars.up
+	pim [warm]: dlg.pim.he_asked
+if village.knows_well
+	pim [still]: dlg.pim.wiped
+-> hub
+
+~ hub
+- dlg.pim.ask_wall -> wall
+- dlg.pim.ask_quiet if !pim.quiet_one -> trade
+- dlg.pim.leave -> END
+
+~ wall
+pim [calm]: dlg.pim.wall_1
+if forgotten.marta_fell
+	pim [still]: dlg.pim.small_spoon
+-> END
+
+~ trade
+pim [wary]: dlg.pim.trade
+- dlg.pim.ashes [truth] -> fair
+- dlg.pim.bread [lie] -> half
+- dlg.pim.no_deal -> END
+
+~ fair
+set pim.quiet_one = true
+add trust.pim 1
+pim [still]: dlg.pim.fair_1
+pim [calm]: dlg.pim.fair_2
+-> END
+
+~ half
+set pim.quiet_one = true
+pim [wary]: dlg.pim.half_1
+pim [calm]: dlg.pim.half_2
+-> END

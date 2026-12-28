@@ -16,6 +16,7 @@ if forgotten.marta_fell
 ~ remembers
 oska [warm]: dlg.oska.waiting
 - dlg.oska.ask_daughter -> daughter
+- dlg.oska.ask_well if met.bram and !well.voices -> well
 - dlg.oska.tell_found [ash] if ash.marta_fell.fate == 1 -> found
 - dlg.oska.leave -> END
 
@@ -24,6 +25,12 @@ oska [calm]: dlg.oska.no_quarrel
 ishtra: dlg.oska.count_days
 oska [angry]: dlg.oska.a_week
 set oska.knows_quarrel = true
+-> END
+
+~ well
+set well.voices = true
+oska [afraid]: dlg.oska.well_1
+oska [wary]: dlg.oska.well_2
 -> END
 
 ~ found

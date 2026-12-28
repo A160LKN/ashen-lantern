@@ -61,6 +61,8 @@ func _print_state() -> void:
 func _begin_and_talk() -> void:
 	await _choose("start")
 	await _until("the journey starts", func() -> bool: return _main.game != null)
+	if _failed != "":
+		return
 	var before: Lantern.State = _game().session.lantern.state
 	await _tap(KEY_F)
 	_check("one press toggles the lantern once", _game().session.lantern.state != before)

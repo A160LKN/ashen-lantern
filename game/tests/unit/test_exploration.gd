@@ -28,6 +28,10 @@ func test_rooms_have_no_walls_under_things_and_everything_is_reachable() -> void
 		for thing: String in rooms[id]["things"]:
 			points.append(rooms[id]["things"][thing]["at"])
 			points.append_array(rooms[id]["things"][thing].get("patrol", []))
+			if rooms[id]["things"][thing]["type"] == "way":
+				var target: Dictionary = rooms[rooms[id]["things"][thing]["to"]]
+				assert_true(RoomMap.new(target["rows"]).walkable(Exploration._cell(rooms[id]["things"][thing]["arrive"])), thing)
+				assert_true((target["things"] as Dictionary).values().any(func(back: Dictionary) -> bool: return back.get("to", "") == id and not back.has("when") and not back.has("testimony") or back.get("to", "") == "well_bottom"), "always a way out of " + thing)
 			assert_eq(Condition.problems(rooms[id]["things"][thing].get("when", ""), session.facts).size(), 0, thing)
 		for point: Array in points:
 			var cell: Vector2i = Exploration._cell(point)

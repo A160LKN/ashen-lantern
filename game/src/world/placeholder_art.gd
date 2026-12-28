@@ -103,6 +103,15 @@ static func thing(type: String) -> ImageTexture:
 			image.fill_rect(Rect2i(6, 12, 16, 26), Color("8b8c94"))
 			image.fill_rect(Rect2i(9, 18, 10, 2), Color("4b4c55"))
 			image.fill_rect(Rect2i(9, 23, 10, 2), Color("4b4c55"))
+		"sign":
+			image.fill_rect(Rect2i(4, 30, 20, 6), Color("5a5d68"))
+			for x: int in range(6, 22, 4):
+				image.fill_rect(Rect2i(x, 27, 2, 9), Color("8b8c94"))
+		"way":
+			for x: int in [8, 18]:
+				image.fill_rect(Rect2i(x, 6, 2, 32), Color("9a8a66"))
+			for y: int in range(9, 36, 6):
+				image.fill_rect(Rect2i(8, y, 12, 2), Color("c9b98f"))
 		"ash":
 			image.fill_rect(Rect2i(9, 24, 10, 13), Color("b8a88e"))
 			image.fill_rect(Rect2i(8, 22, 12, 3), Color("e4d8c0"))

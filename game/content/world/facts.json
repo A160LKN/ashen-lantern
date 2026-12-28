@@ -7,5 +7,22 @@
   "oska.gone": {"type": "bool", "default": false, "about": "Oska has left for the forest."},
   "oska.knows_quarrel": {"type": "bool", "default": false, "about": "Ishtra heard that Oska drove her daughter out."},
   "village.shared_lie": {"type": "bool", "default": false, "about": "Underash agreed never to mention the plate."},
-  "lied.oska": {"type": "bool", "default": false, "about": "Ishtra lied to Oska. Hald and Pim may find out."}
+  "lied.oska": {"type": "bool", "default": false, "about": "Ishtra lied to Oska. Hald and Pim may find out."},
+  "met.bram": {"type": "bool", "default": false, "about": "The heroine has talked to Bram."},
+  "trust.bram": {"type": "int", "default": 0, "about": "Bram's trust, -5 to 5."},
+  "bram.told": {"type": "text", "default": "", "about": "What Ishtra chose about the well: exposed, together or silent."},
+  "bram.knows_bolt": {"type": "bool", "default": false, "about": "Bram heard that the bolt rusted through years ago."},
+  "bram.asked": {"type": "bool", "default": false, "about": "Bram asked why nobody calls from the well any more."},
+  "bram.gone": {"type": "bool", "default": false, "about": "Bram is no longer in Underash."},
+  "met.pim": {"type": "bool", "default": false, "about": "The heroine has talked to Pim."},
+  "trust.pim": {"type": "int", "default": 0, "about": "Pim's trust, -5 to 5."},
+  "pim.quiet_one": {"type": "bool", "default": false, "about": "Pim told who the Quiet One is."},
+  "well.voices": {"type": "bool", "default": false, "about": "Oska told that someone called her from the well."},
+  "well.looked": {"type": "bool", "default": false, "about": "Ishtra saw that the outer bolt has rusted through."},
+  "well.open": {"type": "bool", "default": false, "about": "The grate is off and a rope hangs there."},
+  "lars.known": {"type": "bool", "default": false, "about": "Ishtra knows that Lars is Bram's brother."},
+  "lars.met": {"type": "bool", "default": false, "about": "Lars answered her in the dark."},
+  "lars.up": {"type": "bool", "default": false, "about": "Lars came up with his brother."},
+  "lars.gone": {"type": "bool", "default": false, "about": "Lars is no longer in the well."},
+  "village.knows_well": {"type": "bool", "default": false, "about": "Underash knows whom Bram shut in the well."}
 }

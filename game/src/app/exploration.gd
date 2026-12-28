@@ -76,6 +76,15 @@ func things() -> Dictionary:
 	return out
 
 
+func is_lit() -> bool:
+	return session.lantern.state != Lantern.State.SHUTTERED
+
+
+## Some things and people exist only with the lantern open, or only with it shut.
+func light_matters() -> bool:
+	return (rooms[session.place]["things"] as Dictionary).values().any(func(thing: Dictionary) -> bool: return thing.has("light"))
+
+
 ## The closest thing she can reach and see.
 func nearby() -> String:
 	var best: String = ""
@@ -187,6 +196,8 @@ func _present(id: String, thing: Dictionary) -> bool:
 	if not Condition.holds(thing.get("when", ""), session.facts):
 		return false
 	if thing.has("testimony") and (session.testimony != thing["testimony"] or session.testimony_left <= 0.0):
+		return false
+	if thing.has("light") and (thing["light"] == "lit") != is_lit():
 		return false
 	match thing["type"]:
 		"pickup", "foe":

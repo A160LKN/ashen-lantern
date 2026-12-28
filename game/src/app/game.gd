@@ -8,7 +8,6 @@ enum Mode { EXPLORE, DIALOGUE, FIGHT, PANEL, DEAD }
 
 const SLOT: String = "journey1"
 const REFUGE_ROOM: String = "keeper_house"
-const WILDS: Array[String] = ["forest", "collier_hut"]
 const SAVE_PRICE: String = "oil_flask"
 
 var mode: Mode = Mode.EXPLORE
@@ -24,6 +23,7 @@ var _settings: Settings
 var _enemies: EnemyCatalog = ContentLoader.enemies()
 var _foe: Exploration.Foe
 var _on_panel: Callable
+var _was_lit: bool = true
 ## State from before a conversation or a fight: leaving in the middle returns there.
 var _before: Dictionary = {}
 
@@ -46,6 +46,11 @@ func _physics_process(delta: float) -> void:
 		return
 	var direction: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	var testimony: bool = session.testimony_left > 0.0
+	if world.is_lit() != _was_lit:
+		_was_lit = world.is_lit()
+		if world.light_matters():
+			world.refresh_foes()
+			view.rebuild()
 	match world.step(delta, direction, Input.is_action_pressed(&"run"), Input.is_action_pressed(&"sneak")):
 		Exploration.Happening.EXIT:
 			world.leave_through(world.exit)
@@ -100,7 +105,7 @@ func suspend() -> bool:
 func _enter_room() -> void:
 	view.rebuild()
 	view.toast(tr("room." + session.place))
-	if session.place in WILDS:
+	if world.rooms[session.place].get("wild", false):
 		session.facts.write(&"sortie.active", true, "left for the wilds")
 	elif session.place == REFUGE_ROOM and session.facts.read(&"sortie.active"):
 		session.facts.write(&"sortie.active", false, "came back")
@@ -135,10 +140,24 @@ func _interact() -> void:
 			var taken: bool = session.register.take(thing["name"], _all_names())
 			view.toast(tr("toast.ash" if taken else "toast.names_full").format(words))
 			view.rebuild()
+		"sign":
+			_read_sign(thing)
+		"way":
+			session.survival.vigour = maxf(0.0, session.survival.vigour - float(thing.get("vigour", 0)))
+			world.leave_through(thing)
+			_enter_room()
 		"refuge":
 			_open_refuge()
 		"grave":
 			_open_grave()
+
+
+func _read_sign(thing: Dictionary) -> void:
+	if thing.has("fact"):
+		session.facts.write(StringName(thing["fact"]), true, "read a sign")
+		session.quests.refresh()
+		view.rebuild()
+	_show_panel(tr("room." + session.place), tr(thing["text"]), [{"id": "close", "text": tr("menu.close")}], func(_id: String) -> void: _close_panel())
 
 
 ## What does not fit stays in the world, and the player is told.

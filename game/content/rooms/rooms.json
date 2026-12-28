@@ -36,7 +36,7 @@
     ],
     "exits": [
       {"at": [0, 5], "to": "keeper_house", "arrive": [13, 5]}, {"at": [0, 6], "to": "keeper_house", "arrive": [13, 6]},
-      {"at": [7, 1], "to": "oska_house", "arrive": [9, 7]},
+      {"at": [7, 1], "to": "oska_house", "arrive": [9, 7]}, {"at": [13, 1], "to": "well_yard", "arrive": [9, 7]},
       {"at": [19, 4], "to": "forest", "arrive": [2, 4]}, {"at": [19, 5], "to": "forest", "arrive": [2, 5]}, {"at": [19, 6], "to": "forest", "arrive": [2, 6]}
     ],
     "things": {
@@ -63,8 +63,60 @@
       "oska": {"type": "npc", "at": [10, 3], "dialogue": "oska", "when": "!oska.gone"}
     }
   },
+  "well_yard": {
+    "name_key": "room.well_yard", "ground": "stone", "start": [9, 7],
+    "rows": [
+      "####################",
+      "####################",
+      "####...........#####",
+      "###.............####",
+      "###.............####",
+      "###..............###",
+      "###....xx.......####",
+      "####...........#####",
+      "#########.##########",
+      "####################",
+      "####################"
+    ],
+    "exits": [{"at": [9, 8], "to": "village", "arrive": [13, 2]}],
+    "things": {
+      "pim": {"type": "npc", "at": [5, 3], "dialogue": "pim"},
+      "bram": {"type": "npc", "at": [12, 4], "dialogue": "bram", "when": "!bram.gone and bram.told != \"together\" or !bram.gone and lars.up"},
+      "lars_home": {"type": "npc", "at": [14, 3], "dialogue": "lars", "when": "lars.up"},
+      "thanks": {"type": "pickup", "at": [13, 5], "item": "oil_flask", "amount": 2, "when": "bram.told == \"silent\""},
+      "grate": {"type": "sign", "at": [8, 4], "text": "sign.grate", "fact": "well.looked", "when": "!well.open"},
+      "descent": {"type": "way", "at": [10, 4], "to": "well_bottom", "arrive": [4, 5], "vigour": 15, "when": "well.open or well.looked and room.forest.rope == 1"},
+      "ladder": {"type": "way", "at": [9, 3], "to": "well_bottom", "arrive": [4, 5], "testimony": "marta_fell"},
+      "night_guest": {"type": "foe", "enemy": "hushed", "at": [8, 3], "patrol": [[8, 3], [13, 6], [5, 5]], "when": "quest.whose_well.outcome == \"ignored\""}
+    }
+  },
+  "well_bottom": {
+    "name_key": "room.well_bottom", "ground": "stone", "wild": true, "start": [4, 5],
+    "rows": [
+      "####################",
+      "####################",
+      "####....o.......####",
+      "###..............###",
+      "###......o........##",
+      "###...............##",
+      "###....o.........###",
+      "####...........#####",
+      "####################",
+      "####################",
+      "####################"
+    ],
+    "exits": [],
+    "things": {
+      "climb": {"type": "way", "at": [4, 4], "to": "well_yard", "arrive": [10, 5]},
+      "bowls": {"type": "sign", "at": [5, 6], "text": "sign.bowls"},
+      "scratches": {"type": "sign", "at": [10, 3], "text": "sign.scratches", "fact": "lars.known", "light": "dark"},
+      "bram_below": {"type": "npc", "at": [6, 5], "dialogue": "bram", "when": "bram.told == \"together\" and !lars.up and !lars.gone"},
+      "lars": {"type": "npc", "at": [15, 4], "dialogue": "lars", "light": "dark", "when": "!lars.gone and !lars.up"},
+      "lit_lars": {"type": "foe", "enemy": "hushed", "at": [15, 4], "patrol": [[15, 4], [13, 6], [14, 3]], "light": "lit", "when": "!lars.gone and !lars.up and bram.told != \"together\""}
+    }
+  },
   "forest": {
-    "name_key": "room.forest", "ground": "earth", "start": [2, 5],
+    "name_key": "room.forest", "wild": true, "ground": "earth", "start": [2, 5],
     "rows": [
       "####################",
       "####..o......#.#####",
@@ -85,13 +137,14 @@
     "things": {
       "dog": {"type": "foe", "enemy": "ember_dog", "at": [10, 4], "patrol": [[10, 4], [13, 6], [9, 7]]},
       "dog_fat": {"type": "pickup", "at": [11, 5], "item": "fat", "amount": 1, "when": "room.forest.dog == 1"},
+      "rope": {"type": "pickup", "at": [16, 2], "item": "rope", "amount": 1},
       "moss": {"type": "pickup", "at": [6, 2], "item": "moss", "amount": 2},
       "sticks": {"type": "pickup", "at": [8, 8], "item": "stick", "amount": 2},
       "shirt": {"type": "pickup", "at": [17, 7], "item": "cloth", "amount": 3}
     }
   },
   "collier_hut": {
-    "name_key": "room.collier_hut", "ground": "boards", "start": [9, 6],
+    "name_key": "room.collier_hut", "wild": true, "ground": "boards", "start": [9, 6],
     "rows": [
       "####################",
       "####################",

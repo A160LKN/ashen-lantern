@@ -25,6 +25,8 @@ item.resin,Смола,Resin
 item.resin.text,"Связывает и жжёт. Сосны здесь дают её, как раны кровь.","It binds and it burns. The pines here give it up like blood."
 item.charcoal,Уголь,Charcoal
 item.charcoal.text,"Пачкает перчатки. Их уже не жалко.","Marks the gloves. They're past saving."
+item.rope,Верёвка,Rope
+item.rope.text,"Шесть саженей. Узлы вязал кто-то терпеливый.","Six fathoms. Whoever tied the knots was patient."
 item.stick,Палка,Stick
 item.stick.text,"Прямая. В этом лесу такую ещё поискать.","A straight one. In this forest that takes some finding."
 item.root,Корень,Root

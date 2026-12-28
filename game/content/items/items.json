@@ -12,6 +12,7 @@
   "fat": {"size": "small", "stack": 4, "weight": 1},
   "resin": {"size": "small", "stack": 4, "weight": 1},
   "charcoal": {"size": "small", "stack": 6, "weight": 0},
+  "rope": {"size": "small", "stack": 1, "weight": 1},
   "stick": {"size": "small", "stack": 4, "weight": 1},
   "root": {"size": "small", "stack": 4, "weight": 1},
   "mushroom": {"size": "small", "stack": 4, "weight": 0},
