@@ -75,7 +75,7 @@ static func hero() -> ImageTexture:
 			if y < 20 and dx < 7.0 and Vector2(dx / 7.0, (y - 8.0) / 8.0).length() < 1.0 or (y >= 8 and y < 24 and dx < 7.5 and dx > 3.8):
 				image.set_pixel(x, y, Color("dfe2ee") if (x + y) % 5 else Color("a9adbb"))
 			if y > 5 and y < 14 and dx < 4.0:
-				image.set_pixel(x, y, Color("9092a8"))
+				image.set_pixel(x, y, Color("96684a"))
 	image.fill_rect(Rect2i(2, 26, 5, 7), Color("ffe2a8"))
 	image.fill_rect(Rect2i(2, 25, 5, 1), Color("6a5a45"))
 	return ImageTexture.create_from_image(image)

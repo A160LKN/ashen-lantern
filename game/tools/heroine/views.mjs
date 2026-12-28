@@ -40,9 +40,9 @@ export const EXPRESSIONS = {
 	anger: { brow_in: -1, brow_out: 0.35, frown: 1, lid_up: -0.12, lid_low: -0.35, corners: -0.95, mouth_open: 0.25, mouth_wide: 0.4 },
 	contempt: { brow_in: -0.3, brow_out: 0.5, lid_up: -0.38, lid_low: -0.2, corners: -0.35, corner_skew: 0.75, gaze: [0, -0.1] },
 	amusement: { brow_in: 0.1, brow_out: 0.6, lid_up: -0.18, lid_low: -0.35, corners: 0.45, corner_skew: 0.4, gaze: [0.35, 0] },
-	tenderness: { brow_in: 0.5, brow_out: 0.05, lid_up: -0.22, lid_low: -0.2, corners: 0.6, gaze: [0, -0.15] },
+	tenderness: { brow_in: 0.75, brow_out: 0.05, lid_up: -0.32, lid_low: -0.35, corners: 1, gaze: [0, -0.15] },
 	dissociation: { brow_in: 0.15, brow_out: 0.1, lid_up: 0.06, lid_low: 0.1, corners: -0.25, gaze: [-0.25, 0.3], mouth_open: 0.12 },
-	resolve: { brow_in: -0.6, brow_out: 0.15, frown: 0.5, lid_up: -0.05, lid_low: -0.18, corners: -0.1, mouth_wide: 0.35 },
+	resolve: { brow_in: -0.8, brow_out: 0.1, frown: 0.7, lid_up: -0.12, lid_low: -0.4, corners: -0.45, mouth_wide: 0.8 },
 };
 for (const [name, set] of Object.entries(EXPRESSIONS)) {
 	add(`mood_${name}`, 600, 640, { yaw: 0.22, look: [0, 1.65, 0], span: 0.132, ...set });

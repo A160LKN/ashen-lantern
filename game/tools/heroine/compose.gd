@@ -42,10 +42,10 @@ func _turnaround() -> void:
 	_text("СВЕРХУ", Vector2(40, 2310), 34, INK, 640)
 	_picture("bottom", Vector2(720, 1740), Vector2(640, 560))
 	_text("СНИЗУ", Vector2(720, 2310), 34, INK, 640)
-	var colours: Array = [["9496a3", "Кожа"], ["dcdde2", "Волосы"], ["c9a75c", "Глаза"], ["4d5060", "Плащ"], ["b9b1a0", "Полосы с именами"], ["77716f", "Туника"], ["7a5a47", "Кожа ремней"], ["8d4a3e", "Книга Имён"], ["ffc46b", "Свет фонаря"]]
+	var colours: Array = [["96684a", "Кожа"], ["dcdde2", "Волосы"], ["e3a02c", "Глаза"], ["4d5060", "Плащ"], ["b9b1a0", "Полосы с именами"], ["5e2c3b", "Туника"], ["6b4336", "Ремни и сапоги"], ["8d4a3e", "Книга Имён"], ["ffc46b", "Свет фонаря"], ["c08f3e", "Золотая кайма"]]
 	_text("ПАЛИТРА", Vector2(1480, 1750), 34, INK, 600, HORIZONTAL_ALIGNMENT_LEFT)
 	for i: int in colours.size():
-		var at: Vector2 = Vector2(1480 + (i % 3) * 400, 1820 + (i / 3) * 170)
+		var at: Vector2 = Vector2(1480 + (i % 3) * 400, 1820 + (i / 3) * 135)
 		_line(at, Vector2(96, 96), Color(colours[i][0]))
 		_text(colours[i][1], at + Vector2(112, 32), 27, INK, 290, HORIZONTAL_ALIGNMENT_LEFT)
 	_text("ЧИТАЕМОСТЬ В ИГРЕ: 48 ПИКСЕЛЕЙ, УВЕЛИЧЕНО В 8 РАЗ", Vector2(2700, 1750), 30, INK, 1100, HORIZONTAL_ALIGNMENT_LEFT)
@@ -83,7 +83,7 @@ func _details() -> void:
 	_picture("item_names", Vector2(2700, 200), Vector2(1100, 1100))
 	_text("ПОЛОСЫ С ИМЕНАМИ УМЕРШИХ", Vector2(2700, 1320), 32, INK, 1100)
 	_text("Она касается их, когда думает. По ним её узнают издалека.", Vector2(2700, 1370), 27, SOFT, 1100)
-	var small: Array = [["boots", "САПОГИ"], ["soles", "ПОДОШВЫ"], ["glove", "ПЕРЧАТКА В ПЕПЛЕ, ОБМОТКИ"], ["lantern", "ФОНАРЬ, ЗАСЛОНКА ПРИКРЫТА"], ["belts", "РЕМЕНЬ И ПЕРЕВЯЗЬ"], ["book", "КНИГА ИМЁН"], ["knife", "НОЖ ПИСЦА"]]
+	var small: Array = [["boots", "САПОГИ"], ["soles", "ПОДОШВЫ"], ["glove", "ПЕРЧАТКА И НАРУЧ"], ["lantern", "ФОНАРЬ, ЗАСЛОНКА ПРИКРЫТА"], ["belts", "РЕМЕНЬ И ПЕРЕВЯЗЬ"], ["book", "КНИГА ИМЁН"], ["knife", "НОЖ ПИСЦА"]]
 	for i: int in small.size():
 		var x: float = 10.0 + i * 547.0
 		_picture("item_" + small[i][0], Vector2(x, 1560), Vector2(538, 538))
