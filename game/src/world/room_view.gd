@@ -96,6 +96,13 @@ func hide_prompt() -> void:
 	_prompt.visible = false
 
 
+## Before a window opens: nothing shows through it.
+func hide_words() -> void:
+	hide_prompt()
+	_toast_left = 0.0
+	_toast.visible = false
+
+
 ## Call after entering a room or after its things changed.
 func rebuild() -> void:
 	if _room != null:

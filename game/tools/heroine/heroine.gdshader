@@ -27,6 +27,12 @@ uniform float stride = 0.0; // walk: -1 to 1, which leg is in front
 uniform float foot_lift = 0.0; // walk: -1 to 1, which foot is off the ground
 uniform float bob = 0.0;
 uniform float breath = 0.0;
+// Portraits: a softer, narrower face with larger eyes, loose hair, lantern light and engraved lines.
+uniform float portrait = 0.0;
+uniform vec3 tilt = vec3(0.0); // nod, turn and lean of the head
+uniform float cheeks = 0.0;
+uniform vec3 lamp = vec3(0.2, 1.42, 0.45);
+uniform float lamp_soft = 0.3;
 
 const float SKIN = 1.0;
 const float HAIR = 2.0;
@@ -298,17 +304,17 @@ float mouth_line(float x) {
 	return (corners + 0.42 + corner_skew * u) * 0.0075 * u * u - 0.0012 * (1.0 - u * u) * cos(u * 6.0);
 }
 
-const float EYE_SCALE = 1.17;
+#define EYE_SCALE (1.17 + 0.2 * portrait)
 vec2 face(vec3 h) {
 	vec3 q = vec3(abs(h.x), h.yz);
 	// Skull, tapering jaw, small chin.
-	float d = ell(h - vec3(0.0, 0.028, -0.014), vec3(0.068, 0.087, 0.09));
+	float d = ell(h - vec3(0.0, 0.028, -0.014), vec3(0.068 - 0.004 * portrait, 0.087, 0.09));
 	d = smin(d, ell(h - vec3(0.0, -0.03, 0.022), vec3(0.0385, 0.053, 0.05)), 0.055);
 	d = smin(d, ell(h - vec3(0.0, 0.042, 0.022), vec3(0.052, 0.04, 0.048)), 0.03);
-	float jaw = cap(q, vec3(0.0325, -0.038, -0.004), vec3(0.006, -0.0865 - mouth_open * 0.008, 0.05), 0.009, 0.0085);
+	float jaw = cap(q, vec3(0.0325 - 0.0055 * portrait, -0.038, -0.004), vec3(0.006 - 0.003 * portrait, -0.0865 + 0.004 * portrait - mouth_open * 0.008, 0.05), 0.009, 0.0085);
 	d = smin(d, jaw, 0.042);
-	d = smin(d, ell(h - vec3(0.0, -0.085 - mouth_open * 0.008, 0.06), vec3(0.0105, 0.0115, 0.0125)), 0.018);
-	d = smin(d, ell(q - vec3(0.0385, -0.0105, 0.0465), vec3(0.0155, 0.0085, 0.014)), 0.036);
+	d = smin(d, ell(h - vec3(0.0, -0.085 + 0.005 * portrait - mouth_open * 0.008, 0.06 - 0.002 * portrait), vec3(0.0105 - 0.002 * portrait, 0.0115, 0.0125)), 0.018 + 0.01 * portrait);
+	d = smin(d, ell(q - vec3(0.0385 - 0.002 * portrait, -0.0105 + cheeks * 0.004, 0.0465 + cheeks * 0.004), vec3(0.0155, 0.0085 + cheeks * 0.003, 0.014)), 0.036);
 	d = smin(d, cap(q, vec3(0.01, 0.0225 + brow_in * 0.002, 0.0705), vec3(0.037, 0.0245, 0.0555), 0.0055, 0.0035), 0.018);
 	d = smax(d, -ell(q - vec3(0.0298, 0.0035, 0.0905), vec3(0.021, 0.0125, 0.015)), 0.016);
 	// Nose.
@@ -326,8 +332,9 @@ vec2 face(vec3 h) {
 	float open = mouth_open * 0.0085 * fall;
 	float bend = 0.0792 - 19.0 * h.x * h.x;
 	float bow = 0.0013 * cos(clamp(h.x / 0.007, -3.14, 3.14));
-	float up = length(vec2((h.y + 0.0505 - ml - open * 0.5 + bow * 0.6) * 1.3, h.z - bend + 0.0018)) - 0.0044 * fall;
-	float low = length(vec2(h.y + 0.0583 - ml * 0.8 + open, h.z - bend + 0.002)) - 0.0053 * fall;
+	float full = 1.0 + 0.22 * portrait;
+	float up = length(vec2((h.y + 0.0505 - ml - open * 0.5 + bow * 0.6) * 1.3, h.z - bend + 0.0018)) - 0.0044 * fall * full;
+	float low = length(vec2(h.y + 0.0583 - ml * 0.8 + open, h.z - bend + 0.002)) - 0.0053 * fall * full;
 	float lips = smax(min(up, low), abs(h.x) - w * 0.88, 0.006);
 	d = smax(d, -(length(vec2(h.y + 0.0545 - ml, (h.z - bend) * 0.45)) - 0.0006 * fall - open + smoothstep(w * 0.7, w * 0.95, abs(h.x)) * 0.006), 0.003);
 	bool on_lips = lips < d + 0.0009;
@@ -414,7 +421,44 @@ float hair(vec3 p) {
 	vec2 r = hair_raw(p);
 	if (r.x > 0.02) { return r.x; }
 	float s = noise(vec2(r.y * 190.0, p.y * 5.0)) - 0.5 + 0.5 * (noise(vec2(r.y * 520.0, p.y * 9.0)) - 0.5);
+	if (portrait > 0.5) {
+		// Separate locks with air between them instead of one smooth cap.
+		float clump = noise(vec2(r.y * 62.0, p.y * 7.0)) - 0.5;
+		return (r.x - s * 0.003 - clump * 0.011) * 0.6;
+	}
 	return (r.x - s * 0.0016) * 0.85;
+}
+
+// The head sits lower than on the sheets and turns on the neck.
+vec3 turned(vec3 p) {
+	if (portrait < 0.5) { return p; }
+	float w = smoothstep(1.47, 1.565, p.y);
+	p.y += 0.042 * w;
+	vec3 pivot = vec3(0.0, 1.56, -0.02);
+	vec3 q = p - pivot;
+	vec3 a = -tilt * w;
+	q.yz = mat2(vec2(cos(a.x), sin(a.x)), vec2(-sin(a.x), cos(a.x))) * q.yz;
+	q.xz = mat2(vec2(cos(a.y), sin(a.y)), vec2(-sin(a.y), cos(a.y))) * q.xz;
+	q.xy = mat2(vec2(cos(a.z), sin(a.z)), vec2(-sin(a.z), cos(a.z))) * q.xy;
+	return q + pivot;
+}
+// Loose strands over the forehead, the cheeks and around the crown.
+float wisps(vec3 p) {
+	vec3 h = p - HEAD;
+	if (length(h) > 0.22) { return length(h) - 0.2; }
+	float d = 1.0;
+	for (int i = 0; i < 9; i++) {
+		float k = float(i);
+		float sgn = mod(k, 2.0) < 1.0 ? 1.0 : -1.0;
+		float a = hash(vec2(k, 3.0)), b = hash(vec2(k, 8.0));
+		float u = clamp((0.105 - h.y) / (0.13 + 0.1 * a), 0.0, 1.0);
+		float x = -0.012 + sgn * (0.012 + (0.045 + 0.035 * b) * sin(min(u * 2.6, 1.57)) + 0.006 * sin(u * 9.0 + k));
+		float z = 0.05 + 0.047 * sin(min(u * 3.2, 1.57)) - 0.05 * smoothstep(0.3, 1.0, u) * (0.6 + b * 0.5);
+		vec3 o = vec3(h.x - x, max(0.105 - u * (0.13 + 0.1 * a) - h.y, h.y - 0.105) , h.z - z);
+		o.y = max(o.y, 0.0);
+		d = min(d, (length(o) - 0.0024 * (1.0 - u * 0.75)) * 0.55);
+	}
+	return d;
 }
 
 vec2 scene(vec3 p) {
@@ -452,15 +496,19 @@ vec2 scene(vec3 p) {
 		// Skin of the throat and collarbones.
 		r = pick(r, vec2(max(smin(neck(p), body, 0.045), max(1.3 - p.y, p.y - 1.52)), SKIN));
 		r = pick(r, vec2(smin(max(arms(q) - 0.008, dot(q - WRIST, normalize(WRIST - ELBOW)) + 0.03), max(body - 0.013, opening), 0.03), TUNIC));
+		vec3 chest = p;
+		p = turned(p);
 		float headd = length(p - HEAD) - 0.17;
 		if (headd > 0.06) {
 			r = pick(r, vec2(headd, SKIN));
 		} else {
 			vec2 f = face(p - HEAD);
-			f.x = f.y == SKIN ? smin(f.x, max(neck(p), 1.44 - p.y), 0.012) : f.x;
+			f.x = f.y == SKIN ? smin(f.x, max(neck(chest), 1.44 - chest.y), 0.012 + 0.01 * portrait) : f.x;
 			r = pick(r, f);
 		}
 		r = pick(r, vec2(hair(p), HAIR));
+		if (portrait > 0.5) { r = pick(r, vec2(wisps(p), HAIR)); }
+		p = chest;
 	}
 	if (all || only == 2) {
 		r = pick(r, boots(step_p));
@@ -514,6 +562,9 @@ vec2 name_strip(vec2 uv, vec2 size) {
 
 vec3 albedo(vec3 p, vec3 n, float m, out float gloss) {
 	gloss = 0.08;
+	if (m == SKIN || m == LID || m == LIPS || m == EYE || m == HAIR || m == MOUTH) {
+		if (p.y > 1.5) { p = turned(p); }
+	}
 	vec3 h = p - HEAD;
 	float ax = abs(p.x);
 	float grain = noise(p.xy * 420.0 + p.z * 300.0);
@@ -529,7 +580,7 @@ vec3 albedo(vec3 p, vec3 n, float m, out float gloss) {
 		float bw = 0.0026 * (1.0 - 0.75 * clamp(bx, 0.0, 1.0)) * smoothstep(-0.06, 0.1, bx) * step(bx, 1.0);
 		float brow = smoothstep(bw + 0.0006, bw - 0.0006, abs(q.y - by)) * step(0.02, h.z) * step(0.0004, bw);
 		brow *= 0.72 + 0.28 * noise(vec2(q.x * 1500.0 + q.y * 900.0, q.y * 300.0));
-		c = mix(c, vec3(0.6, 0.58, 0.58), brow * 0.95);
+		c = mix(c, portrait > 0.5 ? vec3(0.07, 0.055, 0.05) : vec3(0.6, 0.58, 0.58), brow * 0.95);
 		// Tired shadow around the eyes and old soot on the cheekbones.
 		float eye = length((q - vec3(0.0298, 0.0015, 0.08)) * vec3(1.0, 1.5, 0.6));
 		c *= 1.0 - 0.1 * smoothstep(0.027, 0.012, eye);
@@ -561,6 +612,7 @@ vec3 albedo(vec3 p, vec3 n, float m, out float gloss) {
 		vec3 white = vec3(0.66, 0.63, 0.6) * (0.62 + 0.38 * smoothstep(0.005, -0.004, c.y));
 		vec3 iris = mix(vec3(1.0, 0.68, 0.2), vec3(0.42, 0.17, 0.03), smoothstep(0.002, 0.0076, r));
 		iris *= 0.82 + 0.3 * noise(vec2(atan(g.x, g.y) * 9.0, r * 300.0));
+		white *= 1.0 + 0.35 * portrait;
 		vec3 col = mix(iris, white, smoothstep(0.0075, 0.0081, r));
 		col = mix(col, vec3(0.09), smoothstep(0.0009, 0.0, abs(r - 0.0076)) * 0.9);
 		col = mix(col, vec3(0.03), smoothstep(0.0032, 0.0026, r));
@@ -624,6 +676,69 @@ vec3 albedo(vec3 p, vec3 n, float m, out float gloss) {
 	if (m == BOOK) { gloss = 0.25; return mix(vec3(0.2, 0.09, 0.075), vec3(0.28, 0.135, 0.1), worn); }
 	if (m == PAGES) { return vec3(0.62, 0.57, 0.46) * (0.75 + 0.3 * step(0.5, fract(p.x * 260.0 + p.z * 260.0))); }
 	return vec3(0.12, 0.125, 0.145) * (0.85 + 0.3 * grain);
+}
+
+// Where no lantern light falls, thin cold lines keep the form.
+float line_cold(float s) { return smoothstep(0.62, 0.95, s); }
+
+// White-line engraving: light cuts lines out of soot. The brighter the form, the wider the cut.
+vec4 engraved(vec3 p, float m, vec3 fwd, vec3 right, vec3 up, float px) {
+	vec3 n = normal_at(p, max(px * 0.7, 0.0004));
+	float gloss;
+	vec3 base = albedo(p, n, m, gloss);
+	vec3 to_lamp = lamp - p;
+	float far = length(to_lamp);
+	vec3 l = to_lamp / far;
+	float ao = 0.0;
+	for (int i = 1; i <= 5; i++) {
+		float s = 0.0035 * float(i * i);
+		ao += max(s - scene(p + n * s).x / 0.7, 0.0) / s * 0.2;
+	}
+	float shadow = 1.0;
+	float st = 0.01;
+	for (int i = 0; i < 26; i++) {
+		float s = scene(p + n * 0.003 + l * st).x;
+		shadow = min(shadow, mix(16.0, 5.0, lamp_soft) * s / st);
+		st += clamp(s, 0.005, 0.04);
+		if (shadow < 0.01 || st > far) { break; }
+	}
+	shadow = clamp(shadow, 0.0, 1.0);
+	float wrap = lamp_soft * 0.6;
+	float kd = clamp((dot(n, l) + wrap) / (1.0 + wrap), 0.0, 1.0) * mix(lamp_soft * 0.35, 1.0, shadow);
+	kd *= clamp(0.2 / (far * far), 0.0, 1.7) * clamp(1.0 - ao * 1.1, 0.0, 1.0);
+	float rim = pow(1.0 - clamp(-dot(n, fwd), 0.0, 1.0), 2.5) * clamp(dot(n, right) * -0.6 + n.y * 0.5 + 0.2, 0.0, 1.0);
+	bool eye = m == EYE;
+	bool skin = m == SKIN || m == LIPS || m == LID;
+	float value = dot(base, vec3(0.3, 0.55, 0.15));
+	float tone = kd * (skin ? 1.0 : (m == HAIR ? 1.0 : 0.8));
+	// Lines wrap around the form: flat cuts would read as a grid.
+	float pitch_px = skin ? 4.6 : (m == HAIR ? 4.0 : 6.5);
+	float across = m == HAIR ? hair_raw(turned(p)).y * 0.5 + dot(p, right) * 0.35 : dot(p, normalize(up + right * 0.25)) + dot(n, right) * 0.022;
+	float s1 = abs(fract(across / (px * pitch_px * 2.0)) - 0.5) * 2.0;
+	float cut = clamp(tone * 1.25, 0.0, 1.0);
+	float line = smoothstep(1.0 - cut - 0.22, 1.0 - cut + 0.22, s1);
+	float s2 = abs(fract((dot(p, normalize(up - right * 0.9)) + dot(n, up) * 0.02) / (px * pitch_px * 2.3)) - 0.5) * 2.0;
+	line *= mix(smoothstep(0.1, 0.4, s2), 1.0, smoothstep(0.1, 0.42, tone));
+	float fill = smoothstep(0.35, 0.95, tone) * 0.75 + tone * 0.25;
+	float ink = mix(line, 1.0, fill * (skin ? 0.8 : 0.5));
+	vec3 warm = mix(vec3(1.0, 0.56, 0.25), vec3(1.0, 0.8, 0.55), smoothstep(0.2, 1.0, tone));
+	vec3 col = base * warm * (0.35 + tone * 2.3) * ink * smoothstep(0.0, 0.12, tone);
+	col += vec3(0.1, 0.12, 0.17) * (0.25 + value) * line_cold(s1) * (0.35 + 0.65 * clamp(dot(n, normalize(up - fwd)), 0.0, 1.0)) * clamp(1.0 - ao, 0.0, 1.0);
+	col += rim * vec3(0.2, 0.24, 0.33) * (m == HAIR ? 0.9 : 0.5) * step(0.4, s1);
+	vec3 half_way = normalize(l - fwd);
+	float spec = pow(clamp(dot(n, half_way), 0.0, 1.0), mix(18.0, 60.0, gloss)) * gloss * shadow;
+	col += spec * warm * (skin ? 0.35 : 0.5);
+	if (eye) {
+		col = base * mix(vec3(0.5, 0.42, 0.36), warm, clamp(kd * 1.6 + 0.25, 0.0, 1.0)) * (0.2 + clamp(kd, 0.0, 0.8) * 1.6);
+	}
+	if (m == MOUTH) { col = vec3(0.02, 0.012, 0.012); }
+	float facing = clamp(-dot(n, fwd), 0.0, 1.0);
+	col *= mix(m == HAIR ? 0.5 : 0.12, 1.0, smoothstep(0.08, 0.28, facing));
+	// The bust dissolves into the dark at the bottom.
+	float fade = smoothstep(1.33, 1.43, p.y);
+	float sideways = abs(dot(p - look, right)) / span;
+	fade *= smoothstep(0.8, 0.62, sideways + 0.03 * sin(p.y * 900.0));
+	return vec4(pow(clamp(col / (1.0 + max(col - 0.8, 0.0) * 0.6), 0.0, 1.0), vec3(1.0 / 1.9)) * fade, fade);
 }
 
 void fragment() {
@@ -707,7 +822,10 @@ void fragment() {
 	if (debug == 1 && found) {
 		col = vec3(hit.y / 20.0, fract(hit.x * 5000.0), step(3.9, t));
 	}
-	if (debug == 2) {
+	if (portrait > 0.5) {
+		COLOR = vec4(0.0);
+		if (found) { COLOR = engraved(ro + fwd * t, hit.y, fwd, right, up, px); }
+	} else if (debug == 2) {
 		vec3 n = found ? normal_at(ro + fwd * t, px) : vec3(0.0);
 		COLOR = found ? vec4(vec3(dot(n, right), dot(n, up), -dot(n, fwd)) * 0.5 + 0.5, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
 	} else {

@@ -2,6 +2,7 @@ class_name Measurement
 extends Node
 ## Measures the build itself: room changes and frame times. Run it in the exported game, in a window.
 
+const SLOW_CHANGE_MS: float = 50.0
 const ROUNDS: int = 3
 const SECONDS_PER_ROOM: float = 3.0
 
@@ -30,6 +31,8 @@ func _run() -> void:
 			game._enter_room()
 			await RenderingServer.frame_post_draw
 			changes.append((Time.get_ticks_usec() - started) / 1000.0)
+			if changes.back() > SLOW_CHANGE_MS:
+				print("measure: slow change to %s in round %d, %.0f ms" % [room, i + 1, changes.back()])
 	var frames: Array[float] = []
 	for room: String in game.world.rooms:
 		frames.append_array(await _play_room(game, room))

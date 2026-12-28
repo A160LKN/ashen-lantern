@@ -195,7 +195,7 @@ func _carried_names() -> Array[String]:
 func _start_dialogue(id: String) -> void:
 	_before = session.snapshot()
 	mode = Mode.DIALOGUE
-	view.hide_prompt()
+	view.hide_words()
 	var runner: DialogueRunner = DialogueRunner.new(ContentLoader.dialogue(id), session.facts, "talk: " + id)
 	var talk: DialogueView = DialogueView.new(runner, id, Settings.TEXT_SPEEDS[_settings.text_speed])
 	talk.finished.connect(_end_dialogue)
@@ -210,7 +210,7 @@ func _end_dialogue() -> void:
 func _start_fight(foe: Exploration.Foe, ambush: bool) -> void:
 	_before = session.snapshot()
 	mode = Mode.FIGHT
-	view.hide_prompt()
+	view.hide_words()
 	_foe = foe
 	fight = session.begin_fight(_enemies.spawn(foe.enemy))
 	for fact: StringName in session.facts.declared():
@@ -300,7 +300,7 @@ func _show_panel(title: String, body: String, items: Array[Dictionary], handler:
 		add_child(panel)
 	_on_panel = handler
 	mode = next
-	view.hide_prompt()
+	view.hide_words()
 	panel.display(title, body, items)
 
 
@@ -442,6 +442,9 @@ func show_for_picture(scene: String) -> void:
 	if scene == "well_yard":
 		world.hero_at = Vector2(322, 176)
 		world.facing = Vector2.DOWN
+	if scene.begins_with("portrait_"):
+		show_for_picture("yard_talk")
+		(overlay as DialogueView).show_mood(scene.trim_prefix("portrait_"))
 	match scene:
 		"yard_talk":
 			world.enter("well_yard", Vector2.ZERO)

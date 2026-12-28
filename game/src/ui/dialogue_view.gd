@@ -10,14 +10,14 @@ var _shown: float = 0.0
 var _speaker: Label = UiKit.label(24, UiKit.INK)
 var _text: Label = UiKit.label(28, UiKit.TEXT)
 var _list: MenuList = MenuList.new()
-var _portraits: Dictionary[String, PortraitPlaceholder] = {}
+var _portraits: Dictionary[String, Control] = {}
 
 
 func _init(dialogue: DialogueRunner, other: String, letters_per_second: float) -> void:
 	runner = dialogue
 	_letters_per_second = letters_per_second
 	layer = 5
-	_add_portrait("ishtra", 0.02, 1.0)
+	_add_painted("ishtra", 0.0)
 	_add_portrait(other, 0.7, -1.0)
 
 
@@ -80,6 +80,7 @@ func _show_step() -> void:
 			_shown = 0.0
 			_text.visible_characters = 0 if _letters_per_second > 0.0 else -1
 			_light_speaker(runner.who)
+			_set_mood(runner.who, runner.mood)
 		DialogueRunner.Step.CHOICES:
 			_speaker.text = tr("name.ishtra")
 			_light_speaker("ishtra")
@@ -89,6 +90,36 @@ func _show_step() -> void:
 				var reason: String = "" if tag == "" else "  [%s]" % tr("tag." + tag)
 				items.append({"id": str(i), "text": tr(runner.choices[i]["key"]) + reason})
 			_list.show_items(items)
+
+
+## A painted portrait keeps its shape and stands on the edge of the sheet.
+func _add_painted(speaker: String, left: float) -> void:
+	var portrait: TextureRect = TextureRect.new()
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	portrait.anchor_left = left
+	portrait.anchor_right = left + 0.34
+	portrait.anchor_top = 0.04
+	portrait.anchor_bottom = 0.675
+	add_child(portrait)
+	_portraits[speaker] = portrait
+	_set_mood(speaker, "")
+
+
+## For the art review: her own turn with the given face.
+func show_mood(mood: String) -> void:
+	_light_speaker("ishtra")
+	_set_mood("ishtra", mood)
+
+
+## Falls back to the calm face while a mood has no picture of its own.
+func _set_mood(speaker: String, mood: String) -> void:
+	var portrait: TextureRect = _portraits.get(speaker) as TextureRect
+	if portrait == null:
+		return
+	var path: String = "res://art/portraits/%s_%s.png" % [speaker, mood]
+	portrait.texture = load(path if mood != "" and ResourceLoader.exists(path) else "res://art/portraits/%s_calm.png" % speaker)
 
 
 func _add_portrait(speaker: String, left: float, facing: float) -> void:
