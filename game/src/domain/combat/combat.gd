@@ -172,7 +172,7 @@ func use_item(item: String) -> Array[CombatEvent]:
 		"bandage":
 			hero.statuses.erase(&"bleeding")
 			hero.lose_blood(-CombatRules.BANDAGE_BLOOD)
-		"oil":
+		"oil_flask":
 			lantern.add_fuel(30.0)
 		_:
 			return []

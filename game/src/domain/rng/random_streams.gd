@@ -18,13 +18,14 @@ func roll(stream: Stream) -> float:
 	return _streams[stream].randf()
 
 
-func snapshot() -> Dictionary[String, int]:
-	var states: Dictionary[String, int] = {}
+## States are text: JSON numbers cannot hold 64 bits.
+func snapshot() -> Dictionary[String, String]:
+	var states: Dictionary[String, String] = {}
 	for stream: Stream in _streams:
-		states[Stream.keys()[stream]] = _streams[stream].state
+		states[Stream.keys()[stream]] = str(_streams[stream].state)
 	return states
 
 
-func restore(states: Dictionary[String, int]) -> void:
+func restore(states: Dictionary) -> void:
 	for stream: Stream in _streams:
-		_streams[stream].state = states[Stream.keys()[stream]]
+		_streams[stream].state = (states[Stream.keys()[stream]] as String).to_int()

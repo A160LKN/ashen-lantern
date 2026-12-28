@@ -1,0 +1,20 @@
+{
+  "oil_flask": {"size": "small", "stack": 3, "weight": 1, "use": {"fuel": 30}},
+  "bandage": {"size": "small", "stack": 4, "weight": 0, "use": {"stops_bleeding": true, "blood": 12}},
+  "splint": {"size": "small", "stack": 2, "weight": 1, "use": {"treats_wound": true}},
+  "infection_draught": {"size": "small", "stack": 3, "weight": 1, "use": {"cures_infection": true}},
+  "bread": {"size": "small", "stack": 4, "weight": 1, "use": {"hunger": 30}},
+  "stew": {"size": "small", "stack": 1, "weight": 2, "use": {"hunger": 55, "mind": 5}},
+  "strange_paste": {"size": "small", "stack": 4, "weight": 1, "use": {"hunger": 5, "mind": -5}},
+  "tar": {"size": "small", "stack": 3, "weight": 1},
+  "scribe_knife": {"size": "small", "stack": 1, "weight": 1},
+  "cloth": {"size": "small", "stack": 6, "weight": 0},
+  "fat": {"size": "small", "stack": 4, "weight": 1},
+  "resin": {"size": "small", "stack": 4, "weight": 1},
+  "charcoal": {"size": "small", "stack": 6, "weight": 0},
+  "stick": {"size": "small", "stack": 4, "weight": 1},
+  "root": {"size": "small", "stack": 4, "weight": 1},
+  "mushroom": {"size": "small", "stack": 4, "weight": 0},
+  "moss": {"size": "small", "stack": 6, "weight": 0},
+  "spirit": {"size": "small", "stack": 2, "weight": 1}
+}

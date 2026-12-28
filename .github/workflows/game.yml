@@ -51,7 +51,7 @@ jobs:
       - name: Import
         run: ~/godot/godot --headless --path game --import
       - name: Unit tests
-        run: ~/godot/godot --headless --path game -s addons/gut/gut_cmdln.gd
+        run: GODOT=~/godot/godot bash game/tools/test.sh
       - name: Combat balance targets
         run: GODOT=~/godot/godot bash game/tools/balance.sh
       - name: Smoke route from source

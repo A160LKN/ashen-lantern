@@ -8,7 +8,8 @@
 | --- | --- |
 | Проверить контент и слои | `node tools/validate_content.mjs` |
 | Первый импорт | `godot --headless --path game --import` |
-| Тесты | `godot --headless --path game -s addons/gut/gut_cmdln.gd` |
+| Тесты (Git Bash) | `GODOT=путь bash game/tools/test.sh` |
+| Баланс боёв (Git Bash) | `GODOT=путь bash game/tools/balance.sh` |
 | Запустить | `godot --path game` |
 | Дымовая проверка | `godot --headless --path game -- --smoke` |
 | Снимок | `godot --path game --resolution 1280x720 -- --scene=room --shot=C:/temp/room.png` |

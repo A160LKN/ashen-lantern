@@ -12,6 +12,7 @@ var blood: int = BLOOD_MAX
 var stamina: int = CombatRules.STAMINA_MAX
 var wounds: Dictionary[StringName, Wound] = {}
 var statuses: Dictionary[StringName, int] = {}
+var scars: Dictionary[StringName, bool] = {}
 
 
 func _init() -> void:
@@ -47,7 +48,7 @@ func wound_from(part: StringName, damage: int, maims: bool) -> Wound:
 
 
 func strike_penalty() -> float:
-	return [0.0, 0.05, 0.12, 0.20][wounds[&"right_arm"]]
+	return [0.0, 0.05, 0.12, 0.20][wounds[&"right_arm"]] + (0.03 if scars.has(&"right_arm") else 0.0)
 
 
 func crippled_legs() -> int:

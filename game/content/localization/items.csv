@@ -1,0 +1,37 @@
+keys,ru,en
+item.oil_flask,Фляга масла,Oil flask
+item.oil_flask.text,"Десять минут тихого света. Меньше, если хочется видеть.","Ten minutes of low light. Less, if you want to see."
+item.bandage,Повязка,Bandage
+item.bandage.text,"Чистая с одной стороны. Этой стороной к ране.","Clean on one side. That side goes to the wound."
+item.splint,Шина,Splint
+item.splint.text,"Две палки и терпение.","Two sticks and patience."
+item.infection_draught,Настой от заражения,Infection draught
+item.infection_draught.text,"Пахнет мокрой землёй. На вкус хуже.","Smells of wet earth. Tastes worse."
+item.bread,Хлеб,Bread
+item.bread.text,"Подзолье печёт с золой: муки не хватает, золы — всегда.","Underash bakes it with ash. Flour runs short. Ash never does."
+item.stew,Похлёбка,Stew
+item.stew.text,"Горячая. Этого достаточно.","It's hot. That will do."
+item.strange_paste,Странная кашица,Strange paste
+item.strange_paste.text,"Я записала, что в неё положила. Чтобы не повторить.","I wrote down what went into it. So as not to do it twice."
+item.tar,Дёготь,Tar
+item.tar.text,"Держится на мокром и горит на чём угодно. Угольщики варили его по памяти.","Sticks to wet things and burns on anything. The colliers made it from memory."
+item.scribe_knife,Нож писца,Scribe's knife
+item.scribe_knife.text,"Им чинят перья и соскабливают ошибки.","For trimming quills and scraping out mistakes."
+item.cloth,Ткань,Cloth
+item.cloth.text,"Была чьей-то рубашкой. Метку спороли.","Someone's shirt once. The name tag has been unpicked."
+item.fat,Жир,Fat
+item.fat.text,"Горит плохо, пока один.","Burns badly on its own."
+item.resin,Смола,Resin
+item.resin.text,"Связывает и жжёт. Сосны здесь дают её, как раны кровь.","It binds and it burns. The pines here give it up like blood."
+item.charcoal,Уголь,Charcoal
+item.charcoal.text,"Пачкает перчатки. Их уже не жалко.","Marks the gloves. They're past saving."
+item.stick,Палка,Stick
+item.stick.text,"Прямая. В этом лесу такую ещё поискать.","A straight one. In this forest that takes some finding."
+item.root,Корень,Root
+item.root.text,"Съедобен, если не спрашивать, до чего он дорос.","Edible, if you don't ask what it had grown into."
+item.mushroom,Гриб,Mushroom
+item.mushroom.text,"Семь пластинок. У ядовитых восемь.","Seven gills. The poisonous ones have eight."
+item.moss,Мох,Moss
+item.moss.text,"Холодит. Растёт с той стороны, откуда не светят.","It numbs. Grows on the side no one lights."
+item.spirit,Спирт,Spirit
+item.spirit.text,"Перрин говорит, для ран. По запаху — для Перрина.","For wounds, Perrin says. By the smell, for Perrin."

@@ -21,6 +21,14 @@ static func quests() -> Dictionary:
 	return read_json("res://content/quests/quests.json")
 
 
+static func items() -> Dictionary:
+	return read_json("res://content/items/items.json")
+
+
+static func recipes() -> Dictionary:
+	return read_json("res://content/items/recipes.json")
+
+
 static func names() -> Dictionary:
 	return read_json("res://content/world/names.json")
 
