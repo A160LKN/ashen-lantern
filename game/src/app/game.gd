@@ -36,9 +36,16 @@ func _init(journey: Session, store: SaveStore, settings: Settings) -> void:
 
 func _ready() -> void:
 	world = Exploration.new(session, ContentLoader.rooms())
+	PlaceholderArt.prepare(session.place, world.rooms[session.place]["rows"], world.rooms[session.place]["ground"])
+	for room: String in world.rooms:
+		PlaceholderArt.prepare(room, world.rooms[room]["rows"], world.rooms[room]["ground"])
 	view = RoomView.new(world)
 	add_child(view)
 	_enter_room()
+
+
+func _exit_tree() -> void:
+	PlaceholderArt.finish_all()
 
 
 func _physics_process(delta: float) -> void:

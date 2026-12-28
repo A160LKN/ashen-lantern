@@ -127,6 +127,14 @@ func test_a_full_bag_leaves_the_item_in_the_world() -> void:
 	assert_false(game.session.facts.declared().has(&"room.keeper_house.nothing"), "nothing was marked as taken")
 
 
+## Taking an item used to repaint the whole room: a freeze of more than a second.
+func test_a_change_in_the_room_does_not_freeze_the_game() -> void:
+	var started: int = Time.get_ticks_msec()
+	for i: int in 5:
+		game.view.rebuild()
+	assert_lt((Time.get_ticks_msec() - started) / 5.0, 50.0, "milliseconds for one change")
+
+
 func test_nothing_from_a_finished_fight_touches_her_later() -> void:
 	game.world.enter("forest", Vector2.ZERO)
 	game._enter_room()

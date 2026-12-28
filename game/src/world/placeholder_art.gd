@@ -6,6 +6,11 @@ const GROUND: Dictionary[String, Color] = {
 	"earth": Color("4a4a48"), "stone": Color("565861"), "boards": Color("5c4d41"),
 }
 
+## Painting a room takes over a second, so each one is painted once, on a worker thread.
+static var _tasks: Dictionary[String, int] = {}
+static var _images: Dictionary[String, Image] = {}
+static var _waiting: Dictionary[String, bool] = {}
+
 
 static func light(side: int) -> GradientTexture2D:
 	var ramp: Gradient = Gradient.new()
@@ -21,16 +26,42 @@ static func light(side: int) -> GradientTexture2D:
 	return texture
 
 
-static func room(map: RoomMap, ground: String, art_seed: int) -> ImageTexture:
+## Starts painting ahead of time. Calling it again is free.
+static func prepare(id: String, rows: Array, ground: String) -> void:
+	if _tasks.has(id):
+		return
+	var image: Image = Image.create_empty((rows[0] as String).length() * RoomMap.TILE, rows.size() * RoomMap.TILE, false, Image.FORMAT_RGBA8)
+	_images[id] = image
+	_tasks[id] = WorkerThreadPool.add_task(_paint.bind(image, RoomMap.new(rows), ground, hash(id)))
+	_waiting[id] = true
+
+
+## Waits only when she gets there before the paint is dry.
+static func room(id: String, rows: Array, ground: String) -> ImageTexture:
+	prepare(id, rows, ground)
+	_finish(id)
+	return ImageTexture.create_from_image(_images[id])
+
+
+## The engine must not shut down while a worker is still painting.
+static func finish_all() -> void:
+	for id: String in _waiting.keys():
+		_finish(id)
+
+
+static func _finish(id: String) -> void:
+	if _waiting.erase(id):
+		WorkerThreadPool.wait_for_task_completion(_tasks[id])
+
+
+static func _paint(image: Image, map: RoomMap, ground: String, art_seed: int) -> void:
 	var grain: FastNoiseLite = _noise(art_seed, 0.045)
 	var cells: FastNoiseLite = _noise(art_seed + 1, 0.03)
 	cells.noise_type = FastNoiseLite.TYPE_CELLULAR
 	cells.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-	var image: Image = Image.create_empty(map.size.x * RoomMap.TILE, map.size.y * RoomMap.TILE, false, Image.FORMAT_RGBA8)
 	for y: int in image.get_height():
 		for x: int in image.get_width():
 			image.set_pixel(x, y, _pixel(map, ground, x, y, grain, cells))
-	return ImageTexture.create_from_image(image)
 
 
 static func _noise(noise_seed: int, frequency: float) -> FastNoiseLite:
