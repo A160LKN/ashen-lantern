@@ -38,6 +38,14 @@ func test_rooms_have_no_walls_under_things_and_everything_is_reachable() -> void
 			assert_true(map.walkable(cell) and (cell == start or not map.path(start, cell).is_empty()), "%s %s" % [id, point])
 
 
+func test_every_room_has_a_fresh_picture() -> void:
+	var stamps: Dictionary = ContentLoader.read_json(RoomArt.STAMPS)
+	var rooms: Dictionary = ContentLoader.rooms()
+	for id: String in rooms:
+		assert_not_null(RoomArt.color(id), id)
+		assert_eq(stamps.get(id, ""), RoomArt.stamp(rooms[id]), id + ": run tools/art/paint_rooms.gd")
+
+
 func test_low_frame_rate_does_not_pass_through_walls() -> void:
 	var map: RoomMap = RoomMap.new(["#####", "#.#.#", "#####"])
 	var at: Vector2 = map.slide(RoomMap.center(Vector2i(1, 1)), Vector2(300, 0))

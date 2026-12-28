@@ -1,15 +1,6 @@
 class_name PlaceholderArt
 extends RefCounted
-## Placeholder textures drawn at runtime. Real art replaces every one of them in the slice.
-
-const GROUND: Dictionary[String, Color] = {
-	"earth": Color("4a4a48"), "stone": Color("565861"), "boards": Color("5c4d41"),
-}
-
-## Painting a room takes over a second, so each one is painted once, on a worker thread.
-static var _tasks: Dictionary[String, int] = {}
-static var _images: Dictionary[String, Image] = {}
-static var _waiting: Dictionary[String, bool] = {}
+## Placeholder figures drawn at runtime. Rooms are painted ahead of time by tools/art.
 
 
 static func light(side: int) -> GradientTexture2D:
@@ -24,76 +15,6 @@ static func light(side: int) -> GradientTexture2D:
 	texture.fill_from = Vector2(0.5, 0.5)
 	texture.fill_to = Vector2(1.0, 0.5)
 	return texture
-
-
-## Starts painting ahead of time. Calling it again is free.
-static func prepare(id: String, rows: Array, ground: String) -> void:
-	if _tasks.has(id):
-		return
-	var image: Image = Image.create_empty((rows[0] as String).length() * RoomMap.TILE, rows.size() * RoomMap.TILE, false, Image.FORMAT_RGBA8)
-	_images[id] = image
-	_tasks[id] = WorkerThreadPool.add_task(_paint.bind(image, RoomMap.new(rows), ground, hash(id)))
-	_waiting[id] = true
-
-
-## Waits only when she gets there before the paint is dry.
-static func room(id: String, rows: Array, ground: String) -> ImageTexture:
-	prepare(id, rows, ground)
-	_finish(id)
-	return ImageTexture.create_from_image(_images[id])
-
-
-## The engine must not shut down while a worker is still painting.
-static func finish_all() -> void:
-	for id: String in _waiting.keys():
-		_finish(id)
-
-
-static func _finish(id: String) -> void:
-	if _waiting.erase(id):
-		WorkerThreadPool.wait_for_task_completion(_tasks[id])
-
-
-static func _paint(image: Image, map: RoomMap, ground: String, art_seed: int) -> void:
-	var grain: FastNoiseLite = _noise(art_seed, 0.045)
-	var cells: FastNoiseLite = _noise(art_seed + 1, 0.03)
-	cells.noise_type = FastNoiseLite.TYPE_CELLULAR
-	cells.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			image.set_pixel(x, y, _pixel(map, ground, x, y, grain, cells))
-
-
-static func _noise(noise_seed: int, frequency: float) -> FastNoiseLite:
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	noise.seed = noise_seed
-	noise.frequency = frequency
-	return noise
-
-
-static func _pixel(map: RoomMap, ground: String, x: int, y: int, grain: FastNoiseLite, cells: FastNoiseLite) -> Color:
-	var cell: Vector2i = Vector2i(x / RoomMap.TILE, y / RoomMap.TILE)
-	var inside: Vector2i = Vector2i(x % RoomMap.TILE, y % RoomMap.TILE)
-	var rough: float = grain.get_noise_2d(x, y) * 0.35
-	var base: Color = GROUND[ground]
-	match map.tile(cell):
-		"#":
-			if map.tile(cell + Vector2i.DOWN) == "#" or cell.y == map.size.y - 1:
-				return Color("14151b").lightened(maxf(0.0, rough) * 0.12)
-			var plank: float = -0.35 if x % 11 == 0 else 0.0
-			return Color("6b6660").darkened(clampf(0.25 + inside.y * 0.012 - rough - plank, 0.0, 0.9))
-		"o":
-			var off: float = Vector2(inside.x - 15.5, (inside.y - 16.0) * 0.85).length()
-			if off < 12.0:
-				return Color("34302f").lightened(clampf(0.35 - off * 0.03 + rough * 0.4, 0.0, 0.6))
-		"x":
-			if inside.x > 1 and inside.x < 30 and inside.y > 4 and inside.y < 28:
-				return Color("7a6047").darkened(clampf(0.15 - rough + (0.3 if inside.y % 7 == 0 else 0.0), 0.0, 0.9))
-	if ground == "boards":
-		var gap: bool = y % 9 == 0 or (x + (y / 9) * 37) % 71 == 0
-		return base.darkened(clampf(0.2 - rough + (0.35 if gap else 0.0), 0.0, 0.9))
-	var crack: bool = ground == "stone" and cells.get_noise_2d(x, y) < -0.93
-	return base.darkened(clampf(0.22 - rough + (0.35 if crack else 0.0), 0.0, 0.9))
 
 
 static func hero() -> ImageTexture:

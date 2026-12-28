@@ -30,6 +30,8 @@ func _ready() -> void:
 		add_child(PlaythroughBot.new(self, options.smoke))
 	elif options.well != "":
 		add_child(WellRoutes.new(self, options.well))
+	elif options.measure:
+		add_child(Measurement.new(self))
 	elif options.shot_path != "":
 		_take_shot()
 

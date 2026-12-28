@@ -76,7 +76,7 @@ func rebuild() -> void:
 	var data: Dictionary = _world.rooms[_world.session.place]
 	_ambient.color = Color(0.36, 0.33, 0.34) if data.get("lit", false) else Color(0.17, 0.185, 0.25)
 	var ground: Sprite2D = Sprite2D.new()
-	ground.texture = PlaceholderArt.room(_world.session.place, data["rows"], data["ground"])
+	ground.texture = RoomArt.color(_world.session.place)
 	ground.centered = false
 	_room.add_child(ground)
 	_add_occluders()
