@@ -29,6 +29,10 @@ static func recipes() -> Dictionary:
 	return read_json("res://content/items/recipes.json")
 
 
+static func rooms() -> Dictionary:
+	return read_json("res://content/rooms/rooms.json")
+
+
 static func names() -> Dictionary:
 	return read_json("res://content/world/names.json")
 
@@ -39,6 +43,7 @@ static func new_facts() -> WorldFacts:
 	var problems: PackedStringArray = facts.declare_all(read_json("res://content/world/facts.json"))
 	problems.append_array(facts.declare_all(AshRegister.fact_declarations(names().keys())))
 	problems.append_array(facts.declare_all(QuestLog.fact_declarations(quests())))
+	problems.append_array(facts.declare_all(Exploration.fact_declarations(rooms())))
 	for problem: String in problems:
 		push_error("Facts: " + problem)
 	return facts

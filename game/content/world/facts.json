@@ -1,5 +1,6 @@
 {
   "clock": {"type": "int", "default": 0, "about": "World clock, 0 to 24. One sortie is one tick."},
+  "sortie.active": {"type": "bool", "default": false, "about": "She has been to the wilds since her last return."},
   "met.oska": {"type": "bool", "default": false, "about": "The heroine has talked to Oska."},
   "trust.oska": {"type": "int", "default": 0, "about": "Oska's trust, -5 to 5."},
   "oska.told": {"type": "text", "default": "", "about": "What Oska believes about the second plate: truth, invented or shared_lie."},

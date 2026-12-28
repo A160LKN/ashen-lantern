@@ -21,7 +21,7 @@ var outcome: Outcome = Outcome.RUNNING
 
 var _random: RandomStreams
 var _events: Array[CombatEvent] = []
-var _minor_used: bool = false
+var _minor_left: int = 1
 var _stepped_back: bool = false
 var _flare_used: bool = false
 var _guarded: StringName = &""
@@ -34,6 +34,21 @@ func _init(hero_body: HeroBody, hero_lantern: Lantern, foes: Array[EnemyState], 
 	enemies = foes
 	_random = random
 	_plan()
+
+
+## She struck first: one more minor action in the first round.
+func open_with_ambush() -> void:
+	_minor_left = 2
+
+
+## They reached her from behind and act first. The first blow of a pattern never maims.
+func open_caught() -> Array[CombatEvent]:
+	for i: int in enemies.size():
+		_resolve_enemy(i)
+	_check_finish()
+	if outcome == Outcome.RUNNING:
+		_plan()
+	return _take_events()
 
 
 # --- What the player may know ---
@@ -82,7 +97,7 @@ func flee_cost() -> int:
 
 
 func can_minor() -> bool:
-	return outcome == Outcome.RUNNING and not _minor_used
+	return outcome == Outcome.RUNNING and _minor_left > 0
 
 
 # --- Minor actions, one per round. False means refused and nothing spent ---
@@ -91,7 +106,7 @@ func can_minor() -> bool:
 func set_light(state: Lantern.State) -> bool:
 	if not can_minor() or state == lantern.state or not lantern.set_state(state):
 		return false
-	_minor_used = true
+	_minor_left -= 1
 	_emit(CombatEvent.Kind.LIGHT_CHANGED, CombatEvent.HERO, &"", state)
 	return true
 
@@ -99,7 +114,7 @@ func set_light(state: Lantern.State) -> bool:
 func step_back() -> bool:
 	if not can_minor() or not hero.spend(CombatRules.COST_STEP_BACK):
 		return false
-	_minor_used = true
+	_minor_left -= 1
 	_stepped_back = true
 	return true
 
@@ -108,7 +123,7 @@ func step_back() -> bool:
 func flare() -> bool:
 	if not can_minor() or _flare_used or not lantern.flare():
 		return false
-	_minor_used = true
+	_minor_left -= 1
 	_flare_used = true
 	lantern.set_state(Lantern.State.OPEN)
 	_emit(CombatEvent.Kind.FLARE)
@@ -126,7 +141,7 @@ func say_name(enemy: int) -> bool:
 	var naming: Dictionary = enemies[enemy].definition.get("naming", {})
 	if naming.is_empty() or not naming["needs"] in known:
 		return false
-	_minor_used = true
+	_minor_left -= 1
 	if naming.has("after_losing") and enemies[enemy].has_part(StringName(naming["after_losing"])):
 		_emit(CombatEvent.Kind.NAME_IGNORED, enemy)
 		return true
@@ -223,7 +238,7 @@ func _finish_round() -> Array[CombatEvent]:
 	lantern.burn(CombatRules.FUEL_PER_ROUND[lantern.state])
 	_check_finish()
 	hero.stamina = mini(CombatRules.STAMINA_MAX, hero.stamina + CombatRules.STAMINA_REGEN)
-	_minor_used = false
+	_minor_left = 1
 	_stepped_back = false
 	_guarded = &""
 	_braced = false

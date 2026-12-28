@@ -2,7 +2,7 @@ class_name Session
 extends RefCounted
 ## One journey: everything that has to survive a save. No scene nodes in here.
 
-const NAMES_CARRIED: int = AshRegister.CARRY_LIMIT
+const NAMED_ASH_FUEL: float = 30.0
 
 var run_seed: int
 var random: RandomStreams
@@ -17,6 +17,9 @@ var crafting: Crafting = Crafting.new(ContentLoader.recipes(), facts)
 var place: String = "keeper_house"
 var position: Vector2 = Vector2.ZERO
 var play_seconds: float = 0.0
+## The person whose light is burning now, and for how long it still shows their world.
+var testimony: String = ""
+var testimony_left: float = 0.0
 var _items: Dictionary = ContentLoader.items()
 
 
@@ -37,6 +40,18 @@ func use_item(id: String, part: StringName = &"") -> bool:
 	if bag.count(id) == 0 or not _apply_item(_items[id].get("use", {}), part):
 		return false
 	return bag.remove(id)
+
+
+## Irreversible: the person is forgotten, the light shows their world for a while.
+func burn_name(id: String) -> bool:
+	if not register.burn(id):
+		return false
+	testimony = id
+	testimony_left = Exploration.TESTIMONY_SECONDS
+	lantern.add_fuel(NAMED_ASH_FUEL)
+	lantern.set_state(Lantern.State.LOW)
+	quests.refresh()
+	return true
 
 
 func begin_fight(foes: Array[EnemyState]) -> Combat:
@@ -65,6 +80,7 @@ func snapshot() -> Dictionary:
 		"seed": str(run_seed), "random": random.snapshot(), "facts": facts.snapshot(), "survival": survival.snapshot(),
 		"lantern": {"fuel": lantern.fuel, "state": lantern.state}, "bag": bag.contents(),
 		"place": place, "x": position.x, "y": position.y, "play_seconds": play_seconds,
+		"testimony": testimony, "testimony_left": testimony_left,
 	}
 
 
@@ -82,6 +98,8 @@ static func from_snapshot(data: Dictionary) -> Session:
 	session.place = data["place"]
 	session.position = Vector2(data["x"], data["y"])
 	session.play_seconds = data["play_seconds"]
+	session.testimony = data["testimony"]
+	session.testimony_left = data["testimony_left"]
 	return session
 
 

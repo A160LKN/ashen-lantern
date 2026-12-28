@@ -73,10 +73,14 @@ func consume_suspend(slot: String, running: Dictionary) -> Result:
 	var written: Result = write(slot + "_recovery", running)
 	if written != Result.OK:
 		return written
-	for suffix: String in SUFFIXES:
-		if FileAccess.file_exists(path(slot + "_suspend") + suffix):
-			DirAccess.remove_absolute(path(slot + "_suspend") + suffix)
+	remove(slot + "_suspend")
 	return Result.OK
+
+
+func remove(slot: String) -> void:
+	for suffix: String in SUFFIXES:
+		if FileAccess.file_exists(path(slot) + suffix):
+			DirAccess.remove_absolute(path(slot) + suffix)
 
 
 func _decode(file: String) -> SaveCodec:
