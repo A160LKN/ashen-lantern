@@ -62,6 +62,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if mode == Mode.PANEL and (event.is_action_pressed(&"back") or event.is_action_pressed(&"status")):
 		get_viewport().set_input_as_handled()
 		_close_panel()
+		return
 	if mode != Mode.EXPLORE:
 		return
 	if event.is_action_pressed(&"lantern"):
