@@ -5,6 +5,7 @@ extends Node
 
 const STEP_LIMIT: float = 45.0
 const SPEED: float = 3.0
+const MARK: StringName = &"bot"
 
 var _main: Main
 var _short: bool
@@ -22,6 +23,13 @@ func _ready() -> void:
 	_started = Time.get_ticks_msec()
 	Engine.time_scale = SPEED
 	_play.call_deferred()
+
+
+## Someone typing on the real keyboard must not spoil the run.
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and not event.has_meta(MARK):
+		print("ignored a key from outside: ", (event as InputEventKey).as_text_physical_keycode())
+		get_viewport().set_input_as_handled()
 
 
 func _play() -> void:
@@ -271,6 +279,7 @@ static func _send(key: Key, down: bool) -> void:
 	var event: InputEventKey = InputEventKey.new()
 	event.physical_keycode = key
 	event.pressed = down
+	event.set_meta(MARK, true)
 	Input.parse_input_event(event)
 
 

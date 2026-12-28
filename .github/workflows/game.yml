@@ -50,12 +50,14 @@ jobs:
           cp -r ~/godot/templates ~/.local/share/godot/export_templates/${GODOT/-/.}
       - name: Import
         run: ~/godot/godot --headless --path game --import
-      - name: Unit tests
+      - name: Unit and integration tests
         run: GODOT=~/godot/godot bash game/tools/test.sh
       - name: Combat balance targets
         run: GODOT=~/godot/godot bash game/tools/balance.sh
-      - name: Smoke route from source
-        run: ~/godot/godot --headless --path game -- --smoke
+      - name: Playthrough from source, both languages
+        run: |
+          timeout 120 ~/godot/godot --headless --path game -- --playthrough --lang=ru
+          timeout 120 ~/godot/godot --headless --path game -- --playthrough --lang=en
       - name: Export for Windows
         run: |
           mkdir -p game/build/windows
@@ -78,10 +80,10 @@ jobs:
           name: AshenLantern-windows
           path: build
       # Hosted runners have no GPU, so rendering stays unverified here; see docs/TESTING_REPORT.md.
-      - name: Smoke route in the exported build
+      - name: Playthrough in the exported build
         shell: bash
         working-directory: build
         run: |
-          timeout 90 ./AshenLantern.exe --headless --log-file smoke.log -- --smoke
-          cat smoke.log
-          grep -q 'smoke: ok' smoke.log
+          timeout 180 ./AshenLantern.exe --headless --log-file route.log -- --playthrough
+          cat route.log
+          grep -q 'playthrough: ok' route.log

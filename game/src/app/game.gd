@@ -59,6 +59,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Alt+Tab and other system shortcuts are not for her.
+	if event is InputEventKey and ((event as InputEventKey).alt_pressed or (event as InputEventKey).meta_pressed):
+		return
 	if mode == Mode.PANEL and (event.is_action_pressed(&"back") or event.is_action_pressed(&"status")):
 		get_viewport().set_input_as_handled()
 		_close_panel()
