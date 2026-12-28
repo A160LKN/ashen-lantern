@@ -1,0 +1,429 @@
+class_name Game
+extends Node
+## One running journey: exploration, conversations, fights and panels. One mode at a time.
+
+signal left
+
+enum Mode { EXPLORE, DIALOGUE, FIGHT, PANEL, DEAD }
+
+const SLOT: String = "journey1"
+const REFUGE_ROOM: String = "keeper_house"
+const WILDS: Array[String] = ["forest", "collier_hut"]
+const SAVE_PRICE: String = "oil_flask"
+
+var mode: Mode = Mode.EXPLORE
+var session: Session
+var world: Exploration
+var fight: Combat
+var view: RoomView
+var panel: PanelView
+var overlay: CanvasLayer
+
+var _store: SaveStore
+var _settings: Settings
+var _enemies: EnemyCatalog = ContentLoader.enemies()
+var _foe: Exploration.Foe
+var _on_panel: Callable
+## State from before a conversation or a fight: leaving in the middle returns there.
+var _before: Dictionary = {}
+
+
+func _init(journey: Session, store: SaveStore, settings: Settings) -> void:
+	session = journey
+	_store = store
+	_settings = settings
+
+
+func _ready() -> void:
+	world = Exploration.new(session, ContentLoader.rooms())
+	view = RoomView.new(world)
+	add_child(view)
+	_enter_room()
+
+
+func _physics_process(delta: float) -> void:
+	if mode != Mode.EXPLORE:
+		return
+	var direction: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	var testimony: bool = session.testimony_left > 0.0
+	match world.step(delta, direction, Input.is_action_pressed(&"run"), Input.is_action_pressed(&"sneak")):
+		Exploration.Happening.EXIT:
+			world.leave_through(world.exit)
+			_enter_room()
+		Exploration.Happening.FIGHT:
+			_start_fight(world.caught_by, false)
+	if testimony and session.testimony_left <= 0.0:
+		view.rebuild()
+	if mode == Mode.EXPLORE:
+		view.set_prompt(_prompt())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if mode == Mode.PANEL and (event.is_action_pressed(&"back") or event.is_action_pressed(&"status")):
+		get_viewport().set_input_as_handled()
+		_close_panel()
+	if mode != Mode.EXPLORE:
+		return
+	if event.is_action_pressed(&"lantern"):
+		session.lantern.toggle_shutter()
+	elif event.is_action_pressed(&"interact"):
+		_interact()
+	elif event.is_action_pressed(&"status"):
+		_open_status()
+	elif event.is_action_pressed(&"back"):
+		_open_pause()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		Controls.release_all()
+
+
+## Writes the suspend save. Returns false when the disk refused.
+func suspend() -> bool:
+	if mode == Mode.DEAD:
+		return true
+	var data: Dictionary = session.snapshot() if _before.is_empty() else _before
+	return _store.write(SLOT + "_suspend", data) == SaveStore.Result.OK
+
+
+# --- Exploration ---
+
+
+func _enter_room() -> void:
+	view.rebuild()
+	view.toast(tr("room." + session.place))
+	if session.place in WILDS:
+		session.facts.write(&"sortie.active", true, "left for the wilds")
+	elif session.place == REFUGE_ROOM and session.facts.read(&"sortie.active"):
+		session.facts.write(&"sortie.active", false, "came back")
+		var scars: Array[StringName] = session.end_sortie()
+		view.toast(tr("toast.scar" if scars.size() > 0 else "toast.sortie"))
+
+
+func _prompt() -> String:
+	var key: Dictionary = {"key": Controls.label(&"interact")}
+	if world.ambush_target() != null:
+		return tr("prompt.ambush").format(key)
+	var id: String = world.nearby()
+	return "" if id == "" else tr("prompt." + world.things()[id]["type"]).format(key)
+
+
+func _interact() -> void:
+	var prey: Exploration.Foe = world.ambush_target()
+	if prey != null:
+		_start_fight(prey, true)
+		return
+	var id: String = world.nearby()
+	if id == "":
+		return
+	var thing: Dictionary = world.things()[id]
+	match thing["type"]:
+		"npc":
+			_start_dialogue(thing["dialogue"])
+		"pickup":
+			_take(id, thing)
+		"ash":
+			var words: Dictionary = {"name": tr("ash." + thing["name"])}
+			var taken: bool = session.register.take(thing["name"], _all_names())
+			view.toast(tr("toast.ash" if taken else "toast.names_full").format(words))
+			view.rebuild()
+		"refuge":
+			_open_refuge()
+		"grave":
+			_open_grave()
+
+
+## What does not fit stays in the world, and the player is told.
+func _take(id: String, thing: Dictionary) -> void:
+	var words: Dictionary = {"item": tr("item." + thing["item"]), "amount": int(thing["amount"])}
+	var amount: int = int(thing["amount"])
+	var left_over: int = session.bag.add(thing["item"], amount)
+	if left_over > 0:
+		session.bag.remove(thing["item"], amount - left_over)
+		view.toast(tr("toast.bag_full").format(words))
+		return
+	session.facts.write(StringName("room.%s.%s" % [session.place, id]), 1, "taken")
+	view.toast(tr("toast.took").format(words))
+	view.rebuild()
+
+
+func _all_names() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(ContentLoader.names().keys())
+	return out
+
+
+func _carried_names() -> Array[String]:
+	return _all_names().filter(func(id: String) -> bool: return session.register.fate(id) == AshRegister.Fate.CARRIED)
+
+
+# --- Conversations and fights ---
+
+
+func _start_dialogue(id: String) -> void:
+	_before = session.snapshot()
+	mode = Mode.DIALOGUE
+	view.set_prompt("")
+	var runner: DialogueRunner = DialogueRunner.new(ContentLoader.dialogue(id), session.facts, "talk: " + id)
+	var talk: DialogueView = DialogueView.new(runner, id, Settings.TEXT_SPEEDS[_settings.text_speed])
+	talk.finished.connect(_end_dialogue)
+	_show_overlay(talk)
+
+
+func _end_dialogue() -> void:
+	session.quests.refresh()
+	_back_to_world()
+
+
+func _start_fight(foe: Exploration.Foe, ambush: bool) -> void:
+	_before = session.snapshot()
+	mode = Mode.FIGHT
+	view.set_prompt("")
+	_foe = foe
+	fight = session.begin_fight(_enemies.spawn(foe.enemy))
+	for fact: StringName in session.facts.declared():
+		if fact.begins_with("known.") and session.facts.read(fact):
+			fight.known.append(fact.trim_prefix("known."))
+	var opening: Array[CombatEvent] = []
+	if ambush:
+		fight.open_with_ambush()
+	elif world.caught_from_behind:
+		opening = fight.open_caught()
+	var screen: CombatView = CombatView.new(fight, opening)
+	screen.finished.connect(_end_fight)
+	screen.pause_requested.connect(_open_pause)
+	_show_overlay(screen)
+
+
+func _end_fight() -> void:
+	session.end_fight(fight)
+	var fact: StringName = StringName("room.%s.%s" % [session.place, _foe.thing])
+	match fight.outcome:
+		Combat.Outcome.DEAD:
+			_die()
+			return
+		Combat.Outcome.WON:
+			session.facts.write(fact, 1, "fight won")
+		Combat.Outcome.SPARED:
+			session.facts.write(fact, 2, "spared")
+		Combat.Outcome.FLED:
+			world.push_away(_foe)
+	if fight.outcome != Combat.Outcome.FLED:
+		world.refresh_foes()
+	fight = null
+	session.quests.refresh()
+	_back_to_world()
+
+
+func _die() -> void:
+	_drop_overlay()
+	fight = null
+	mode = Mode.DEAD
+	_store.remove(SLOT + "_suspend")
+	_store.remove(SLOT + "_recovery")
+	_show_panel(tr("death.title"), tr("death.text"), [
+		{"id": "return", "text": tr("death.return")}, {"id": "menu", "text": tr("death.menu")},
+	], _on_death_choice, Mode.DEAD)
+
+
+func _on_death_choice(id: String) -> void:
+	var saved: Session = Session.from_snapshot(_store.read(SLOT)) if id == "return" else null
+	if saved == null:
+		left.emit()
+		return
+	_close_panel()
+	_before = {}
+	session = saved
+	remove_child(view)
+	view.queue_free()
+	_ready()
+
+
+func _show_overlay(next: CanvasLayer) -> void:
+	overlay = next
+	add_child(next)
+
+
+func _drop_overlay() -> void:
+	if overlay != null:
+		overlay.queue_free()
+		overlay = null
+
+
+func _back_to_world() -> void:
+	_drop_overlay()
+	_before = {}
+	mode = Mode.EXPLORE
+	view.rebuild()
+
+
+# --- Panels ---
+
+
+func _show_panel(title: String, body: String, items: Array[Dictionary], handler: Callable, next: Mode = Mode.PANEL) -> void:
+	if panel == null:
+		panel = PanelView.new()
+		panel.layer = 8
+		panel.chosen.connect(func(id: String) -> void: _on_panel.call(id))
+		add_child(panel)
+	_on_panel = handler
+	mode = next
+	view.set_prompt("")
+	panel.display(title, body, items)
+
+
+func _close_panel() -> void:
+	if panel != null:
+		panel.queue_free()
+		panel = null
+	mode = Mode.FIGHT if fight != null else Mode.EXPLORE
+	if fight != null:
+		(overlay as CombatView).refocus()
+
+
+func _open_pause() -> void:
+	_show_panel(tr("menu.pause"), "", [
+		{"id": "close", "text": tr("menu.resume")}, {"id": "quit", "text": tr("menu.save_quit")},
+	], _on_pause_choice)
+
+
+func _on_pause_choice(id: String) -> void:
+	if id == "close":
+		_close_panel()
+	elif suspend():
+		left.emit()
+	else:
+		_show_panel(tr("menu.pause"), tr("save.failed"), [{"id": "close", "text": tr("menu.resume")}], _on_pause_choice)
+
+
+func _open_refuge() -> void:
+	var items: Array[Dictionary] = [
+		{"id": "save", "text": tr("refuge.save"), "off": session.bag.count(SAVE_PRICE) == 0},
+		{"id": "sleep", "text": tr("refuge.sleep")},
+	]
+	for recipe: String in ContentLoader.recipes():
+		if session.crafting.remembered(recipe) and session.bag.has_all(ContentLoader.recipes()[recipe]["needs"]):
+			items.append({"id": "make:" + recipe, "text": "%s: %s" % [tr("refuge.craft"), tr("item." + recipe)]})
+	items.append({"id": "close", "text": tr("menu.close")})
+	_show_panel(tr("refuge.title"), tr("toast.no_oil") if session.bag.count(SAVE_PRICE) == 0 else "", items, _on_refuge_choice)
+
+
+func _on_refuge_choice(id: String) -> void:
+	match id:
+		"save":
+			_true_save()
+		"sleep":
+			session.survival.sleep()
+			view.toast(tr("toast.slept"))
+		"close":
+			pass
+		_:
+			var recipe: String = id.trim_prefix("make:")
+			if session.crafting.craft(ContentLoader.recipes()[recipe]["needs"], session.bag) != "":
+				view.toast(tr("toast.made").format({"item": tr("item." + recipe)}))
+	_close_panel()
+
+
+## The flask is spent only when the file is safely in place.
+func _true_save() -> void:
+	if not session.bag.remove(SAVE_PRICE):
+		return
+	if _store.write(SLOT, session.snapshot()) == SaveStore.Result.OK:
+		_store.remove(SLOT + "_recovery")
+		view.toast(tr("toast.saved"))
+	else:
+		session.bag.add(SAVE_PRICE)
+		view.toast(tr("save.failed"))
+
+
+func _open_grave() -> void:
+	var items: Array[Dictionary] = []
+	for id: String in _carried_names():
+		items.append({"id": id, "text": tr("ash." + id)})
+	if items.is_empty():
+		view.toast(tr("toast.no_names"))
+		return
+	items.append({"id": "", "text": tr("menu.close")})
+	_show_panel(tr("grave.title"), tr("grave.text"), items, _on_grave_choice)
+
+
+func _on_grave_choice(id: String) -> void:
+	if id != "" and session.register.bury(id):
+		session.quests.refresh()
+		view.toast(tr("toast.buried").format({"name": tr("ash." + id)}))
+	_close_panel()
+
+
+func _open_status() -> void:
+	var life: Survival = session.survival
+	var lines: PackedStringArray = [tr("status.gauges").format({
+		"blood": session.body.blood, "vigour": roundi(life.vigour), "cap": roundi(life.vigour_cap()),
+		"hunger": roundi(life.hunger), "mind": roundi(life.mind), "fuel": roundi(session.lantern.fuel),
+	})]
+	for part: StringName in HeroBody.PARTS:
+		if session.body.wounds[part] != HeroBody.Wound.NONE:
+			lines.append(tr("status.wound_%d" % session.body.wounds[part]).format({"part": tr("part." + part)}))
+		if session.body.scars.has(part):
+			lines.append(tr("status.scar").format({"part": tr("part." + part)}))
+	if life.infected:
+		lines.append(tr("status.infected"))
+	var items: Array[Dictionary] = []
+	var bag: Dictionary[String, int] = session.bag.contents()
+	for id: String in bag:
+		if ContentLoader.items()[id].has("use"):
+			items.append({"id": "use:" + id, "text": tr("status.use").format({"item": tr("item." + id), "amount": bag[id]})})
+		else:
+			lines.append("%s ×%d. %s" % [tr("item." + id), bag[id], tr("item.%s.text" % id)])
+	for id: String in _carried_names():
+		items.append({"id": "burn:" + id, "text": tr("status.burn").format({"name": tr("ash." + id)})})
+	items.append({"id": "close", "text": tr("menu.close")})
+	_show_panel(tr("status.title"), "\n".join(lines), items, _on_status_choice)
+
+
+func _on_status_choice(id: String) -> void:
+	var words: PackedStringArray = id.split(":")
+	match words[0]:
+		"use":
+			var wounded: Array[StringName] = HeroBody.PARTS.filter(func(part: StringName) -> bool: return session.body.wounds[part] == HeroBody.Wound.HEAVY)
+			session.use_item(words[1], wounded[0] if wounded.size() > 0 else &"")
+			_open_status()
+		"burn":
+			_show_panel(tr("status.burn_title"), tr("status.burn_warning").format({"name": tr("ash." + words[1])}), [
+				{"id": "close", "text": tr("menu.back")}, {"id": "burn_now:" + words[1], "text": tr("status.burn_yes")},
+			], _on_status_choice)
+		"burn_now":
+			session.burn_name(words[1])
+			_close_panel()
+			world.refresh_foes()
+			view.rebuild()
+			view.toast(tr("toast.burned"))
+		_:
+			_close_panel()
+
+
+## Command line screenshots: a room id, "dialogue", "fight", "status" or "refuge".
+func show_for_picture(scene: String) -> void:
+	settings_for_picture()
+	if ContentLoader.rooms().has(scene):
+		world.enter(scene, Vector2.ZERO)
+		_enter_room()
+	match scene:
+		"dialogue":
+			_start_dialogue("oska")
+		"fight":
+			world.enter("forest", Vector2.ZERO)
+			_start_fight(world.foes[0], true)
+		"status":
+			session.register.take("marta_fell", _all_names())
+			session.body.wounds[&"left_arm"] = HeroBody.Wound.HEAVY
+			_open_status()
+		"refuge":
+			_open_refuge()
+
+
+func settings_for_picture() -> void:
+	_settings.text_speed = "instant"

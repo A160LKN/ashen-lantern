@@ -1,6 +1,6 @@
 {
   "keeper_house": {
-    "name_key": "room.keeper_house", "lit": true, "start": [6, 6],
+    "name_key": "room.keeper_house", "ground": "boards", "lit": true, "start": [6, 6],
     "rows": [
       "####################",
       "####################",
@@ -20,7 +20,7 @@
     }
   },
   "village": {
-    "name_key": "room.village", "start": [3, 5],
+    "name_key": "room.village", "ground": "earth", "start": [3, 5],
     "rows": [
       "####################",
       "#######.#####.######",
@@ -44,7 +44,7 @@
     }
   },
   "oska_house": {
-    "name_key": "room.oska_house", "lit": true, "start": [9, 6],
+    "name_key": "room.oska_house", "ground": "boards", "lit": true, "start": [9, 6],
     "rows": [
       "####################",
       "####################",
@@ -64,7 +64,7 @@
     }
   },
   "forest": {
-    "name_key": "room.forest", "start": [2, 5],
+    "name_key": "room.forest", "ground": "earth", "start": [2, 5],
     "rows": [
       "####################",
       "####..o......#.#####",
@@ -91,7 +91,7 @@
     }
   },
   "collier_hut": {
-    "name_key": "room.collier_hut", "start": [9, 6],
+    "name_key": "room.collier_hut", "ground": "boards", "start": [9, 6],
     "rows": [
       "####################",
       "####################",
@@ -110,6 +110,7 @@
       "marta": {"type": "ash", "at": [9, 3], "name": "marta_fell"},
       "resin": {"type": "pickup", "at": [12, 4], "item": "resin", "amount": 2},
       "charcoal": {"type": "pickup", "at": [6, 6], "item": "charcoal", "amount": 4},
+      "collier": {"type": "foe", "enemy": "faceless_collier", "at": [8, 4], "patrol": [[8, 4], [11, 4]], "when": "forgotten.marta_fell"},
       "hatch": {"type": "pickup", "at": [11, 6], "item": "oil_flask", "amount": 2, "testimony": "marta_fell"}
     }
   }

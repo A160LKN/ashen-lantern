@@ -48,7 +48,7 @@ func open_caught() -> Array[CombatEvent]:
 	_check_finish()
 	if outcome == Outcome.RUNNING:
 		_plan()
-	return _take_events()
+	return take_events()
 
 
 # --- What the player may know ---
@@ -134,13 +134,20 @@ func flare() -> bool:
 	return true
 
 
+func can_flare() -> bool:
+	return can_minor() and not _flare_used and lantern.fuel >= Lantern.FLARE_COST
+
+
+func can_name(enemy: int) -> bool:
+	var naming: Dictionary = enemies[enemy].definition.get("naming", {})
+	return can_minor() and enemies[enemy].active() and naming.get("needs", "") in known
+
+
 ## Naming needs knowledge gained outside the fight.
 func say_name(enemy: int) -> bool:
-	if not can_minor() or not enemies[enemy].active():
+	if not can_name(enemy):
 		return false
-	var naming: Dictionary = enemies[enemy].definition.get("naming", {})
-	if naming.is_empty() or not naming["needs"] in known:
-		return false
+	var naming: Dictionary = enemies[enemy].definition["naming"]
 	_minor_left -= 1
 	if naming.has("after_losing") and enemies[enemy].has_part(StringName(naming["after_losing"])):
 		_emit(CombatEvent.Kind.NAME_IGNORED, enemy)
@@ -204,7 +211,7 @@ func flee() -> Array[CombatEvent]:
 	hero.lose_blood(cost)
 	_emit(CombatEvent.Kind.FLED, CombatEvent.HERO, &"", cost)
 	_end(Outcome.DEAD if hero.is_dead() else Outcome.FLED)
-	return _take_events()
+	return take_events()
 
 
 # --- Resolution ---
@@ -245,7 +252,7 @@ func _finish_round() -> Array[CombatEvent]:
 	if outcome == Outcome.RUNNING:
 		round_number += 1
 		_plan()
-	return _take_events()
+	return take_events()
 
 
 func _resolve_enemy(index: int) -> void:
@@ -362,7 +369,9 @@ func _emit(kind: CombatEvent.Kind, enemy: int = CombatEvent.HERO, part: StringNa
 	_events.append(CombatEvent.make(kind, enemy, part, amount, detail))
 
 
-func _take_events() -> Array[CombatEvent]:
+
+## Events of minor actions wait here until someone asks.
+func take_events() -> Array[CombatEvent]:
 	var out: Array[CombatEvent] = _events
 	_events = []
 	return out

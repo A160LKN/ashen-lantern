@@ -18,6 +18,9 @@ static func install() -> void:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 			_bind(action, KEYS[action])
+	# The engine uses Tab to move the focus, which would swallow the status key.
+	for action: StringName in [&"ui_focus_next", &"ui_focus_prev"]:
+		InputMap.action_erase_events(action)
 	for action: StringName in MENU_KEYS:
 		if InputMap.action_get_events(action).all(func(event: InputEvent) -> bool: return not _is_key(event, MENU_KEYS[action][0])):
 			_bind(action, MENU_KEYS[action])

@@ -1,57 +1,92 @@
 class_name DialogueView
 extends CanvasLayer
-## Spike dialogue: silhouettes instead of portraits, native-resolution text.
+## Shows a DialogueRunner: placeholder busts, typed text and choices.
 
-const LINES: Array[Array] = [
-	["name.vedan", "dlg.vedan.soup.1"],
-	["name.ishtra", "dlg.vedan.soup.2"],
-	["name.vedan", "dlg.vedan.soup.3"],
-	["name.ishtra", "dlg.vedan.soup.4"],
-	["name.vedan", "dlg.vedan.soup.5"],
-]
+signal finished
 
-var _index: int = 0
-var _speaker: Label = Label.new()
-var _text: Label = Label.new()
+var runner: DialogueRunner
+var _letters_per_second: float
+var _shown: float = 0.0
+var _speaker: Label = UiKit.label(22, UiKit.FLAME)
+var _text: Label = UiKit.label(28, UiKit.TEXT)
+var _list: MenuList = MenuList.new()
 var _portraits: Dictionary[String, PortraitPlaceholder] = {}
 
 
+func _init(dialogue: DialogueRunner, other: String, letters_per_second: float) -> void:
+	runner = dialogue
+	_letters_per_second = letters_per_second
+	layer = 5
+	_add_portrait("ishtra", 0.02, 1.0)
+	_add_portrait(other, 0.7, -1.0)
+
+
 func _ready() -> void:
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0.01, 0.012, 0.02, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dim: ColorRect = UiKit.sheet(0, 0, 1, 1, Color(0.01, 0.012, 0.02, 0.5))
 	add_child(dim)
-	_add_portrait("name.ishtra", 0.02, 1.0)
-	_add_portrait("name.vedan", 0.7, -1.0)
-	var panel: ColorRect = ColorRect.new()
-	panel.color = Color("0d0e12")
-	panel.anchor_top = 0.72
-	panel.anchor_right = 1.0
-	panel.anchor_bottom = 1.0
+	move_child(dim, 0)
+	var panel: ColorRect = UiKit.sheet(0, 0.68, 1, 1, Color("0d0e12"))
 	add_child(panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.anchor_left = 0.2
-	box.anchor_right = 0.8
+	box.anchor_left = 0.18
+	box.anchor_right = 0.82
 	box.anchor_bottom = 1.0
-	box.offset_top = 22.0
+	box.offset_top = 16.0
 	panel.add_child(box)
-	_speaker.add_theme_font_size_override("font_size", 22)
-	_speaker.add_theme_color_override("font_color", Color("ffc46b"))
-	_text.add_theme_font_size_override("font_size", 28)
-	_text.add_theme_color_override("font_color", Color("d8d2c4"))
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_speaker)
-	box.add_child(_text)
-	_show_line()
+	for part: Control in [_speaker, _text, _list]:
+		box.add_child(part)
+	_list.chosen.connect(_on_chosen)
+	_show_step()
 
 
-## Returns false when the conversation is over.
-func advance() -> bool:
-	if _index + 1 >= LINES.size():
-		return false
-	_index += 1
-	_show_line()
-	return true
+func _process(delta: float) -> void:
+	if _text.visible_characters < 0:
+		return
+	_shown += delta * _letters_per_second
+	_text.visible_characters = int(_shown)
+	if _shown >= _text.text.length():
+		_text.visible_characters = -1
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	var clicked: bool = click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT
+	if not (clicked or event.is_action_pressed(&"interact")) or runner.step != DialogueRunner.Step.LINE:
+		return
+	get_viewport().set_input_as_handled()
+	if _text.visible_characters >= 0:
+		_text.visible_characters = -1
+		return
+	runner.advance()
+	_show_step()
+
+
+func _on_chosen(id: String) -> void:
+	runner.choose(id.to_int())
+	_show_step()
+
+
+func _show_step() -> void:
+	_list.visible = runner.step == DialogueRunner.Step.CHOICES
+	_text.visible = not _list.visible
+	match runner.step:
+		DialogueRunner.Step.END:
+			finished.emit()
+		DialogueRunner.Step.LINE:
+			_speaker.text = tr("name." + runner.who)
+			_text.text = tr(runner.key)
+			_shown = 0.0
+			_text.visible_characters = 0 if _letters_per_second > 0.0 else -1
+			_light_speaker(runner.who)
+		DialogueRunner.Step.CHOICES:
+			_speaker.text = tr("name.ishtra")
+			_light_speaker("ishtra")
+			var items: Array[Dictionary] = []
+			for i: int in runner.choices.size():
+				var tag: String = runner.choices[i]["tag"]
+				var reason: String = "" if tag == "" else "  [%s]" % tr("tag." + tag)
+				items.append({"id": str(i), "text": tr(runner.choices[i]["key"]) + reason})
+			_list.show_items(items)
 
 
 func _add_portrait(speaker: String, left: float, facing: float) -> void:
@@ -59,15 +94,12 @@ func _add_portrait(speaker: String, left: float, facing: float) -> void:
 	portrait.facing = facing
 	portrait.anchor_left = left
 	portrait.anchor_right = left + 0.28
-	portrait.anchor_top = 0.12
-	portrait.anchor_bottom = 0.72
+	portrait.anchor_top = 0.08
+	portrait.anchor_bottom = 0.68
 	add_child(portrait)
 	_portraits[speaker] = portrait
 
 
-func _show_line() -> void:
-	var speaker: String = LINES[_index][0]
-	_speaker.text = speaker
-	_text.text = LINES[_index][1]
+func _light_speaker(speaker: String) -> void:
 	for key: String in _portraits:
 		_portraits[key].modulate = Color.WHITE if key == speaker else Color(0.4, 0.42, 0.5)

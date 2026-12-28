@@ -1,0 +1,163 @@
+keys,ru,en
+menu.continue,Продолжить,Continue
+menu.resume,Вернуться в игру,Back to the game
+menu.save_quit,Сохранить и выйти в меню,Save and leave to the menu
+menu.fullscreen_on,Экран: полный,Screen: full
+menu.fullscreen_off,Экран: окно,Screen: window
+menu.speed_slow,Текст: медленно,Text: slow
+menu.speed_normal,Текст: обычно,Text: normal
+menu.speed_instant,Текст: сразу,Text: instant
+menu.back,Назад,Back
+menu.close,Закрыть,Close
+menu.pause,Пауза,Paused
+menu.notice,"В игре есть насилие, телесный ужас, горе, смерть и потеря памяти.","This game contains violence, body horror, grief, death and memory loss."
+menu.new_again,Начать заново,Begin again
+menu.new_warning,"Прежнее прохождение будет стёрто. Вернуть его нельзя.","The previous journey will be erased. It cannot be brought back."
+menu.erase,Стереть и начать,Erase it and begin
+save.backup,"Последняя запись повреждена. Загружена предыдущая, повреждённый файл сохранён рядом.","The last save is damaged. The one before it was loaded; the damaged file was kept."
+save.damaged,"Запись повреждена, целой копии нет. Файлы не тронуты.","The save is damaged and no good copy exists. The files were left as they are."
+save.too_new,Запись сделана в более новой версии игры.,The save comes from a newer version of the game.
+save.failed,"Не удалось записать: нет места или нет доступа к папке.","Could not save: the disk is full or the folder is not writable."
+room.keeper_house,Дом Хранителя,Keeper's House
+room.village,Подзолье,Underash
+room.oska_house,Дом Оски,Oska's House
+room.forest,Тлеющий лес,Smouldering Forest
+room.collier_hut,Хижина угольщиков,Colliers' Hut
+prompt.npc,{key} — говорить,{key} — talk
+prompt.pickup,{key} — взять,{key} — take
+prompt.ash,{key} — прочесть имя,{key} — read the name
+prompt.refuge,{key} — к огню,{key} — to the fire
+prompt.grave,{key} — похоронить,{key} — bury
+prompt.ambush,{key} — напасть первой,{key} — strike first
+toast.took,"{item}, {amount}","{item}, {amount}"
+toast.bag_full,"Сумка полна. {item} остаётся здесь.","The bag is full. {item} stays here."
+toast.ash,"{name}. Теперь её несу я.","{name}. I carry this one now."
+toast.names_full,"Больше четырёх имён мне не унести.","I can't carry more than four names."
+toast.no_names,Хоронить некого.,There is no one to bury.
+toast.buried,"{name}. Земля приняла.","{name}. The ground has taken them."
+toast.burned,"Был человек. Девяносто секунд его света.","There was someone. Ninety seconds of their light."
+toast.sortie,"Вылазка окончена. Прошёл день.","The sortie is over. A day has passed."
+toast.scar,"Рану не лечили. Теперь это шрам.","The wound went untreated. It is a scar now."
+toast.saved,"Масло осталось гореть здесь. Записано.","The oil stays here, burning. Written down."
+toast.no_oil,"Огню нечего оставить: нужна фляга масла.","Nothing to leave the fire: it wants a flask of oil."
+toast.slept,"Я проснулась и пересчитала ступени. Все на месте.","I woke and counted the steps. All of them are there."
+toast.made,Сделано: {item}.,Made: {item}.
+refuge.title,Огонь,The Fire
+refuge.save,Оставить флягу масла и записать,Leave a flask of oil and write
+refuge.sleep,Спать,Sleep
+refuge.craft,Делать,Make
+grave.title,Могила,A Grave
+grave.text,Кого оставить здесь?,Who stays here?
+status.title,Состояние,Condition
+status.gauges,"Кровь {blood} · Силы {vigour} из {cap} · Голод {hunger} · Рассудок {mind} · Масло {fuel}","Blood {blood} · Vigour {vigour} of {cap} · Hunger {hunger} · Mind {mind} · Oil {fuel}"
+status.infected,Заражение.,Infected.
+status.use,Применить: {item} ×{amount},Use: {item} ×{amount}
+status.burn,Сжечь: {name},Burn: {name}
+status.burn_title,Сжечь имя,Burn a Name
+status.burn_warning,"{name}. Человека забудут все. Навсегда.","{name}. Everyone will forget this person. For good."
+status.burn_yes,Сжечь,Burn
+status.wound_1,"{part}: лёгкая рана","{part}: light wound"
+status.wound_2,"{part}: тяжёлая рана","{part}: heavy wound"
+status.wound_3,"{part}: потеряна","{part}: lost"
+status.scar,"{part}: шрам","{part}: scar"
+status.bleeding,кровотечение,bleeding
+status.burning,ожог,burning
+status.stunned,ошеломление,stunned
+death.title,Темно,It Is Dark
+death.text,"Где-то наверху огонь ещё горит. Кто-то назовёт меня снова.","Somewhere above the fire still burns. Someone will name me again."
+death.return,Вернуться к огню,Return to the fire
+death.menu,В меню,To the menu
+light.0,закрыт,shut
+light.1,тихий,low
+light.2,открыт,open
+part.head,голова,head
+part.torso,корпус,torso
+part.left_arm,левая рука,left arm
+part.right_arm,правая рука,right arm
+part.left_leg,левая нога,left leg
+part.right_leg,правая нога,right leg
+part.legs,лапы,legs
+part.arms,руки,arms
+part.hands,кисти,hands
+part.sword_arm,рука с мечом,sword arm
+part.shield_arm,рука со щитом,shield arm
+part.censer_arm,рука с кадилом,censer arm
+part.hook_arm,рука с крюком,hook arm
+part.heart,сердце,heart
+part.trunk,ствол,trunk
+part.root_arm,корневая рука,root arm
+part.spore_sacs,мешки со спорами,spore sacs
+enemy.ember_dog,Тлеющий пёс,Ember Dog
+enemy.bone_guard,Костяной страж,Bone Guard
+enemy.faceless_collier,Угольщик без лица,Faceless Collier
+enemy.renegade_lamplighter,Фонарщик-отступник,Renegade Lamplighter
+enemy.hushed,Молчальник,The Hushed
+enemy.blight_mother,Матка Тлени,Blight Mother
+act.bite,укус,bite
+act.leap,прыжок,leap
+act.slash,удар мечом,slash
+act.cleave,рубящий удар,cleave
+act.shove,толчок щитом,shield shove
+act.grab,захват,grab
+act.coals,горсть углей,handful of coals
+act.stagger,слепой удар,blind swing
+act.snuff,гасит свет,snuffs the light
+act.censer,удар кадилом,censer swing
+act.hook,крюк,hook
+act.claw,когти,claws
+act.press,давит телом,presses in
+act.lash,хлещет корнем,root lash
+act.spores,споры,spores
+act.crush,сокрушает,crush
+combat.intent_exact,": {action}. Цель: {part}, около {damage}.",": {action}. Aims at the {part}, about {damage}."
+combat.intent_kind,": {action}.",": {action}."
+combat.intent_none,": нечем бить.",": nothing left to strike with."
+combat.intent_sound,": не видно. Слышно дыхание.",": out of sight. You hear breathing."
+combat.maiming_now,Этот удар калечит!,This blow maims!
+combat.maiming_next,"Следующий удар будет калечащим.","The next blow will be a maiming one."
+combat.state,"Раунд {round} · Кровь {blood} · Силы {stamina} · Фонарь {light}, масло {fuel}","Round {round} · Blood {blood} · Stamina {stamina} · Lantern {light}, oil {fuel}"
+combat.strike,Ударить (силы 2),Strike (stamina 2)
+combat.heavy,Ударить изо всех сил (силы 6),Strike with everything (stamina 6)
+combat.guard,Закрыть часть тела (силы 1),Guard a body part (stamina 1)
+combat.brace,Упереться (силы 1),Brace (stamina 1)
+combat.more,"Свет, вещи, слова, бегство","Light, items, words, escape"
+combat.light_0,Закрыть фонарь,Shut the lantern
+combat.light_1,Тихий свет (масло 1 за раунд),Low light (1 oil a round)
+combat.light_2,Открыть фонарь (масло 5 за раунд),Open the lantern (5 oil a round)
+combat.flare,Вспышка (масло 30),Flare (30 oil)
+combat.back_step,Отступить на шаг (силы 1),Step back (stamina 1)
+combat.name,Назвать по имени: {enemy},Call by name: {enemy}
+combat.flee,"Бежать. Цена: {cost} крови.","Run. The price is {cost} blood."
+combat.no_flee,Бежать не на чем или нет сил.,No legs or no strength to run.
+combat.done_1,Тихо. Идти дальше.,Quiet. Move on.
+combat.done_2,Опустить оружие.,Lower the weapon.
+combat.done_3,Отдышаться.,Catch your breath.
+combat.done_4,Темно.,It is dark.
+event.light_0,Фонарь закрыт.,The lantern is shut.
+event.light_1,Тихий свет.,Low light.
+event.light_2,Фонарь открыт.,The lantern is open.
+event.flare,Вспышка.,A flare.
+event.hero_hit,"{enemy}, {part}: −{amount}.","{enemy}, {part}: −{amount}."
+event.hero_miss,"Мимо. {enemy}, {part}: был шанс {amount}%.","Missed. {enemy}, {part}: the chance was {amount}%."
+event.part_lost,"{enemy}, {part}: больше не действует.","{enemy}, {part}: gone."
+event.enemy_down,{enemy} падает.,{enemy} falls.
+event.enemy_spared,{enemy} отступает.,{enemy} steps away.
+event.enemy_hit,"{enemy}: {action}. {part}, кровь −{amount}.","{enemy}: {action}. {part}, blood −{amount}."
+event.enemy_miss,{enemy} промахивается.,{enemy} misses.
+event.idle_stunned,{enemy} ошеломлён и пропускает ход.,{enemy} is stunned and loses the turn.
+event.idle_disarmed,"{enemy} бьёт тем, чего уже нет.",{enemy} strikes with what is no longer there.
+event.wound_light,"Лёгкая рана: {part}.","Light wound: {part}."
+event.wound_heavy,"Тяжёлая рана: {part}.","Heavy wound: {part}."
+event.limb_lost,"Потеряна: {part}.","Lost: {part}."
+event.status,"Состояние: {status}.","Condition: {status}."
+event.status_damage,"{status}: кровь −{amount}.","{status}: blood −{amount}."
+event.light_stolen,{enemy} крадёт свет.,{enemy} steals the light.
+event.item_used,Использовано: {item}.,Used: {item}.
+event.named,{enemy} слышит своё имя.,{enemy} hears its name.
+event.name_ignored,"{enemy} слышит имя, но ещё не слушает.","{enemy} hears the name but is not listening yet."
+event.fled,"Она бежит. Кровь −{amount}.","She runs. Blood −{amount}."
+tag.truth,правда,truth
+tag.lie,ложь,lie
+tag.ash,пепел в сумке,the ash in your bag
+tag.village,просьба соседей,the neighbours' request
+tag.gap,имени нет,there is no name

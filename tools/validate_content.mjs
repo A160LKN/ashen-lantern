@@ -48,7 +48,7 @@ for (const file of walk(path.join(root, 'content/localization'), '.csv')) {
   }
 }
 for (const { file, text } of allCode)
-  for (const [, key] of text.matchAll(/"((?:menu|dlg|name|hint)\.[a-z0-9_.]+)"/g)) if (!keys.has(key)) errors.push(`${file}: unknown text key ${key}`);
+  for (const [, key] of text.matchAll(/"((?:menu|dlg|name|hint|save|room|prompt|toast|refuge|grave|status|death|combat|event)\.[a-z0-9_.]+)"/g)) if (!keys.has(key) && !/[._]$/.test(key)) errors.push(`${file}: unknown text key ${key}`);
 
 const enemies = JSON.parse(fs.readFileSync(path.join(root, 'content/enemies/enemies.json'), 'utf8'));
 const HERO_PARTS = ['head', 'torso', 'left_arm', 'right_arm', 'left_leg', 'right_leg'];
