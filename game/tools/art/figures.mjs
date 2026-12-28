@@ -34,7 +34,13 @@ const rows = Object.entries(DIRECTIONS).map(([direction, yaw]) => {
 	return poses.map((pose, i) => frame(`ishtra_${direction}_${i}`, { yaw, ...pose }, 'res://tools/heroine/heroine.gdshader'));
 });
 sheets.push({ out: 'art/figures/ishtra', frame: FRAME, rows });
-for (const [who, name] of ['bram', 'pim', 'lars'].entries()) {
+const only = process.argv.slice(3);
+if (only.length > 0) {
+	jobs.length = 0;
+	sheets.length = 0;
+}
+for (const [who, name] of ['bram', 'pim', 'lars', 'vedan', 'oska', 'hald'].entries()) {
+	if (only.length > 0 && !only.includes(name)) { continue; }
 	const row = [0, 0.02].map((breath, i) => frame(`${name}_${i}`, { yaw: who === 1 ? 0.35 : -0.3, who, breath }, 'res://tools/art/folk.gdshader'));
 	sheets.push({ out: `art/figures/${name}`, frame: FRAME, rows: [row] });
 }

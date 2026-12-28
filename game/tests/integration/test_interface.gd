@@ -67,3 +67,15 @@ func test_the_painted_dog_shows_every_part_it_can_lose() -> void:
 			foe.integrity[part] = 0.0
 			assert_eq(FightStage.state_of(foe, part), 3)
 		assert_true(ResourceLoader.exists(FightStage.FOLDER + id + "_m.png"))
+
+
+func test_every_room_and_everything_in_it_is_painted() -> void:
+	var rooms: Dictionary = ContentLoader.rooms()
+	for id: String in rooms:
+		assert_true(RoomArt.is_finished(id), id)
+		for thing_id: String in rooms[id]["things"]:
+			var thing: Dictionary = rooms[id]["things"][thing_id]
+			if thing["type"] == "npc":
+				assert_true(Figure.exists(thing["dialogue"]), thing_id)
+			elif thing["type"] != "foe":
+				assert_true(ResourceLoader.exists(RoomArt.PROPS + str(thing.get("look", "?")) + "_n.png"), id + "/" + thing_id)

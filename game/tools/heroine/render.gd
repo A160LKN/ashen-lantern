@@ -29,8 +29,8 @@ func _render(job: Dictionary, shader: Shader) -> void:
 	for key: String in values:
 		var value: Variant = values[key]
 		if value is Array:
-			value = Vector3(value[0], value[1], value[2]) if value.size() == 3 else Vector2(value[0], value[1])
-		elif key in ["only", "debug", "who"]:
+			value = [Vector2(value[0], value[1]), Vector3(value[0], value[1], value[-1]), Vector4(value[0], value[1], value[-2], value[-1])][value.size() - 2]
+		elif key in ["only", "debug", "who", "prop"]:
 			value = int(value)
 		material.set_shader_parameter(key, value)
 	for key: String in job.get("textures", {}):

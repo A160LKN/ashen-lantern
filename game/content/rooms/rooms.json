@@ -16,7 +16,7 @@
     ],
     "exits": [{"at": [15, 5], "to": "village", "arrive": [2, 5]}, {"at": [15, 6], "to": "village", "arrive": [2, 6]}],
     "things": {
-      "stove": {"type": "refuge", "at": [9, 3]},
+      "stove": {"type": "refuge", "at": [9, 3], "look": "stove"},
       "vedan": {"type": "npc", "at": [12, 5], "dialogue": "vedan"}
     }
   },
@@ -41,7 +41,7 @@
       {"at": [19, 4], "to": "forest", "arrive": [2, 4]}, {"at": [19, 5], "to": "forest", "arrive": [2, 5]}, {"at": [19, 6], "to": "forest", "arrive": [2, 6]}
     ],
     "things": {
-      "grave": {"type": "grave", "at": [13, 2]}
+      "grave": {"type": "grave", "at": [13, 2], "look": "grave"}
     }
   },
   "oska_house": {
@@ -109,9 +109,9 @@
     ],
     "exits": [],
     "things": {
-      "climb": {"type": "way", "at": [4, 4], "to": "well_yard", "arrive": [10, 5]},
-      "bowls": {"type": "sign", "at": [5, 6], "text": "sign.bowls"},
-      "scratches": {"type": "sign", "at": [10, 3], "text": "sign.scratches", "fact": "lars.known", "light": "dark"},
+      "climb": {"type": "way", "at": [4, 4], "look": "ladder_mine", "to": "well_yard", "arrive": [10, 5]},
+      "bowls": {"type": "sign", "at": [5, 6], "look": "bowls", "text": "sign.bowls"},
+      "scratches": {"type": "sign", "at": [10, 3], "look": "scratches", "text": "sign.scratches", "fact": "lars.known", "light": "dark"},
       "bram_below": {"type": "npc", "at": [6, 5], "dialogue": "bram", "when": "bram.told == \"together\" and !lars.up and !lars.gone"},
       "lars": {"type": "npc", "at": [15, 4], "dialogue": "lars", "light": "dark", "when": "!lars.gone and !lars.up"},
       "lit_lars": {"type": "foe", "enemy": "hushed", "at": [15, 4], "patrol": [[15, 4], [13, 6], [14, 3]], "light": "lit", "when": "!lars.gone and !lars.up and bram.told != \"together\""}
@@ -139,11 +139,11 @@
     ],
     "things": {
       "dog": {"type": "foe", "enemy": "ember_dog", "at": [10, 4], "patrol": [[10, 4], [13, 6], [9, 7]]},
-      "dog_fat": {"type": "pickup", "at": [11, 5], "item": "fat", "amount": 1, "when": "room.forest.dog == 1"},
-      "rope": {"type": "pickup", "at": [16, 2], "item": "rope", "amount": 1},
-      "moss": {"type": "pickup", "at": [6, 2], "item": "moss", "amount": 2},
-      "sticks": {"type": "pickup", "at": [8, 8], "item": "stick", "amount": 2},
-      "shirt": {"type": "pickup", "at": [17, 7], "item": "cloth", "amount": 3}
+      "dog_fat": {"type": "pickup", "at": [11, 5], "look": "fat", "item": "fat", "amount": 1, "when": "room.forest.dog == 1"},
+      "rope": {"type": "pickup", "at": [16, 2], "look": "rope_coil", "item": "rope", "amount": 1},
+      "moss": {"type": "pickup", "at": [6, 2], "look": "moss", "item": "moss", "amount": 2},
+      "sticks": {"type": "pickup", "at": [8, 8], "look": "sticks", "item": "stick", "amount": 2},
+      "shirt": {"type": "pickup", "at": [17, 7], "look": "shirt", "item": "cloth", "amount": 3}
     }
   },
   "collier_hut": {
@@ -163,11 +163,11 @@
     ],
     "exits": [{"at": [9, 8], "to": "forest", "arrive": [14, 2]}],
     "things": {
-      "marta": {"type": "ash", "at": [9, 3], "name": "marta_fell"},
-      "resin": {"type": "pickup", "at": [12, 4], "item": "resin", "amount": 2},
-      "charcoal": {"type": "pickup", "at": [6, 6], "item": "charcoal", "amount": 4},
+      "marta": {"type": "ash", "at": [9, 3], "look": "ash", "name": "marta_fell"},
+      "resin": {"type": "pickup", "at": [12, 4], "look": "resin", "item": "resin", "amount": 2},
+      "charcoal": {"type": "pickup", "at": [6, 6], "look": "charcoal", "item": "charcoal", "amount": 4},
       "collier": {"type": "foe", "enemy": "faceless_collier", "at": [8, 4], "patrol": [[8, 4], [11, 4]], "when": "forgotten.marta_fell"},
-      "hatch": {"type": "pickup", "at": [11, 6], "item": "oil_flask", "amount": 2, "testimony": "marta_fell"}
+      "hatch": {"type": "pickup", "at": [11, 6], "look": "flasks", "item": "oil_flask", "amount": 2, "testimony": "marta_fell"}
     }
   },
   "kilns": {
@@ -187,16 +187,16 @@
     ],
     "exits": [{"at": [0, 5], "to": "forest", "arrive": [18, 4]}],
     "things": {
-      "names": {"type": "sign", "at": [6, 5], "text": "sign.kilns", "fact": "kilns.looked", "when": "!forgotten.garet_coal"},
-      "no_names": {"type": "sign", "at": [6, 5], "text": "sign.kilns_blank", "fact": "kilns.looked", "when": "forgotten.garet_coal"},
-      "garet": {"type": "ash", "at": [15, 5], "name": "garet_coal"},
-      "oil": {"type": "pickup", "at": [6, 2], "item": "oil_flask", "amount": 2},
-      "charcoal": {"type": "pickup", "at": [12, 7], "item": "charcoal", "amount": 3},
+      "names": {"type": "sign", "at": [6, 5], "look": "name_boards", "text": "sign.kilns", "fact": "kilns.looked", "when": "!forgotten.garet_coal"},
+      "no_names": {"type": "sign", "at": [6, 5], "look": "name_boards", "text": "sign.kilns_blank", "fact": "kilns.looked", "when": "forgotten.garet_coal"},
+      "garet": {"type": "ash", "at": [15, 5], "look": "ash", "name": "garet_coal"},
+      "oil": {"type": "pickup", "at": [6, 2], "look": "flasks", "item": "oil_flask", "amount": 2},
+      "charcoal": {"type": "pickup", "at": [12, 7], "look": "charcoal", "item": "charcoal", "amount": 3},
       "blight": {"type": "foe", "enemy": "blight", "at": [11, 4], "patrol": [[11, 4], [11, 8], [5, 7]]},
-      "front": {"type": "sign", "at": [10, 8], "text": "sign.collapse", "fact": "mine.looked", "when": "!mine.looked"},
-      "dug": {"type": "way", "at": [10, 8], "to": "mine_drift", "arrive": [3, 5], "vigour": 45, "fact": "mine.open", "when": "mine.looked and !mine.open"},
-      "cleared": {"type": "way", "at": [10, 8], "to": "mine_drift", "arrive": [3, 5], "when": "mine.open"},
-      "real_entrance": {"type": "way", "at": [14, 7], "to": "mine_drift", "arrive": [3, 5], "testimony": "garet_coal"}
+      "front": {"type": "sign", "at": [10, 8], "look": "adit_shut", "text": "sign.collapse", "fact": "mine.looked", "when": "!mine.looked"},
+      "dug": {"type": "way", "at": [10, 8], "look": "adit_shut", "to": "mine_drift", "arrive": [3, 5], "vigour": 45, "fact": "mine.open", "when": "mine.looked and !mine.open"},
+      "cleared": {"type": "way", "at": [10, 8], "look": "adit_open", "to": "mine_drift", "arrive": [3, 5], "when": "mine.open"},
+      "real_entrance": {"type": "way", "at": [14, 7], "look": "adit_open", "to": "mine_drift", "arrive": [3, 5], "testimony": "garet_coal"}
     }
   },
   "mine_drift": {
@@ -216,11 +216,11 @@
     ],
     "exits": [],
     "things": {
-      "out": {"type": "way", "at": [2, 5], "to": "kilns", "arrive": [9, 8]},
-      "tally": {"type": "sign", "at": [5, 3], "text": "sign.tally", "fact": "kilns.looked"},
-      "cradle": {"type": "sign", "at": [12, 3], "text": "sign.cradle", "fact": "known.secret.blight_mother_child", "light": "dark"},
+      "out": {"type": "way", "at": [2, 5], "look": "adit_open", "to": "kilns", "arrive": [9, 8]},
+      "tally": {"type": "sign", "at": [5, 3], "look": "tally", "text": "sign.tally", "fact": "kilns.looked"},
+      "cradle": {"type": "sign", "at": [12, 3], "look": "cradle", "text": "sign.cradle", "fact": "known.secret.blight_mother_child", "light": "dark"},
       "blight": {"type": "foe", "enemy": "blight", "at": [12, 5], "patrol": [[12, 5], [8, 5], [12, 7]], "light": "lit"},
-      "down": {"type": "way", "at": [18, 5], "to": "mine_nest", "arrive": [3, 5]}
+      "down": {"type": "way", "at": [18, 5], "look": "hole", "to": "mine_nest", "arrive": [3, 5]}
     }
   },
   "mine_nest": {
@@ -240,9 +240,9 @@
     ],
     "exits": [],
     "things": {
-      "out": {"type": "way", "at": [2, 5], "to": "mine_drift", "arrive": [17, 5]},
+      "out": {"type": "way", "at": [2, 5], "look": "adit_open", "to": "mine_drift", "arrive": [17, 5]},
       "mother": {"type": "foe", "enemy": "blight_mother", "at": [12, 5], "patrol": [[12, 5]]},
-      "oil": {"type": "pickup", "at": [15, 4], "item": "oil_flask", "amount": 3}
+      "oil": {"type": "pickup", "at": [15, 4], "look": "flasks", "item": "oil_flask", "amount": 3}
     }
   },
   "crypt_threshold": {
@@ -262,13 +262,13 @@
     ],
     "exits": [{"at": [0, 5], "to": "forest", "arrive": [12, 9]}],
     "things": {
-      "statues_lit": {"type": "sign", "at": [5, 3], "text": "sign.statues_lit", "light": "lit"},
-      "statues_dark": {"type": "sign", "at": [5, 3], "text": "sign.statues_dark", "light": "dark"},
-      "plate": {"type": "sign", "at": [8, 7], "text": "sign.plate", "fact": "known.name.bone_guard", "light": "dark"},
-      "rott": {"type": "ash", "at": [12, 7], "name": "captain_rott"},
+      "statues_lit": {"type": "sign", "at": [5, 3], "look": "plate", "text": "sign.statues_lit", "light": "lit"},
+      "statues_dark": {"type": "sign", "at": [5, 3], "look": "plate", "text": "sign.statues_dark", "light": "dark"},
+      "plate": {"type": "sign", "at": [8, 7], "look": "plate", "text": "sign.plate", "fact": "known.name.bone_guard", "light": "dark"},
+      "rott": {"type": "ash", "at": [12, 7], "look": "ash", "name": "captain_rott"},
       "guard": {"type": "foe", "enemy": "bone_guard", "at": [14, 5], "patrol": [[14, 5], [14, 4], [14, 6]]},
       "hald": {"type": "npc", "at": [15, 4], "dialogue": "hald", "when": "room.crypt_threshold.guard >= 1"},
-      "door": {"type": "sign", "at": [17, 5], "text": "sign.crypt_door"}
+      "door": {"type": "sign", "at": [17, 5], "look": "crypt_door", "text": "sign.crypt_door"}
     }
   }
 }

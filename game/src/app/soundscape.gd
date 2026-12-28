@@ -160,3 +160,9 @@ func _player(sound_name: String, bus: String, volume: float = 0.0, looped: bool 
 		out.stream = sound(sound_name, looped)
 		out.play(randf() * out.stream.get_length() if looped else 0.0)
 	return out
+
+
+func _exit_tree() -> void:
+	for player: Node in get_children():
+		if player is AudioStreamPlayer:
+			(player as AudioStreamPlayer).stop()

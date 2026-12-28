@@ -113,8 +113,9 @@ func rebuild() -> void:
 	_finished = RoomArt.is_finished(_world.session.place)
 	_ambient.color = Color(0.36, 0.33, 0.34) if data.get("lit", false) else Color(0.17, 0.185, 0.25)
 	if _finished:
-		_ambient.color = Color(0.225, 0.24, 0.31)
-		_add_sky()
+		_ambient.color = Color(0.36, 0.32, 0.31) if data["air"] == "house" else Color(0.225, 0.24, 0.31)
+		if data["air"] != "house":
+			_add_sky()
 	var ground: Sprite2D = Sprite2D.new()
 	ground.texture = RoomArt.color(_world.session.place)
 	ground.centered = false
@@ -138,7 +139,8 @@ func rebuild() -> void:
 		elif thing.has("on"):
 			_prop(sorted, thing["look"], props[thing["on"]], 1.0)
 		elif thing.has("look"):
-			_prop(sorted, thing["look"], {"at": [at.x, at.y], "shift": [0, 0]}, 0.0)
+			# Pictures are two tiles high and stand on the lower half; the flasks are only one.
+			_prop(sorted, thing["look"], {"at": [at.x, at.y], "shift": [0, 0 if thing["look"] == "flasks" else -16]}, 0.0)
 		elif thing["type"] != "foe":
 			_sprite(sorted, PlaceholderArt.thing(thing["type"]), at)
 	_foes.clear()
@@ -168,7 +170,7 @@ func rebuild() -> void:
 	_near_light.height = 80.0
 	_near_light.range_item_cull_mask = UNSHADED
 	_room.add_child(_near_light)
-	if _finished:
+	if _finished and data["air"] in ["yard", "forest"]:
 		_add_falling_ash()
 	sync()
 
