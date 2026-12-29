@@ -25,15 +25,15 @@ function frame(name, set, shader) {
 	return files;
 }
 
-const rows = Object.entries(DIRECTIONS).map(([direction, yaw]) => {
+const walker = (name, shader, also = {}) => Object.entries(DIRECTIONS).map(([direction, yaw]) => {
 	const poses = [{}, { breath: 0.022 }];
 	for (let i = 0; i < 8; i++) {
 		const phase = (i / 8) * Math.PI * 2;
 		poses.push({ stride: Math.sin(phase), foot_lift: Math.cos(phase), bob: 0.018 * Math.abs(Math.cos(phase)) });
 	}
-	return poses.map((pose, i) => frame(`ishtra_${direction}_${i}`, { yaw, ...pose }, 'res://tools/heroine/heroine.gdshader'));
+	return poses.map((pose, i) => frame(`${name}_${direction}_${i}`, { yaw, ...also, ...pose }, shader));
 });
-sheets.push({ out: 'art/figures/ishtra', frame: FRAME, rows });
+sheets.push({ out: 'art/figures/ishtra', frame: FRAME, rows: walker('ishtra', 'res://tools/heroine/heroine.gdshader') });
 const only = process.argv.slice(3);
 if (only.length > 0) {
 	jobs.length = 0;
@@ -41,6 +41,11 @@ if (only.length > 0) {
 }
 for (const [who, name] of ['bram', 'pim', 'lars', 'vedan', 'oska', 'hald'].entries()) {
 	if (only.length > 0 && !only.includes(name)) { continue; }
+	// He is the one who comes along, so he needs all directions and a walk.
+	if (name === 'hald') {
+		sheets.push({ out: 'art/figures/hald', frame: FRAME, rows: walker(name, 'res://tools/art/folk.gdshader', { who }) });
+		continue;
+	}
 	const row = [0, 0.02].map((breath, i) => frame(`${name}_${i}`, { yaw: who === 1 ? 0.35 : -0.3, who, breath }, 'res://tools/art/folk.gdshader'));
 	sheets.push({ out: `art/figures/${name}`, frame: FRAME, rows: [row] });
 }

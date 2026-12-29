@@ -14,6 +14,8 @@ const NOISE_WALK: float = 4.0
 const NOISE_RUN: float = 9.0
 const REACH: float = 44.0
 const TOUCH: float = 22.0
+## How far behind her the companion walks, in pixels.
+const ALLY_BEHIND: float = 40.0
 const TESTIMONY_SECONDS: float = 90.0
 
 
@@ -39,6 +41,10 @@ var exit: Dictionary = {}
 var caught_by: Foe
 ## True when the enemy reached her from behind and moves first.
 var caught_from_behind: bool = false
+var ally_at: Vector2
+var ally_moving: bool = false
+## Where she has walked. He puts his feet only where hers have been, so he never meets a wall.
+var _trail: PackedVector2Array = []
 
 
 func _init(journey: Session, all_rooms: Dictionary) -> void:
@@ -64,6 +70,8 @@ func enter(room: String, at: Vector2) -> void:
 		hero_at = _arrival(rooms[room]["start"])
 	session.position = hero_at
 	exit = {}
+	_trail.clear()
+	ally_at = hero_at
 	refresh_foes()
 
 
@@ -123,6 +131,7 @@ func step(delta: float, direction: Vector2, wants_run: bool, sneaking: bool) -> 
 		if session.bag.load_level() == Inventory.Load.OVERLOADED:
 			speed *= 0.7
 		hero_at = map.slide(hero_at, facing * speed * delta)
+	_step_ally()
 	session.position = hero_at
 	for way: Dictionary in rooms[session.place]["exits"]:
 		if RoomMap.cell_at(hero_at) == _cell(way["at"]):
@@ -132,6 +141,20 @@ func step(delta: float, direction: Vector2, wants_run: bool, sneaking: bool) -> 
 	if moving:
 		noise = NOISE_SNEAK if sneaking else (NOISE_RUN if running else NOISE_WALK)
 	return _step_foes(delta, noise)
+
+
+func _step_ally() -> void:
+	ally_moving = false
+	if _trail.is_empty() or _trail[-1].distance_to(hero_at) >= 1.0:
+		_trail.append(hero_at)
+	var way: float = 0.0
+	for i: int in range(_trail.size() - 1, 0, -1):
+		way += _trail[i].distance_to(_trail[i - 1])
+		if way >= ALLY_BEHIND:
+			ally_moving = ally_at != _trail[i - 1]
+			ally_at = _trail[i - 1]
+			_trail = _trail.slice(i - 1)
+			return
 
 
 func leave_through(way: Dictionary) -> void:

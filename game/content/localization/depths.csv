@@ -78,3 +78,39 @@ q.warm_shaft.cradle,В шахте люлька. Ивка. Угли греют н
 q.warm_shaft.killed,"Матка мертва, угли остыли. Пожара не будет. Тепла в домах тоже.",The Mother is dead and the coals are cold. There will be no fire. No warmth in the houses either.
 q.warm_shaft.quieted,Я назвала Ивку. Матка легла вокруг люльки и больше не поднялась. Угли тлеют ровно.,I said Ivka's name. The Mother lay down around the cradle and did not rise again. The coals glow evenly.
 q.warm_shaft.ignored,Лес горит уже сверху. Никто не спустился спросить почему.,The forest is burning above ground now. Nobody went down to ask why.
+dlg.hald.ask_come,Идёмте со мной.,Come with me.
+dlg.hald.come_1,"Пост… Сменять меня некому. Значит, некому и запретить.",My post… There is no one to relieve me. So there is no one to forbid it.
+dlg.hald.come_2,Одно условие. Моих людей не жечь. При мне ни одного.,"One condition. You do not burn my men. Not one, not in front of me."
+dlg.hald.promise,Не сожгу. Слово писца.,I won't. A scribe's word.
+dlg.hald.no_promise,Не обещаю. Фонарь иногда решает сам.,I promise nothing. Sometimes the lantern decides.
+dlg.hald.stay,Тогда стойте.,Then stand your post.
+dlg.hald.promise_1,Принято. Иду за вами. До выхода двадцать шесть.,Noted. I follow you. Twenty-six to the exit.
+dlg.hald.no_promise_1,Честно. Буду смотреть вам на руки.,Honest. I'll be watching your hands.
+dlg.hald.on_the_road,Слушаю вас.,I am listening.
+dlg.hald.hurt,Прикрыть не смогу. Рука. Дойду сам.,I can't cover you. The arm. I'll walk on my own.
+dlg.hald.ask_steps,Сколько уже?,How many so far?
+dlg.hald.steps_1,Шагов много. Людей двое. Проверяю каждую дверь.,"Steps, many. People, two. I check at every door."
+dlg.hald.steps_2,Тогда я тоже проверял. Тридцать два раза.,I checked that time too. Thirty-two times.
+dlg.hald.send_back,Возвращайтесь на пост.,Go back to your post.
+dlg.hald.back_1,"Есть. Дорогу помню. Считать буду вслух, услышите.","Yes. I know the way. I'll count aloud, you'll hear me."
+dlg.hald.enough,Идём.,Let's go.
+bark.hald.keeper_house,"Вошли двое. Третий у печи. Он не дышит, пока не заговорит.",Two came in. A third by the stove. He doesn't breathe until he speaks.
+bark.hald.village,Дворов девять. Дым из четырёх.,Nine houses. Smoke from four.
+bark.hald.oska_house,Тарелок две. Едоков один.,Two plates. One to eat.
+bark.hald.well_yard,Решётка снаружи. Я такие двери знаю.,The grate locks from outside. I know that kind of door.
+bark.hald.well_bottom,Мисок одиннадцать. Человек один.,Eleven bowls. One man.
+bark.hald.forest,"Пней больше, чем было деревьев.",More stumps than there were trees.
+bark.hald.collier_hut,Окон нет. Выход один. Не нравится.,No windows. One way out. I don't like it.
+bark.hald.kilns,Печей три. Топят все. Рабочих ноль.,Three kilns. All burning. No workers.
+bark.hald.mine_drift,Подпорка гнилая. Держу. Проходите.,The prop is rotten. I'm holding it. Go on.
+bark.hald.mine_nest,Дыхания три. Нас двое.,Three breathing. Two of us.
+bark.hald.crypt_threshold,Двадцать шесть. Дверь на месте. Засов на месте.,Twenty-six. The door is there. The bolt is there.
+status.talk,Заговорить: {name},Speak to: {name}
+status.burn_hald,"Хальд смотрит на кисет и перестаёт считать. Если сжечь капитана, он уйдёт и не вернётся.","Hald looks at the pouch and stops counting. If you burn the captain, he will leave and not come back."
+toast.hald_left,"Хальд снимает перчатку, кладёт её на пол и уходит. Он больше не считает вслух.","Hald takes off his glove, lays it on the ground and walks away. He no longer counts aloud."
+combat.ally_cover,"{ally}, прикройте","{ally}, cover me"
+combat.ally_stands,{ally} рядом: {strength},{ally} stands: {strength}
+combat.ally_down,{ally} больше не может,{ally} can do no more
+event.ally_ready,Хальд становится впереди.,Hald steps in front.
+event.ally_hit,{enemy} бьёт. Хальд принимает удар: −{amount}.,{enemy} strikes. Hald takes the blow: −{amount}.
+event.ally_down,Хальд опускается на колено. Больше не прикроет.,Hald drops to one knee. He can cover no more.

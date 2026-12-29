@@ -17,6 +17,7 @@ var _layer: CanvasLayer = CanvasLayer.new()
 var _room: Node2D
 var _hero: Figure
 var _people: Array[Figure] = []
+var _ally: Figure
 var _light: PointLight2D
 var _near_light: PointLight2D
 var _flame: Sprite2D
@@ -58,7 +59,9 @@ func _ready() -> void:
 	_layer.add_child(_prompt)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_toast.offset_top = -64.0
+	_toast.offset_top = -112.0
+	_toast.offset_bottom = -16.0
+	_toast.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_layer.add_child(_toast)
 	for text: Label in [_prompt_words, _toast]:
 		text.add_theme_color_override("font_outline_color", Color("0d0e12"))
@@ -147,6 +150,9 @@ func rebuild() -> void:
 	for foe: Exploration.Foe in _world.foes:
 		_foes.append(_sprite(sorted, PlaceholderArt.thing("foe"), foe.at))
 	var row: int = _hero.row if is_instance_valid(_hero) else 3
+	_ally = null
+	if _world.session.companion() != "":
+		_ally = _figure(sorted, _world.session.companion(), _world.ally_at)
 	_hero = _figure(sorted, "ishtra", _world.hero_at)
 	_hero.row = row
 	# She stands next to the flame: without this her front burns out.
@@ -179,6 +185,11 @@ func sync(delta: float = 0.0) -> void:
 	_hero.position = _world.hero_at
 	_hero.face(_world.facing)
 	_hero.pose(delta, _world.moving)
+	if _ally != null:
+		if _world.ally_moving:
+			_ally.face(_world.ally_at - _ally.position)
+		_ally.position = _world.ally_at
+		_ally.pose(delta, _world.ally_moving)
 	for person: Figure in _people:
 		person.pose(delta, false)
 	if _prompt.visible:

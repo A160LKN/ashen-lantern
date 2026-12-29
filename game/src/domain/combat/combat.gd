@@ -16,6 +16,9 @@ var enemies: Array[EnemyState] = []
 var known: Array[String] = []
 var supplies: Dictionary[String, int] = {}
 var weapon_damage: float = 11.0
+## The companion at her side. He never strikes: he stands where the blow lands.
+var ally: String = ""
+var ally_strength: int = 0
 var round_number: int = 1
 var outcome: Outcome = Outcome.RUNNING
 
@@ -26,6 +29,8 @@ var _stepped_back: bool = false
 var _flare_used: bool = false
 var _guarded: StringName = &""
 var _braced: bool = false
+var _ally_covers: bool = false
+var _ally_stepped_in: bool = false
 
 
 func _init(hero_body: HeroBody, hero_lantern: Lantern, foes: Array[EnemyState], random: RandomStreams) -> void:
@@ -131,6 +136,25 @@ func flare() -> bool:
 		if enemies[i].active() and enemies[i].light_value("flare", "stun") > 0.0:
 			enemies[i].stunned = 1
 			_emit(CombatEvent.Kind.STATUS, i, &"", 1, "stunned")
+	return true
+
+
+func join(companion: String, strength: int) -> void:
+	ally = companion
+	ally_strength = strength
+
+
+func can_call_ally() -> bool:
+	return can_minor() and ally_strength > 0 and not _ally_covers
+
+
+## The next blow that lands this round lands on him.
+func call_ally() -> bool:
+	if not can_call_ally():
+		return false
+	_minor_left -= 1
+	_ally_covers = true
+	_emit(CombatEvent.Kind.ALLY_READY)
 	return true
 
 
@@ -249,6 +273,7 @@ func _finish_round() -> Array[CombatEvent]:
 	_stepped_back = false
 	_guarded = &""
 	_braced = false
+	_ally_covers = false
 	if outcome == Outcome.RUNNING:
 		round_number += 1
 		_plan()
@@ -276,10 +301,29 @@ func _resolve_enemy(index: int) -> void:
 		_emit(CombatEvent.Kind.ENEMY_MISS, index, target)
 		return
 	var kept: float = _kept_after_defence(target)
-	var damage: int = roundi(float(action["damage"]) * foe.light_value(mode, "damage") * CombatRules.spread(_roll()) * kept)
+	var blow: float = float(action["damage"]) * foe.light_value(mode, "damage") * CombatRules.spread(_roll())
+	if _ally_takes(index, blow, action):
+		return
+	var damage: int = roundi(blow * kept)
 	hero.lose_blood(damage)
 	_emit(CombatEvent.Kind.ENEMY_HIT, index, target, damage, foe.intent["action"])
 	_wound_hero(index, target, damage, action)
+
+
+## Asked, he covers one blow a round. Unasked, he steps in once a fight, before a blow that would maim her.
+func _ally_takes(index: int, blow: float, action: Dictionary) -> bool:
+	var unasked: bool = action.get("maims", false) and not _ally_stepped_in
+	if ally_strength <= 0 or not (_ally_covers or unasked):
+		return false
+	if not _ally_covers:
+		_ally_stepped_in = true
+	_ally_covers = false
+	var damage: int = roundi(blow * CombatRules.ALLY_KEPT)
+	ally_strength = maxi(0, ally_strength - damage)
+	_emit(CombatEvent.Kind.ALLY_HIT, index, &"", damage)
+	if ally_strength == 0:
+		_emit(CombatEvent.Kind.ALLY_DOWN, index)
+	return true
 
 
 func _kept_after_defence(target: StringName) -> float:

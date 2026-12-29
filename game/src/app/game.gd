@@ -118,13 +118,20 @@ func suspend() -> bool:
 func _enter_room() -> void:
 	sound.enter(world.rooms[session.place]["air"])
 	view.rebuild()
-	view.toast(tr("room." + session.place))
+	view.toast(_room_words())
 	if world.rooms[session.place].get("wild", false):
 		session.facts.write(&"sortie.active", true, "left for the wilds")
 	elif session.place == REFUGE_ROOM and session.facts.read(&"sortie.active"):
 		session.facts.write(&"sortie.active", false, "came back")
 		var scars: Array[StringName] = session.end_sortie()
 		view.toast(tr("toast.scar" if scars.size() > 0 else "toast.sortie"))
+
+
+## He counts aloud. In some rooms the number does not agree with hers.
+func _room_words() -> String:
+	var bark: String = "bark.%s.%s" % [session.companion(), session.place]
+	var said: String = tr(bark)
+	return tr("room." + session.place) + ("" if said == bark else "\n%s: «%s»" % [tr("name." + session.companion()), said])
 
 
 func _show_prompt() -> void:
@@ -164,7 +171,7 @@ func _interact() -> void:
 		"way":
 			if thing.has("fact"):
 				session.facts.write(StringName(thing["fact"]), true, "went through")
-			session.survival.vigour = maxf(0.0, session.survival.vigour - float(thing.get("vigour", 0)))
+			session.survival.vigour = maxf(0.0, session.survival.vigour - session.effort(float(thing.get("vigour", 0))))
 			world.leave_through(thing)
 			_enter_room()
 		"refuge":
@@ -361,7 +368,7 @@ func _on_refuge_choice(id: String) -> void:
 		"save":
 			_true_save()
 		"sleep":
-			session.survival.sleep()
+			session.sleep()
 			view.toast(tr("toast.slept"))
 		"close":
 			pass
@@ -424,6 +431,8 @@ func _open_status() -> void:
 			lines.append("%s ×%d. %s" % [tr("item." + id), bag[id], tr("item.%s.text" % id)])
 	for id: String in _carried_names():
 		items.append({"id": "burn:" + id, "text": tr("status.burn").format({"name": tr("ash." + id)})})
+	if session.companion() != "":
+		items.append({"id": "talk:" + session.companion(), "text": tr("status.talk").format({"name": tr("name." + session.companion())})})
 	items.append({"id": "close", "text": tr("menu.close")})
 	_show_panel(tr("status.title"), "\n".join(lines), items, _on_status_choice)
 
@@ -435,16 +444,23 @@ func _on_status_choice(id: String) -> void:
 			var wounded: Array[StringName] = HeroBody.PARTS.filter(func(part: StringName) -> bool: return session.body.wounds[part] == HeroBody.Wound.HEAVY)
 			session.use_item(words[1], wounded[0] if wounded.size() > 0 else &"")
 			_open_status()
+		"talk":
+			_close_panel()
+			_start_dialogue(words[1])
 		"burn":
-			_show_panel(tr("status.burn_title"), tr("status.burn_warning").format({"name": tr("ash." + words[1])}), [
+			var warning: String = tr("status.burn_warning").format({"name": tr("ash." + words[1])})
+			if words[1] == "captain_rott" and session.companion() == "hald":
+				warning += "\n\n" + tr("status.burn_hald")
+			_show_panel(tr("status.burn_title"), warning, [
 				{"id": "close", "text": tr("menu.back")}, {"id": "burn_now:" + words[1], "text": tr("status.burn_yes")},
 			], _on_status_choice)
 		"burn_now":
+			var before: String = session.companion()
 			session.burn_name(words[1])
 			_close_panel()
 			world.refresh_foes()
 			view.rebuild()
-			view.toast(tr("toast.burned"))
+			view.toast(tr("toast.burned" if session.companion() == before else "toast.hald_left"))
 		_:
 			_close_panel()
 
@@ -461,6 +477,11 @@ func show_for_picture(scene: String) -> void:
 	if scene.begins_with("portrait_"):
 		show_for_picture("yard_talk")
 		(overlay as DialogueView).show_mood(scene.trim_prefix("portrait_"))
+	if scene.begins_with("with_hald_"):
+		session.facts.write(&"hald.follows", true, "picture")
+		show_for_picture(scene.trim_prefix("with_hald_"))
+		world.ally_at += Vector2(-34, 6)
+		return
 	match scene:
 		"vedan":
 			_start_dialogue("vedan")

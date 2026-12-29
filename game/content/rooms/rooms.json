@@ -267,7 +267,7 @@
       "plate": {"type": "sign", "at": [8, 7], "look": "plate", "text": "sign.plate", "fact": "known.name.bone_guard", "light": "dark"},
       "rott": {"type": "ash", "at": [12, 7], "look": "ash", "name": "captain_rott"},
       "guard": {"type": "foe", "enemy": "bone_guard", "at": [14, 5], "patrol": [[14, 5], [14, 4], [14, 6]]},
-      "hald": {"type": "npc", "at": [15, 4], "dialogue": "hald", "when": "room.crypt_threshold.guard >= 1"},
+      "hald": {"type": "npc", "at": [15, 4], "dialogue": "hald", "when": "room.crypt_threshold.guard >= 1 and !hald.follows and !hald.left"},
       "door": {"type": "sign", "at": [17, 5], "look": "crypt_door", "text": "sign.crypt_door"}
     }
   }

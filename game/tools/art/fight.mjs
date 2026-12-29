@@ -32,5 +32,14 @@ const HERO = [120, 208];
 const hero = (breath) => picture(`hero_${breath}`, HERO, 'res://tools/heroine/heroine.gdshader', { yaw: -0.95, pitch: 0.12, look: [0, 0.9, 0], span: HERO[1] / 2 / PIXELS_PER_METRE, breath: breath * 0.012 }, { color: 0, normal: 2 });
 sheets.push({ out: 'art/fight/ishtra', frame: HERO, rows: [[hero(0), hero(1)]] });
 
+const hald = (breath) => picture(`hald_${breath}`, HERO, 'res://tools/art/folk.gdshader', { who: 5, yaw: -0.95, pitch: 0.12, look: [0, 0.9, 0], span: HERO[1] / 2 / PIXELS_PER_METRE, breath: breath * 0.012 }, { color: 0, normal: 2 });
+sheets.push({ out: 'art/fight/hald', frame: HERO, rows: [[hald(0), hald(1)]] });
+
+const only = process.argv.slice(3);
+if (only.length > 0) {
+	const wanted = (file) => only.some((name) => path.basename(file).startsWith(name));
+	jobs.splice(0, jobs.length, ...jobs.filter((job) => wanted(job.out)));
+	sheets.splice(0, sheets.length, ...sheets.filter((sheet) => wanted(sheet.out)));
+}
 fs.writeFileSync(`${out}/fight.json`, JSON.stringify(jobs));
 fs.writeFileSync(`${out}/fight_sheets.json`, JSON.stringify(sheets));

@@ -149,6 +149,9 @@ func _on_chosen(id: String) -> void:
 		"name":
 			fight.say_name(words[1].to_int())
 			_resolve(fight.take_events())
+		"ally":
+			fight.call_ally()
+			_resolve(fight.take_events())
 		"done":
 			finished.emit()
 
@@ -183,6 +186,8 @@ func _refresh() -> void:
 	for part: StringName in HeroBody.PARTS:
 		if fight.hero.wounds[part] != HeroBody.Wound.NONE:
 			wounds.append(tr("status.wound_%d" % fight.hero.wounds[part]).format({"part": tr("part." + part)}))
+	if fight.ally != "":
+		wounds.append(tr("combat.ally_stands" if fight.ally_strength > 0 else "combat.ally_down").format({"ally": tr("name." + fight.ally), "strength": fight.ally_strength}))
 	_wounds.text = "\n".join(wounds)
 	if _stage != null:
 		_stage.refresh()
@@ -232,6 +237,8 @@ func _more() -> Array[Dictionary]:
 	for state: int in 3:
 		if state != fight.lantern.state:
 			out.append({"id": "light:%d" % state, "text": tr("combat.light_%d" % state), "off": not minor or (state > 0 and fight.lantern.fuel <= 0.0)})
+	if fight.ally_strength > 0:
+		out.append({"id": "ally", "text": tr("combat.ally_cover").format({"ally": tr("name." + fight.ally)}), "off": not fight.can_call_ally()})
 	out.append({"id": "flare", "text": tr("combat.flare"), "off": not fight.can_flare()})
 	out.append({"id": "back_step", "text": tr("combat.back_step"), "off": not minor or fight.hero.stamina < 1})
 	for i: int in fight.enemies.size():

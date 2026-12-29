@@ -10,6 +10,8 @@ const FOES: Dictionary[String, Dictionary] = {
 	"ember_dog": {"parts": [&"torso", &"head", &"legs"], "at": Vector2(402, 218), "shadow": Vector2(78, 9)},
 }
 const HERO_AT: Vector2 = Vector2(196, 230)
+## Behind her shoulder. When he covers her he is a step ahead.
+const ALLY_AT: Vector2 = Vector2(118, 222)
 const HERO_FRAME: Vector2 = Vector2(120, 208)
 const LANTERN: Vector2 = Vector2(86, 124)
 ## Enough damage to show: below these shares of its integrity a part is cut, then torn.
@@ -21,6 +23,7 @@ var _place: String
 var _view: SubViewport = SubViewport.new()
 var _screen: TextureRect = TextureRect.new()
 var _hero: Sprite2D = Sprite2D.new()
+var _ally: Sprite2D = Sprite2D.new()
 var _foe: Sprite2D = Sprite2D.new()
 var _glow: Sprite2D = Sprite2D.new()
 var _light: PointLight2D = PointLight2D.new()
@@ -64,6 +67,13 @@ func _ready() -> void:
 	_view.add_child(sky)
 	_add_shadow(HERO_AT, Vector2(34, 6))
 	_add_foe()
+	if _fight.ally != "":
+		_add_shadow(ALLY_AT, Vector2(38, 6))
+		_ally.texture = RoomArt.lit(FOLDER + _fight.ally)
+		_ally.hframes = 2
+		_ally.centered = false
+		_ally.position = ALLY_AT - Vector2(HERO_FRAME.x / 2.0, HERO_FRAME.y - 4.0)
+		_view.add_child(_ally)
 	_hero.texture = RoomArt.lit(FOLDER + "ishtra")
 	_hero.hframes = 2
 	_hero.centered = false
@@ -94,6 +104,8 @@ func _process(delta: float) -> void:
 	var hero_at: Vector2 = HERO_AT - Vector2(HERO_FRAME.x / 2.0, HERO_FRAME.y - 4.0) - Vector2(5.0 * _lunge, 0).round()
 	_hero.position = hero_at
 	_hero.frame = int(_time / 1.7) % 2
+	_ally.frame = int(_time / 2.1) % 2
+	_ally.modulate = _ally.modulate.lerp(Color.WHITE if _fight.ally_strength > 0 else Color(0.4, 0.42, 0.5, 0.55), minf(1.0, delta * 2.0))
 	var state: int = _fight.lantern.state
 	var breath: float = sin(_time * 2.1) * 0.03 + sin(_time * 5.3) * 0.015
 	_light.position = hero_at + LANTERN

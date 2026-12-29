@@ -42,10 +42,24 @@ func use_item(id: String, part: StringName = &"") -> bool:
 	return bag.remove(id)
 
 
+## Who walks with her now, or nobody.
+func companion() -> String:
+	return "hald" if facts.read(&"hald.follows") else ""
+
+
+## He told her his one condition when he joined.
+func _companion_leaves_over(id: String) -> void:
+	if id != "captain_rott" or companion() != "hald":
+		return
+	facts.write(&"hald.follows", false, "his captain was burned")
+	facts.write(&"hald.left", true, "his captain was burned")
+
+
 ## Irreversible: the person is forgotten, the light shows their world for a while.
 func burn_name(id: String) -> bool:
 	if not register.burn(id):
 		return false
+	_companion_leaves_over(id)
 	testimony = id
 	testimony_left = Exploration.TESTIMONY_SECONDS
 	lantern.add_fuel(NAMED_ASH_FUEL)
@@ -57,6 +71,8 @@ func burn_name(id: String) -> bool:
 func begin_fight(foes: Array[EnemyState]) -> Combat:
 	survival.enter_fight()
 	var fight: Combat = Combat.new(body, lantern, foes, random)
+	if companion() != "" and not facts.read(&"hald.hurt"):
+		fight.join(companion(), CombatRules.ALLY_STRENGTH)
 	for id: String in ["bandage", "oil_flask"]:
 		fight.supplies[id] = bag.count(id)
 	return fight
@@ -66,7 +82,20 @@ func begin_fight(foes: Array[EnemyState]) -> Combat:
 func end_fight(fight: Combat) -> void:
 	for id: String in fight.supplies:
 		bag.remove(id, bag.count(id) - fight.supplies[id])
+	if fight.ally != "" and fight.ally_strength == 0:
+		facts.write(&"hald.hurt", true, "took the blows")
 	survival.vigour = minf(survival.vigour_cap(), body.stamina * 10.0)
+
+
+## Sleep in the refuge mends the companion as well.
+func sleep() -> void:
+	survival.sleep()
+	facts.write(&"hald.hurt", false, "slept")
+
+
+## He holds what is heavy: ropes and rubble cost her half.
+func effort(vigour: float) -> float:
+	return vigour * (0.5 if companion() != "" else 1.0)
 
 
 func end_sortie() -> Array[StringName]:

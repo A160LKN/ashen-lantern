@@ -10,6 +10,8 @@ uniform float span = 1.1;
 uniform int who = 0; // 0 Bram, 1 Pim, 2 Lars, 3 Vedan, 4 Oska, 5 Hald
 uniform int debug = 0; // 2 writes view normals on black
 uniform float breath = 0.0;
+uniform float stride = 0.0; // -1 to 1, one leg ahead of the other
+uniform float bob = 0.0;
 uniform float bust = 0.0; // 1 draws the silhouette for a talk, with a finer head
 uniform vec3 tilt = vec3(0.0); // nod, turn and lean of the head
 uniform float shrug = 0.0;
@@ -230,6 +232,8 @@ vec3 posed(vec3 p) {
 
 vec2 scene(vec3 p) {
 	p = posed(p);
+	p.y -= bob;
+	p.z -= sign(p.x) * stride * 0.2 * (1.0 - smoothstep(0.05, 0.85, p.y));
 	p.y -= breath * smoothstep(0.4, 1.2, p.y);
 	if (who == 3) { return vedan(p); }
 	if (who == 4) { return oska(p); }

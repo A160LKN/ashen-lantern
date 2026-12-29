@@ -28,6 +28,9 @@ const STAMINA_MAX: int = 10
 const STAMINA_REGEN: int = 2
 const COST_STRIKE: int = 2
 const COST_HEAVY: int = 6
+## What an armoured companion loses from a blow meant for her.
+const ALLY_KEPT: float = 0.7
+const ALLY_STRENGTH: int = 60
 const COST_DEFEND: int = 1
 const COST_STEP_BACK: int = 1
 const COST_FLEE: int = 3

@@ -1,5 +1,11 @@
 # Hald, a knight who counts his steps aloud. He guards a door he shut himself.
 ~ start
+if hald.follows
+	if hald.hurt
+		hald [still]: dlg.hald.hurt
+	else
+		hald [calm]: dlg.hald.on_the_road
+	-> road
 if !met.hald
 	set met.hald = true
 	hald [wary]: dlg.hald.halt
@@ -17,7 +23,48 @@ hald [calm]: dlg.hald.at_post
 - dlg.hald.ask_count if !hald.told_count -> count
 - dlg.hald.ask_door if !hald.told_door -> door
 - dlg.hald.tell_rott [ash] if ash.captain_rott.fate == 1 and !hald.heard_rott -> rott
+- dlg.hald.ask_come if hald.told_count -> come
 - dlg.hald.leave -> END
+
+~ come
+hald [still]: dlg.hald.come_1
+hald [calm]: dlg.hald.come_2
+- dlg.hald.promise [truth] -> promise
+- dlg.hald.no_promise [truth] -> no_promise
+- dlg.hald.stay -> END
+
+~ promise
+set hald.promised = true
+set hald.follows = true
+add trust.hald 1
+hald [calm]: dlg.hald.promise_1
+-> END
+
+~ no_promise
+set hald.follows = true
+hald [wary]: dlg.hald.no_promise_1
+-> END
+
+# On the way. She calls him from the status screen.
+~ road
+- dlg.hald.ask_steps -> steps
+- dlg.hald.ask_door if !hald.told_door -> door
+- dlg.hald.tell_rott [ash] if ash.captain_rott.fate == 1 and !hald.heard_rott -> rott
+- dlg.hald.send_back -> back
+- dlg.hald.enough -> END
+
+~ steps
+hald [calm]: dlg.hald.steps_1
+if forgotten.captain_rott
+	hald [confused]: dlg.hald.count_lost
+else
+	hald [still]: dlg.hald.steps_2
+-> road
+
+~ back
+set hald.follows = false
+hald [calm]: dlg.hald.back_1
+-> END
 
 ~ count
 set hald.told_count = true
@@ -33,7 +80,7 @@ set hald.told_door = true
 hald [calm]: dlg.hald.door_1
 ishtra: dlg.hald.door_2
 hald [still]: dlg.hald.door_3
--> hub
+-> after
 
 ~ rott
 set hald.heard_rott = true
@@ -41,4 +88,9 @@ add trust.hald 1
 ishtra: dlg.hald.rott_1
 hald [still]: dlg.hald.rott_2
 hald [calm]: dlg.hald.rott_3
+-> after
+
+~ after
+if hald.follows
+	-> road
 -> hub
