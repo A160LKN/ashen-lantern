@@ -179,3 +179,22 @@ tag.lie,ложь,lie
 tag.ash,пепел в сумке,the ash in your bag
 tag.village,просьба соседей,the neighbours' request
 tag.gap,имени нет,there is no name
+prompt.door,выйти,leave
+status.rites,Обряды,Rites
+rite.read_trace,Прочесть след,Read the Trace
+rite.read_trace.text,"Горсть безымянного пепла. Место повторит последнее, что в нём сказали. Кто-то прочтёт и меня.",A handful of nameless ash. The place repeats the last thing said in it. Someone will read me too.
+rite.close_eyes,Закрыть глаза комнаты,Close the Eyes of the Room
+rite.close_eyes.text,"Соль и темнота. Минуту меня не видят и не слышат, если не открывать фонарь. Потом комната минуту ищет.","Salt and darkness. For a minute I am neither seen nor heard, if the lantern stays shut. Then for a minute the room searches."
+rite.name_nameless,Назвать безымянного,Name the Nameless
+rite.name_nameless.text,"В бою отдать имя из Книги тому, у кого лица нет. Он уйдёт человеком. Имя больше не похоронить.","In a fight, give a name from the Book to one without a face. He walks away a person. The name can never be buried."
+rite.do_read_trace,Высыпать пепел и слушать,Pour the ash and listen
+rite.no_trace,Здесь больше нечего прочесть,Nothing left to read here
+rite.do_close_eyes,Рассыпать соль (нужна темнота),Scatter the salt (needs darkness)
+toast.eyes_closed,Комната закрыла глаза. Шестьдесят. Пятьдесят девять.,The room has closed its eyes. Sixty. Fifty-nine.
+toast.eyes_open,Комната открыла глаза. Она ищет.,The room has opened its eyes. It is searching.
+whisper.1,В закрытом фонаре кто-то повторяет мои шаги.,Inside the shut lantern someone repeats my steps.
+whisper.2,Кто-то читает вслух. Это моя страница.,Someone is reading aloud. It is my page.
+whisper.3,Снизу назвали число. Я его ещё не знаю.,"Below, a number was said. I do not know it yet."
+combat.rite_name,Отдать имя из Книги (силы 4),Give a name from the Book (stamina 4)
+combat.give_name,Отдать: {name},Give away: {name}
+event.name_given,{enemy} берёт имя: {name}. У него появляется лицо.,{enemy} takes the name: {name}. A face comes to it.

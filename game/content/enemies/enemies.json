@@ -31,7 +31,7 @@
     "light": {"shuttered": {}, "low": {}, "open": {}, "flare": {"stun": 0}}
   },
   "faceless_collier": {
-    "tier": "normal", "weak_part": "hands", "pursuit": 8,
+    "nameless": true, "tier": "normal", "weak_part": "hands", "pursuit": 8,
     "parts": {
       "head": {"integrity": 18, "armor": 0, "exposure": 0.7, "vital": true},
       "torso": {"integrity": 34, "armor": 1, "exposure": 1.0, "vital": true},
@@ -47,7 +47,7 @@
     "light": {"shuttered": {"damage": 1.15}, "low": {}, "open": {"damage": 0.9}, "flare": {"stun": 1}}
   },
   "renegade_lamplighter": {
-    "tier": "normal", "weak_part": "head", "pursuit": 10,
+    "nameless": true, "tier": "normal", "weak_part": "head", "pursuit": 10,
     "parts": {
       "head": {"integrity": 16, "armor": 1, "exposure": 0.65, "vital": true},
       "torso": {"integrity": 28, "armor": 2, "exposure": 1.0, "vital": true},

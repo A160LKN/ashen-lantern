@@ -48,5 +48,14 @@
   "mine.open": {"type": "bool", "default": false, "about": "Ishtra cleared the caved-in entrance."},
   "known.name.bone_guard": {"type": "bool", "default": false, "about": "Ishtra read the name of the guard."},
   "known.secret.blight_mother_child": {"type": "bool", "default": false, "about": "Ishtra found the cradle in the mine."},
-  "trust.hald": {"type": "int", "default": 0, "about": "Hald's trust, -5 to 5."}
+  "trust.hald": {"type": "int", "default": 0, "about": "Hald's trust, -5 to 5."},
+  "dream.supper": {"type": "bool", "default": false, "about": "She has woken from the dream of the last supper."},
+  "dream.saw_quarrel": {"type": "bool", "default": false, "about": "In the dream she learned who sent the daughter away."},
+  "dream.stayed": {"type": "bool", "default": false, "about": "In the dream she sat down and stayed for supper."},
+  "below.attention": {"type": "int", "default": 0, "about": "How closely something below listens, 0 to 10. Never shown."},
+  "rite.read_trace": {"type": "bool", "default": false, "about": "Vedan taught her to read the trace."},
+  "rite.close_eyes": {"type": "bool", "default": false, "about": "Pim taught her to close the eyes of a room."},
+  "rite.name_nameless": {"type": "bool", "default": false, "about": "Vedan taught her to give a name away."},
+  "known.name.faceless_collier": {"type": "bool", "default": false, "about": "The trace in the hut told the collier's name."},
+  "vedan.heard_given": {"type": "bool", "default": false, "about": "Vedan told who knocked with a borrowed name."}
 }

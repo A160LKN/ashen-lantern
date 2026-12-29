@@ -14,6 +14,7 @@ if village.knows_well
 ~ hub
 - dlg.pim.ask_wall -> wall
 - dlg.pim.ask_quiet if !pim.quiet_one -> trade
+- dlg.pim.ask_game if pim.quiet_one and !rite.close_eyes -> game
 - dlg.pim.leave -> END
 
 ~ wall
@@ -39,4 +40,10 @@ pim [calm]: dlg.pim.fair_2
 set pim.quiet_one = true
 pim [wary]: dlg.pim.half_1
 pim [calm]: dlg.pim.half_2
+-> END
+
+~ game
+set rite.close_eyes = true
+pim [calm]: dlg.pim.game_1
+pim [still]: dlg.pim.game_2
 -> END

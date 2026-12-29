@@ -2,7 +2,7 @@ class_name Exploration
 extends RefCounted
 ## Real-time simulation of the current room. The view only draws it.
 
-enum Happening { NONE, EXIT, FIGHT }
+enum Happening { NONE, EXIT, FIGHT, EYES_OPEN }
 
 const WALK: float = 80.0
 const RUN: float = 140.0
@@ -57,6 +57,8 @@ static func fact_declarations(all_rooms: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for room: String in all_rooms:
 		for thing: String in all_rooms[room]["things"]:
+			if all_rooms[room].has("trace"):
+				out["trace." + room] = {"type": "bool", "default": false}
 			if all_rooms[room]["things"][thing]["type"] in ["pickup", "foe"]:
 				out["room.%s.%s" % [room, thing]] = {"type": "int", "default": 0}
 	return out
@@ -140,7 +142,9 @@ func step(delta: float, direction: Vector2, wants_run: bool, sneaking: bool) -> 
 	var noise: float = 0.0
 	if moving:
 		noise = NOISE_SNEAK if sneaking else (NOISE_RUN if running else NOISE_WALK)
-	return _step_foes(delta, noise)
+	var eyes_open: bool = session.rites.advance(delta, is_lit())
+	var happening: Happening = _step_foes(delta, noise * session.rites.noise_factor())
+	return Happening.EYES_OPEN if eyes_open and happening == Happening.NONE else happening
 
 
 func _step_ally() -> void:
@@ -186,7 +190,7 @@ func push_away(foe: Foe) -> void:
 
 func _step_foes(delta: float, noise: float) -> Happening:
 	for foe: Foe in foes:
-		var noticed: bool = EnemySenses.notices(map, foe.at, foe.facing, hero_at, session.lantern, noise)
+		var noticed: bool = session.rites.unseen_left <= 0.0 and EnemySenses.notices(map, foe.at, foe.facing, hero_at, session.lantern, noise)
 		var state: EnemySenses.State = foe.senses.update(delta, noticed, hero_at)
 		var target: Vector2i = foe.patrol[foe.goal]
 		if state == EnemySenses.State.ALERT:

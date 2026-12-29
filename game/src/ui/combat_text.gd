@@ -37,6 +37,8 @@ static func event(entry: CombatEvent, fight: Combat) -> String:
 			return _tr("event.idle_" + entry.detail).format(words)
 		Kind.ITEM_USED:
 			words["item"] = _tr("item." + entry.detail)
+		Kind.NAME_GIVEN:
+			words["name"] = _tr("ash." + entry.detail)
 		Kind.FINISHED:
 			return ""
 	return _tr("event." + Kind.keys()[entry.kind].to_lower()).format(words)

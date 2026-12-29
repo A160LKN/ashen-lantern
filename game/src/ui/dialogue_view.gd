@@ -135,7 +135,9 @@ func _add_portrait(speaker: String, left: float, facing: float) -> void:
 	_portraits[speaker] = portrait
 
 
-func _light_speaker(speaker: String) -> void:
+func _light_speaker(who: String) -> void:
+	# In a dream she sits in the chair of someone nobody can name.
+	var speaker: String = who if _portraits.has(who) else "ishtra"
 	for key: String in _portraits:
 		_portraits[key].modulate = Color.WHITE if key == speaker else Color(0.4, 0.42, 0.5)
 	# The name stands under the one who speaks: Ishtra on the left, everyone else on the right.

@@ -43,6 +43,9 @@ func test_every_room_has_a_fresh_picture() -> void:
 	var stamps: Dictionary = ContentLoader.read_json(RoomArt.STAMPS)
 	var rooms: Dictionary = ContentLoader.rooms()
 	for id: String in rooms:
+		if rooms[id].has("picture"):
+			assert_eq(rooms[id]["rows"], rooms[rooms[id]["picture"]]["rows"], id + " is drawn as another room")
+			continue
 		assert_not_null(RoomArt.color(id), id)
 		assert_eq(stamps.get(id, ""), RoomArt.stamp(rooms[id]), id + ": run tools/art/paint_rooms.gd")
 

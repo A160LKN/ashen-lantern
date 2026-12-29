@@ -1,6 +1,6 @@
 {
   "keeper_house": {
-    "name_key": "room.keeper_house", "air": "house", "ground": "boards", "lit": true, "start": [6, 6],
+    "name_key": "room.keeper_house", "glow": [[304, 120]], "air": "house", "ground": "boards", "lit": true, "start": [6, 6],
     "rows": [
       "####################",
       "####################",
@@ -16,12 +16,13 @@
     ],
     "exits": [{"at": [15, 5], "to": "village", "arrive": [2, 5]}, {"at": [15, 6], "to": "village", "arrive": [2, 6]}],
     "things": {
+      "salt": {"type": "pickup", "at": [5, 8], "look": "salt", "item": "salt", "amount": 1},
       "stove": {"type": "refuge", "at": [9, 3], "look": "stove"},
       "vedan": {"type": "npc", "at": [12, 5], "dialogue": "vedan"}
     }
   },
   "village": {
-    "name_key": "room.village", "air": "yard", "ground": "earth", "start": [3, 5],
+    "name_key": "room.village", "trace": "trace.village", "air": "yard", "ground": "earth", "start": [3, 5],
     "rows": [
       "####################",
       "#######.#####.######",
@@ -65,7 +66,7 @@
     }
   },
   "well_yard": {
-    "name_key": "room.well_yard", "air": "yard", "ground": "stone", "start": [9, 7],
+    "name_key": "room.well_yard", "trace": "trace.well_yard", "air": "yard", "ground": "stone", "start": [9, 7],
     "props": {"well": {"at": [256, 208], "shift": [0, -16]}},
     "rows": [
       "####################",
@@ -93,7 +94,7 @@
     }
   },
   "well_bottom": {
-    "name_key": "room.well_bottom", "air": "mine", "ground": "stone", "wild": true, "start": [4, 5],
+    "name_key": "room.well_bottom", "trace": "trace.well_bottom", "air": "mine", "ground": "stone", "wild": true, "start": [4, 5],
     "rows": [
       "####################",
       "####################",
@@ -118,7 +119,7 @@
     }
   },
   "forest": {
-    "name_key": "room.forest", "air": "forest", "wild": true, "ground": "earth", "start": [2, 5],
+    "name_key": "room.forest", "trace": "trace.forest", "air": "forest", "wild": true, "ground": "earth", "start": [2, 5],
     "rows": [
       "####################",
       "####..o......#.#####",
@@ -138,6 +139,7 @@
       {"at": [14, 1], "to": "collier_hut", "arrive": [9, 7]}
     ],
     "things": {
+      "handful": {"type": "pickup", "at": [4, 7], "look": "handful", "item": "ash_handful", "amount": 1},
       "dog": {"type": "foe", "enemy": "ember_dog", "at": [10, 4], "patrol": [[10, 4], [13, 6], [9, 7]]},
       "dog_fat": {"type": "pickup", "at": [11, 5], "look": "fat", "item": "fat", "amount": 1, "when": "room.forest.dog == 1"},
       "rope": {"type": "pickup", "at": [16, 2], "look": "rope_coil", "item": "rope", "amount": 1},
@@ -147,7 +149,7 @@
     }
   },
   "collier_hut": {
-    "name_key": "room.collier_hut", "air": "house", "wild": true, "ground": "boards", "start": [9, 6],
+    "name_key": "room.collier_hut", "trace": "trace.collier_hut", "trace_fact": "known.name.faceless_collier", "air": "house", "wild": true, "ground": "boards", "start": [9, 6],
     "rows": [
       "####################",
       "####################",
@@ -163,6 +165,7 @@
     ],
     "exits": [{"at": [9, 8], "to": "forest", "arrive": [14, 2]}],
     "things": {
+      "salt": {"type": "pickup", "at": [12, 7], "look": "salt", "item": "salt", "amount": 1},
       "marta": {"type": "ash", "at": [9, 3], "look": "ash", "name": "marta_fell"},
       "resin": {"type": "pickup", "at": [12, 4], "look": "resin", "item": "resin", "amount": 2},
       "charcoal": {"type": "pickup", "at": [6, 6], "look": "charcoal", "item": "charcoal", "amount": 4},
@@ -171,7 +174,7 @@
     }
   },
   "kilns": {
-    "name_key": "room.kilns", "air": "forest", "wild": true, "ground": "earth", "start": [2, 5],
+    "name_key": "room.kilns", "glow": [[288, 96], [448, 160], [256, 224]], "trace": "trace.kilns", "air": "forest", "wild": true, "ground": "earth", "start": [2, 5],
     "rows": [
       "####################",
       "######..xx..########",
@@ -200,7 +203,7 @@
     }
   },
   "mine_drift": {
-    "name_key": "room.mine_drift", "air": "mine", "wild": true, "ground": "stone", "start": [3, 5],
+    "name_key": "room.mine_drift", "trace": "trace.mine_drift", "air": "mine", "wild": true, "ground": "stone", "start": [3, 5],
     "rows": [
       "####################",
       "####################",
@@ -216,6 +219,7 @@
     ],
     "exits": [],
     "things": {
+      "handful": {"type": "pickup", "at": [14, 3], "look": "handful", "item": "ash_handful", "amount": 1},
       "out": {"type": "way", "at": [2, 5], "look": "adit_open", "to": "kilns", "arrive": [9, 8]},
       "tally": {"type": "sign", "at": [5, 3], "look": "tally", "text": "sign.tally", "fact": "kilns.looked"},
       "cradle": {"type": "sign", "at": [12, 3], "look": "cradle", "text": "sign.cradle", "fact": "known.secret.blight_mother_child", "light": "dark"},
@@ -246,7 +250,7 @@
     }
   },
   "crypt_threshold": {
-    "name_key": "room.crypt_threshold", "air": "mine", "wild": true, "ground": "stone", "start": [2, 5],
+    "name_key": "room.crypt_threshold", "trace": "trace.crypt_threshold", "air": "mine", "wild": true, "ground": "stone", "start": [2, 5],
     "rows": [
       "####################",
       "####################",
@@ -262,6 +266,7 @@
     ],
     "exits": [{"at": [0, 5], "to": "forest", "arrive": [12, 9]}],
     "things": {
+      "handful": {"type": "pickup", "at": [5, 7], "look": "handful", "item": "ash_handful", "amount": 1},
       "statues_lit": {"type": "sign", "at": [5, 3], "look": "plate", "text": "sign.statues_lit", "light": "lit"},
       "statues_dark": {"type": "sign", "at": [5, 3], "look": "plate", "text": "sign.statues_dark", "light": "dark"},
       "plate": {"type": "sign", "at": [8, 7], "look": "plate", "text": "sign.plate", "fact": "known.name.bone_guard", "light": "dark"},
@@ -269,6 +274,29 @@
       "guard": {"type": "foe", "enemy": "bone_guard", "at": [14, 5], "patrol": [[14, 5], [14, 4], [14, 6]]},
       "hald": {"type": "npc", "at": [15, 4], "dialogue": "hald", "when": "room.crypt_threshold.guard >= 1 and !hald.follows and !hald.left"},
       "door": {"type": "sign", "at": [17, 5], "look": "crypt_door", "text": "sign.crypt_door"}
+    }
+  },
+  "dream_supper": {
+    "name_key": "room.dream_supper", "picture": "oska_house", "air": "house", "ground": "boards", "lit": true, "start": [9, 7],
+    "rows": [
+      "####################",
+      "####################",
+      "######xx....x#######",
+      "######.......#######",
+      "######..xx...#######",
+      "######.......#######",
+      "######.......#######",
+      "######.......#######",
+      "#########.##########",
+      "####################",
+      "####################"
+    ],
+    "exits": [],
+    "things": {
+      "mother": {"type": "npc", "at": [10, 3], "dialogue": "supper", "figure": "oska"},
+      "plates": {"type": "sign", "at": [8, 5], "look": "bowls", "text": "sign.supper_plates"},
+      "bundle": {"type": "sign", "at": [12, 3], "look": "shirt", "text": "sign.supper_bundle"},
+      "door": {"type": "way", "at": [9, 8], "look": "threshold", "prompt": "door", "to": "keeper_house", "arrive": [12, 4]}
     }
   }
 }

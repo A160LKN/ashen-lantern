@@ -114,3 +114,11 @@ combat.ally_down,{ally} больше не может,{ally} can do no more
 event.ally_ready,Хальд становится впереди.,Hald steps in front.
 event.ally_hit,{enemy} бьёт. Хальд принимает удар: −{amount}.,{enemy} strikes. Hald takes the blow: −{amount}.
 event.ally_down,Хальд опускается на колено. Больше не прикроет.,Hald drops to one knee. He can cover no more.
+trace.village,"«Не звони. Кто выйдет, тот и вспомнит».",“Do not ring. Whoever comes out will remember.”
+trace.well_yard,"«Держи крышку. Держи, он маленький». — «Он не маленький, Брам».","“Hold the lid. Hold it, he is small.” “He is not small, Bram.”"
+trace.well_bottom,«Я посчитал миски. Завтра придёт».,“I counted the bowls. He will come tomorrow.”
+trace.forest,«Дальше не горит». — «Горит. Просто тихо».,“It is not burning past here.” “It is. Only quietly.”
+trace.collier_hut,"«Тобин, оставь лицо. Тобин, это просто сажа». Теперь я знаю, как его зовут.","“Tobin, leave your face. Tobin, it is only soot.” Now I know what he is called."
+trace.kilns,"«Заплатили вперёд. За шахту, которой нет».",“They paid in advance. For a mine that is not there.”
+trace.mine_drift,«Не копай на тепло».,“Do not dig towards the warmth.”
+trace.crypt_threshold,"«Тридцать два. Закрывай». — «Там ещё наши». — «Закрывай, Хальд».","“Thirty-two. Shut it.” “Our men are still in there.” “Shut it, Hald.”"

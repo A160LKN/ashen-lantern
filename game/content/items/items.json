@@ -17,5 +17,7 @@
   "root": {"size": "small", "stack": 4, "weight": 1},
   "mushroom": {"size": "small", "stack": 4, "weight": 0},
   "moss": {"size": "small", "stack": 6, "weight": 0},
-  "spirit": {"size": "small", "stack": 2, "weight": 1}
+  "spirit": {"size": "small", "stack": 2, "weight": 1},
+  "ash_handful": {"size": "small", "stack": 4, "weight": 0, "use": {"fuel": 35, "mind": -10, "attention": 1}},
+  "salt": {"size": "small", "stack": 3, "weight": 0}
 }

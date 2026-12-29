@@ -127,3 +127,36 @@ q.whose_well.exposed,"Сказала всем. К колодцу пришли с
 q.whose_well.together,"Ларс поднялся сам. Брам шёл сзади и всю дорогу называл его по имени.","Lars climbed out on his own. Bram came behind, saying his name all the way up."
 q.whose_well.silent,"Колодец закрыт ради детей. Так и записала. Две фляги масла.","The well is shut for the children's sake. That is how I wrote it down. Two flasks of oil."
 q.whose_well.ignored,"Решётка лежит рядом с колодцем. Её подняли изнутри. Брама никто не видел.","The grate is lying beside the well. It was lifted from the inside. No one has seen Bram."
+name.nobody,…,…
+room.dream_supper,Чужой вечер,Someone else's evening
+sign.supper_plates,"Две тарелки. Маленькая ложка лежит у моего места. Ладонь её помнит, а я нет.",Two plates. The small spoon lies at my place. My palm remembers it. I don't.
+sign.supper_bundle,"Узел собран в дорогу. Завязан чужой рукой, крепко, на два раза. Сама я бы так не затянула.","A bundle, packed for the road. Tied by another hand, hard, twice over. I wouldn't have pulled it that tight myself."
+dlg.supper.eat,Ешь. Остынет.,Eat. It is getting cold.
+dlg.supper.a_week,Я к угольщикам. На неделю.,I am going to the colliers. For a week.
+dlg.supper.count,"Неделя, две. Хлеба в доме на одну. Считать я умею.","A week, two weeks. There is bread here for one. I can count."
+dlg.supper.ask,Ты меня гонишь?,Are you sending me away?
+dlg.supper.sit,Сесть и доесть.,Sit down and finish the soup.
+dlg.supper.wait,Промолчать.,Say nothing.
+dlg.supper.truth_1,Узел у двери. Дверь закроешь с той стороны.,The bundle is by the door. Shut it from the other side.
+dlg.supper.truth_2,А тарелку мою?,And my plate?
+dlg.supper.truth_3,Тарелка постоит.,The plate can wait.
+dlg.supper.stay_1,Вот и сиди. Куда на ночь глядя.,There. Sit. Where would you go at this hour.
+dlg.supper.stay_2,Так не было.,It was not like this.
+dlg.supper.stay_3,"Ешь, говорю. Было, не было.","Eat, I said. Was, was not."
+dlg.supper.again,Дверь не заперта.,The door is not locked.
+toast.woke,Проснулась. Во рту вкус супа. Я вчера не ела супа.,I woke with the taste of soup. I had no soup yesterday.
+toast.woke_truth,"Проснулась. Теперь я знаю, кто завязал узел. Больше этого не знает никто.",I woke. Now I know who tied the bundle. No one else does.
+toast.woke_stayed,Проснулась сытой. Чужой вечер был тёплый. Возвращать его некому.,I woke fed. Someone else's evening was warm. There is no one to give it back to.
+dlg.oska.truth_dream,Узел вы завязали сами. На два раза. Дверь она закрыла с той стороны.,You tied the bundle yourself. Twice over. She shut the door from the other side.
+dlg.oska.slip,"Мама, я… Простите. Оска.","Mother, I… Forgive me. Oska."
+dlg.oska.slip_reply,Ничего. Я откликнулась.,No matter. I answered.
+dlg.vedan.ask_trace,"Можно ли прочесть место, где никого не осталось?",Can one read a place where nobody is left?
+dlg.vedan.trace_1,"Можно. Горсть безымянного пепла на пол и помолчать. Место само скажет, на чём остановилось.","One can. A handful of nameless ash on the floor, and hush. The place will tell you where it left off."
+dlg.vedan.trace_2,"Только читают там в обе стороны, милая. Часто не надо.","Only the reading there goes both ways, dear. Not too often."
+dlg.vedan.ask_given,"Что будет, если отдать имя из Книги тому, у кого имени нет?",What happens if I give a name from the Book to someone who has none?
+dlg.vedan.given_1,"Он его наденет. И станет человеком. Не тем, чьё имя, а каким-нибудь.",He will put it on. And be a person. Not the one it belonged to. Some person.
+dlg.vedan.given_2,"А тому, первому, уже ни могилы, ни огня. Занято. Ешь, пока горячее.",And the first one gets no grave and no fire. The place is taken. Eat while it is hot.
+dlg.vedan.given_knock,"Ночью стучали. Назвался именем из твоей Книги, а голос не его. Я налил ему супу. Что ж теперь.","Someone knocked last night. He gave a name from your Book, and the voice was not his. I gave him soup. What else is there to do."
+dlg.pim.ask_game,Как ты прячешься от Тихого?,How do you hide from the Quiet One?
+dlg.pim.game_1,"Закрываю комнате глаза. Соль по углам, огонь прочь, и считать до шестидесяти.","I close the room's eyes. Salt in the corners, light away, and count to sixty."
+dlg.pim.game_2,"Потом сразу уходи. Она откроет и будет искать, кто это сделал.",Then leave at once. It opens them and looks for whoever did it.

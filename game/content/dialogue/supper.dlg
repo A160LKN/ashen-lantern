@@ -1,0 +1,25 @@
+# The last supper, seen from the chair of someone who is forgotten. Nobody can say her name.
+~ start
+if dream.saw_quarrel or dream.stayed
+	oska [still]: dlg.supper.again
+	-> END
+oska [calm]: dlg.supper.eat
+nobody: dlg.supper.a_week
+oska [wary]: dlg.supper.count
+- dlg.supper.ask [truth] -> truth
+- dlg.supper.sit -> stay
+- dlg.supper.wait -> END
+
+~ truth
+oska [angry]: dlg.supper.truth_1
+nobody: dlg.supper.truth_2
+oska [still]: dlg.supper.truth_3
+set dream.saw_quarrel = true
+-> END
+
+~ stay
+oska [warm]: dlg.supper.stay_1
+nobody: dlg.supper.stay_2
+oska [warm]: dlg.supper.stay_3
+set dream.stayed = true
+-> END

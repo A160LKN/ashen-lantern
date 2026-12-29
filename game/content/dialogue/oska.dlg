@@ -42,6 +42,9 @@ add trust.oska 2
 
 # Marta was burned. The place at the table stayed.
 ~ two_plates
+if dream.stayed
+	ishtra [lost]: dlg.oska.slip
+	oska [warm]: dlg.oska.slip_reply
 oska [confused]: dlg.oska.two_again
 oska [afraid]: dlg.oska.staring
 - dlg.oska.silence -> silence
@@ -60,6 +63,10 @@ oska [still]: dlg.oska.truth_2
 if oska.knows_quarrel
 	ishtra: dlg.oska.truth_quarrel
 	oska [grief]: dlg.oska.truth_quarrel_reply
+else
+	if dream.saw_quarrel
+		ishtra: dlg.oska.truth_dream
+		oska [grief]: dlg.oska.truth_quarrel_reply
 set oska.told = "truth"
 add trust.oska 1
 -> END

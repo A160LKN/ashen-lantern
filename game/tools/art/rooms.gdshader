@@ -111,7 +111,7 @@ vec2 thing(vec3 p, float kind) {
 	} else if (kind == 23.0) { // clean bowls, one in another
 		vec3 q = vec3(p.x, p.y - clamp(floor(p.y / 0.1), 0.0, 5.0) * 0.1, p.z);
 		r = pick(r, vec2(max(length((q - vec3(0.0, 0.1, 0.0)) * vec3(1.0, 1.7, 1.0)) - 0.17, q.y - 0.1) * 0.6, STONE));
-		r = pick(r, vec2(length((p - vec3(0.0, 0.66, 0.0)) * vec3(1.0, 5.0, 1.0)) - 0.12, VOID));
+		r = pick(r, vec2(length((p - vec3(0.0, 0.66, 0.0)) * vec3(1.0, 5.0, 1.0)) - 0.11, IRON));
 	} else if (kind == 24.0) { // a slab covered in scratches
 		float d = box(p, vec3(-0.4, 0.0, -0.42), vec3(0.4, 0.95, -0.2), 0.08) - 0.05 * noise(p.xy * 4.0);
 		r = pick(r, vec2(d * 0.8, STONE));
@@ -194,6 +194,14 @@ vec2 thing(vec3 p, float kind) {
 		float leaf = box(vec3(abs(p.x) - 0.23, p.yz), vec3(-0.215, 0.06, -0.2), vec3(0.215, 1.22, -0.05), 0.01);
 		r = pick(r, vec2(leaf + 0.02 * smoothstep(0.1, 0.0, abs(length(p.xy - vec2(0.0, 0.72)) - 0.3)), IRON));
 		r = pick(r, vec2(box(p, vec3(-0.75, 0.0, -0.2), vec3(0.75, 0.07, 0.14), 0.02), STONE));
+	} else if (kind == 41.0) { // a threshold with the light of outside on it
+		r = pick(r, vec2(box(p, vec3(-0.46, 0.0, -0.12), vec3(0.46, 0.07, 0.12), 0.02), TIMBER));
+		r = pick(r, vec2(box(p, vec3(-0.42, -0.02, 0.14), vec3(0.42, 0.012, 0.4), 0.0), WAX));
+	} else if (kind == 42.0) { // a handful of nameless ash
+		r = pick(r, vec2((length(p * vec3(1.0, 1.9, 1.15)) - 0.22 - 0.04 * noise(p.xz * 14.0)) * 0.5, ASH));
+	} else if (kind == 43.0) { // a pouch of salt
+		r = pick(r, vec2((length((p - vec3(0.0, 0.1, 0.0)) * vec3(1.0, 1.15, 1.0)) - 0.17 - 0.03 * noise(p.xz * 11.0 + p.y * 9.0)) * 0.7, CLOTH));
+		r = pick(r, vec2(length((p - vec3(0.0, 0.24, 0.03)) * vec3(1.0, 1.4, 1.0)) - 0.1, WAX));
 	}
 	return r;
 }
@@ -358,7 +366,7 @@ vec2 scene(vec3 p) {
 				r = pick(r, vec2((d + 0.24 - rough) * 0.5, p.y > v.g - 0.2 ? TOP : WALL));
 			} else {
 				float face = d;
-				float mat = p.y > v.g - 0.02 ? TOP : WALL;
+				float mat = p.y > v.g - 0.11 ? TOP : WALL;
 				if (who == 3 || who == 4 && v.g < 1.0) {
 					float row = floor(p.y / 0.27);
 					float along = (p.x + p.z) * 1.25 + row * 0.5;

@@ -37,3 +37,7 @@ item.moss,Мох,Moss
 item.moss.text,"Холодит. Растёт с той стороны, откуда не светят.","It numbs. Grows on the side no one lights."
 item.spirit,Спирт,Spirit
 item.spirit.text,"Перрин говорит, для ран. По запаху — для Перрина.","For wounds, Perrin says. By the smell, for Perrin."
+item.ash_handful,"Безымянный пепел, горсть","Nameless ash, a handful"
+item.ash_handful.text,"Горит ярче масла. Кто это был, спросить уже не у кого.",Burns brighter than oil. There is no one left to ask who it was.
+item.salt,Соль,Salt
+item.salt.text,Щепоть в каждый угол. Так делали до меня.,A pinch in every corner. It was done this way before me.

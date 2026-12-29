@@ -12,6 +12,7 @@ var quests: QuestLog = QuestLog.new(ContentLoader.quests(), facts)
 var body: HeroBody = HeroBody.new()
 var survival: Survival = Survival.new(body)
 var lantern: Lantern = Lantern.new()
+var rites: Rites = Rites.new()
 var bag: Inventory
 var crafting: Crafting = Crafting.new(ContentLoader.recipes(), facts)
 var place: String = "keeper_house"
@@ -44,7 +45,54 @@ func use_item(id: String, part: StringName = &"") -> bool:
 
 ## Who walks with her now, or nobody.
 func companion() -> String:
-	return "hald" if facts.read(&"hald.follows") else ""
+	return "hald" if facts.read(&"hald.follows") and not in_dream() else ""
+
+
+func in_dream() -> bool:
+	return place.begins_with("dream_")
+
+
+## The dream comes once, to someone who has burned the one it is about.
+func dream_waiting() -> String:
+	return "dream_supper" if facts.read(&"forgotten.marta_fell") and not facts.read(&"dream.supper") else ""
+
+
+## What waking costs: the truth weighs, and the kind lie is a comfort that is not hers.
+func wake() -> void:
+	facts.write(&"dream.supper", true, "woke up")
+	if facts.read(&"dream.saw_quarrel"):
+		survival.shake_mind(10.0)
+	elif facts.read(&"dream.stayed"):
+		survival.shake_mind(-10.0)
+
+
+## Never shown as a number. Ash without names draws it, a burial calms it.
+func draw_attention(amount: int) -> void:
+	facts.write(&"below.attention", clampi(facts.read(&"below.attention") + amount, 0, Rites.ATTENTION_MAX), "rites and ash")
+
+
+func knows_rite(id: String) -> bool:
+	return facts.read(StringName("rite." + id))
+
+
+## The last words of this place, or "" when nothing was spent.
+func read_trace(room: Dictionary) -> String:
+	if not knows_rite("read_trace") or not room.has("trace") or facts.read(StringName("trace." + place)) or not bag.remove("ash_handful"):
+		return ""
+	facts.write(StringName("trace." + place), true, "read the trace")
+	if room.has("trace_fact"):
+		facts.write(StringName(room["trace_fact"]), true, "read the trace")
+	draw_attention(1)
+	quests.refresh()
+	return room["trace"]
+
+
+## Needs salt and the dark.
+func close_eyes(lit: bool) -> bool:
+	if not knows_rite("close_eyes") or lit or rites.unseen_left > 0.0 or not bag.remove("salt"):
+		return false
+	rites.close_eyes()
+	return true
 
 
 ## He told her his one condition when he joined.
@@ -73,6 +121,10 @@ func begin_fight(foes: Array[EnemyState]) -> Combat:
 	var fight: Combat = Combat.new(body, lantern, foes, random)
 	if companion() != "" and not facts.read(&"hald.hurt"):
 		fight.join(companion(), CombatRules.ALLY_STRENGTH)
+	if knows_rite("name_nameless"):
+		for id: String in ContentLoader.names():
+			if register.fate(id) == AshRegister.Fate.CARRIED:
+				fight.names.append(id)
 	for id: String in ["bandage", "oil_flask"]:
 		fight.supplies[id] = bag.count(id)
 	return fight
@@ -82,6 +134,8 @@ func begin_fight(foes: Array[EnemyState]) -> Combat:
 func end_fight(fight: Combat) -> void:
 	for id: String in fight.supplies:
 		bag.remove(id, bag.count(id) - fight.supplies[id])
+	if fight.given_name != "":
+		register.give(fight.given_name)
 	if fight.ally != "" and fight.ally_strength == 0:
 		facts.write(&"hald.hurt", true, "took the blows")
 	survival.vigour = minf(survival.vigour_cap(), body.stamina * 10.0)
@@ -110,6 +164,7 @@ func snapshot() -> Dictionary:
 		"lantern": {"fuel": lantern.fuel, "state": lantern.state}, "bag": bag.contents(),
 		"place": place, "x": position.x, "y": position.y, "play_seconds": play_seconds,
 		"testimony": testimony, "testimony_left": testimony_left,
+		"rites": rites.snapshot(),
 	}
 
 
@@ -127,6 +182,8 @@ static func from_snapshot(data: Dictionary) -> Session:
 	session.place = data["place"]
 	session.position = Vector2(data["x"], data["y"])
 	session.play_seconds = data["play_seconds"]
+	if data.has("rites"):
+		session.rites.restore(data["rites"])
 	session.testimony = data["testimony"]
 	session.testimony_left = data["testimony_left"]
 	return session
@@ -135,6 +192,9 @@ static func from_snapshot(data: Dictionary) -> Session:
 ## Compares the shape with a fresh journey, so a hand-edited file cannot crash the game.
 static func _well_formed(data: Dictionary) -> bool:
 	var pattern: Dictionary = JSON.parse_string(JSON.stringify(Session.new(0).snapshot()))
+	# Journeys saved before there were rites are still journeys.
+	if not data.has("rites"):
+		pattern.erase("rites")
 	if not _same_shape(pattern, data):
 		return false
 	for table: Dictionary in [data["bag"], data["survival"]["statuses"], data["survival"]["untreated"]]:
@@ -161,6 +221,9 @@ func _apply_item(use: Dictionary, part: StringName) -> bool:
 	var helped: bool = false
 	if use.has("fuel") and lantern.fuel < Lantern.CAPACITY:
 		lantern.add_fuel(use["fuel"])
+		if use.has("attention"):
+			draw_attention(int(use["attention"]))
+			survival.shake_mind(-float(use["mind"]))
 		helped = true
 	if use.get("stops_bleeding", false) and (body.statuses.has(&"bleeding") or body.blood < HeroBody.BLOOD_MAX):
 		body.statuses.erase(&"bleeding")

@@ -11,7 +11,7 @@ func _init() -> void:
 	ids.assign(OS.get_cmdline_user_args() if OS.get_cmdline_user_args().size() > 0 else PackedStringArray(_rooms.keys()))
 	# A room with real art is only stamped when named: its own tool paints it.
 	if OS.get_cmdline_user_args().is_empty():
-		ids.assign(ids.filter(func(id: String) -> bool: return not RoomArt.is_finished(id)))
+		ids.assign(ids.filter(func(id: String) -> bool: return not RoomArt.is_finished(_rooms[id].get("picture", id))))
 	var task: int = WorkerThreadPool.add_group_task(func(i: int) -> void: _paint(ids[i]), ids.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	var stamps: Dictionary = {}

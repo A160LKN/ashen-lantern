@@ -9,6 +9,7 @@ enum Mode { EXPLORE, DIALOGUE, FIGHT, PANEL, DEAD }
 const SLOT: String = "journey1"
 const REFUGE_ROOM: String = "keeper_house"
 const SAVE_PRICE: String = "oil_flask"
+const RITES: Array[String] = ["read_trace", "close_eyes", "name_nameless"]
 
 var mode: Mode = Mode.EXPLORE
 var session: Session
@@ -68,6 +69,8 @@ func _physics_process(delta: float) -> void:
 		Exploration.Happening.EXIT:
 			world.leave_through(world.exit)
 			_enter_room()
+		Exploration.Happening.EYES_OPEN:
+			view.toast(tr("toast.eyes_open"))
 		Exploration.Happening.FIGHT:
 			_start_fight(world.caught_by, false)
 	if testimony and session.testimony_left <= 0.0:
@@ -88,6 +91,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"lantern"):
 		session.lantern.toggle_shutter()
+		if session.lantern.state == Lantern.State.SHUTTERED and session.facts.read(&"below.attention") >= Rites.WHISPERS_FROM:
+			view.toast(tr("whisper.%d" % (1 + int(session.play_seconds) % 3)))
 	elif event.is_action_pressed(&"interact"):
 		_interact()
 	elif event.is_action_pressed(&"status"):
@@ -142,7 +147,7 @@ func _show_prompt() -> void:
 		view.set_prompt(key, tr("prompt.ambush"), prey.at)
 	elif id != "":
 		var thing: Dictionary = world.things()[id]
-		view.set_prompt(key, tr("prompt." + thing["type"]), RoomMap.center(Exploration._cell(thing["at"])))
+		view.set_prompt(key, tr("prompt." + thing.get("prompt", thing["type"])), RoomMap.center(Exploration._cell(thing["at"])))
 	else:
 		view.hide_prompt()
 
@@ -172,8 +177,22 @@ func _interact() -> void:
 			if thing.has("fact"):
 				session.facts.write(StringName(thing["fact"]), true, "went through")
 			session.survival.vigour = maxf(0.0, session.survival.vigour - session.effort(float(thing.get("vigour", 0))))
+			var dreaming: bool = session.in_dream()
 			world.leave_through(thing)
 			_enter_room()
+			if dreaming:
+				session.wake()
+				view.toast(tr("toast.woke_truth" if session.facts.read(&"dream.saw_quarrel") else ("toast.woke_stayed" if session.facts.read(&"dream.stayed") else "toast.woke")))
+		"dream":
+			world.enter("dream_supper", Vector2.ZERO)
+			_enter_room()
+		"dream_talk":
+			world.enter("dream_supper", Vector2.ZERO)
+			_start_dialogue("supper")
+		"rites":
+			for rite: String in RITES:
+				session.facts.write(StringName("rite." + rite), true, "picture")
+			_open_rites()
 		"refuge":
 			_open_refuge()
 		"grave":
@@ -220,7 +239,8 @@ func _start_dialogue(id: String) -> void:
 	mode = Mode.DIALOGUE
 	view.hide_words()
 	var runner: DialogueRunner = DialogueRunner.new(ContentLoader.dialogue(id), session.facts, "talk: " + id)
-	var talk: DialogueView = DialogueView.new(runner, id, Settings.TEXT_SPEEDS[_settings.text_speed])
+	var speaker: String = "oska" if id == "supper" else id
+	var talk: DialogueView = DialogueView.new(runner, speaker, Settings.TEXT_SPEEDS[_settings.text_speed])
 	talk.finished.connect(_end_dialogue)
 	_show_overlay(talk)
 
@@ -370,6 +390,9 @@ func _on_refuge_choice(id: String) -> void:
 		"sleep":
 			session.sleep()
 			view.toast(tr("toast.slept"))
+			if session.dream_waiting() != "":
+				world.enter(session.dream_waiting(), Vector2.ZERO)
+				_enter_room()
 		"close":
 			pass
 		_:
@@ -404,6 +427,7 @@ func _open_grave() -> void:
 
 func _on_grave_choice(id: String) -> void:
 	if id != "" and session.register.bury(id):
+		session.draw_attention(-1)
 		session.quests.refresh()
 		view.toast(tr("toast.buried").format({"name": tr("ash." + id)}))
 	_close_panel()
@@ -431,10 +455,36 @@ func _open_status() -> void:
 			lines.append("%s ×%d. %s" % [tr("item." + id), bag[id], tr("item.%s.text" % id)])
 	for id: String in _carried_names():
 		items.append({"id": "burn:" + id, "text": tr("status.burn").format({"name": tr("ash." + id)})})
+	if RITES.any(session.knows_rite):
+		items.append({"id": "rites", "text": tr("status.rites")})
 	if session.companion() != "":
 		items.append({"id": "talk:" + session.companion(), "text": tr("status.talk").format({"name": tr("name." + session.companion())})})
 	items.append({"id": "close", "text": tr("menu.close")})
 	_show_panel(tr("status.title"), "\n".join(lines), items, _on_status_choice)
+
+
+func _open_rites() -> void:
+	var known: Array[String] = RITES.filter(session.knows_rite)
+	var lines: PackedStringArray = known.map(func(id: String) -> String: return "%s. %s" % [tr("rite." + id), tr("rite.%s.text" % id)])
+	var room: Dictionary = world.rooms[session.place]
+	var items: Array[Dictionary] = []
+	if "read_trace" in known:
+		var silent: bool = not room.has("trace") or session.facts.read(StringName("trace." + session.place))
+		items.append({"id": "rite:read_trace", "text": tr("rite.no_trace" if silent else "rite.do_read_trace"), "off": silent or session.bag.count("ash_handful") == 0})
+	if "close_eyes" in known:
+		items.append({"id": "rite:close_eyes", "text": tr("rite.do_close_eyes"), "off": world.is_lit() or session.bag.count("salt") == 0 or session.rites.unseen_left > 0.0})
+	items.append({"id": "close", "text": tr("menu.close")})
+	_show_panel(tr("status.rites"), "\n\n".join(lines), items, _on_status_choice)
+
+
+func _perform(id: String) -> void:
+	_close_panel()
+	if id == "close_eyes" and session.close_eyes(world.is_lit()):
+		view.toast(tr("toast.eyes_closed"))
+	elif id == "read_trace":
+		var words: String = session.read_trace(world.rooms[session.place])
+		if words != "":
+			_show_panel(tr("rite.read_trace"), tr(words), [{"id": "close", "text": tr("menu.close")}], func(_id: String) -> void: _close_panel())
 
 
 func _on_status_choice(id: String) -> void:
@@ -444,6 +494,10 @@ func _on_status_choice(id: String) -> void:
 			var wounded: Array[StringName] = HeroBody.PARTS.filter(func(part: StringName) -> bool: return session.body.wounds[part] == HeroBody.Wound.HEAVY)
 			session.use_item(words[1], wounded[0] if wounded.size() > 0 else &"")
 			_open_status()
+		"rites":
+			_open_rites()
+		"rite":
+			_perform(words[1])
 		"talk":
 			_close_panel()
 			_start_dialogue(words[1])
@@ -502,6 +556,17 @@ func show_for_picture(scene: String) -> void:
 			session.register.take("marta_fell", _all_names())
 			session.body.wounds[&"left_arm"] = HeroBody.Wound.HEAVY
 			_open_status()
+		"dream":
+			world.enter("dream_supper", Vector2.ZERO)
+			_enter_room()
+		"dream_talk":
+			world.enter("dream_supper", Vector2.ZERO)
+			_enter_room()
+			_start_dialogue("supper")
+		"rites":
+			for rite: String in RITES:
+				session.facts.write(StringName("rite." + rite), true, "picture")
+			_open_rites()
 		"refuge":
 			_open_refuge()
 

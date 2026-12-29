@@ -20,6 +20,8 @@ var _people: Array[Figure] = []
 var _ally: Figure
 var _light: PointLight2D
 var _near_light: PointLight2D
+## Fires that belong to the room: kilns and stoves.
+var _fires: Array[PointLight2D] = []
 var _flame: Sprite2D
 var _finished: bool = false
 var _foes: Array[Sprite2D] = []
@@ -113,14 +115,16 @@ func rebuild() -> void:
 	_room = Node2D.new()
 	_view.add_child(_room)
 	var data: Dictionary = _world.rooms[_world.session.place]
-	_finished = RoomArt.is_finished(_world.session.place)
+	_finished = RoomArt.is_finished(data.get("picture", _world.session.place))
 	_ambient.color = Color(0.36, 0.33, 0.34) if data.get("lit", false) else Color(0.17, 0.185, 0.25)
 	if _finished:
 		_ambient.color = Color(0.36, 0.32, 0.31) if data["air"] == "house" else Color(0.225, 0.24, 0.31)
 		if data["air"] != "house":
 			_add_sky()
+	if _world.session.in_dream():
+		_ambient.color = Color(0.5, 0.53, 0.62)
 	var ground: Sprite2D = Sprite2D.new()
-	ground.texture = RoomArt.color(_world.session.place)
+	ground.texture = RoomArt.color(data.get("picture", _world.session.place))
 	ground.centered = false
 	_room.add_child(ground)
 	_add_occluders()
@@ -136,8 +140,8 @@ func rebuild() -> void:
 	for id: String in things:
 		var thing: Dictionary = things[id]
 		var at: Vector2 = RoomMap.center(Exploration._cell(thing["at"]))
-		if thing["type"] == "npc" and Figure.exists(thing["dialogue"]):
-			_people.append(_figure(sorted, thing["dialogue"], at))
+		if thing["type"] == "npc" and Figure.exists(thing.get("figure", thing["dialogue"])):
+			_people.append(_figure(sorted, thing.get("figure", thing["dialogue"]), at))
 			_add_shadow_caster(at + Vector2(0, 3), Vector2(6, 3))
 		elif thing.has("on"):
 			_prop(sorted, thing["look"], props[thing["on"]], 1.0)
@@ -176,6 +180,9 @@ func rebuild() -> void:
 	_near_light.height = 80.0
 	_near_light.range_item_cull_mask = UNSHADED
 	_room.add_child(_near_light)
+	_fires.clear()
+	for fire: Array in data.get("glow", []):
+		_add_fire(_point(fire))
 	if _finished and data["air"] in ["yard", "forest"]:
 		_add_falling_ash()
 	sync()
@@ -196,6 +203,8 @@ func sync(delta: float = 0.0) -> void:
 		_prompt.position = (_screen.position + (_prompt_at + Vector2(0, -62)) * _screen.size.x / WORLD.x - _prompt.size / 2.0).round()
 	for i: int in mini(_foes.size(), _world.foes.size()):
 		_foes[i].position = _world.foes[i].at
+	for i: int in _fires.size():
+		_fires[i].energy = 1.1 + 0.18 * sin(_time * 3.1 + i * 2.0) + 0.09 * sin(_time * 8.3 + i)
 	var lantern: Lantern = _world.session.lantern
 	var breath: float = sin(_time * 2.1) * 0.03 + sin(_time * 5.3) * 0.015
 	var shut: bool = lantern.state == Lantern.State.SHUTTERED
@@ -246,6 +255,18 @@ func _add_sky() -> void:
 	sky.rotation = deg_to_rad(-35.0)
 	sky.range_item_cull_mask = 1 | UNSHADED
 	_room.add_child(sky)
+
+
+func _add_fire(at: Vector2) -> void:
+	var fire: PointLight2D = PointLight2D.new()
+	fire.texture = PlaceholderArt.light(256)
+	fire.texture_scale = 0.5
+	fire.height = 24.0
+	fire.color = Color("ff8a3c")
+	fire.position = at
+	fire.range_item_cull_mask = 1 | UNSHADED
+	_room.add_child(fire)
+	_fires.append(fire)
 
 
 func _add_falling_ash() -> void:

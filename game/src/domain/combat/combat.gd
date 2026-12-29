@@ -18,6 +18,9 @@ var supplies: Dictionary[String, int] = {}
 var weapon_damage: float = 11.0
 ## The companion at her side. He never strikes: he stands where the blow lands.
 var ally: String = ""
+## Names from the Book she may give away, and the one she gave.
+var names: Array[String] = []
+var given_name: String = ""
 var ally_strength: int = 0
 var round_number: int = 1
 var outcome: Outcome = Outcome.RUNNING
@@ -224,6 +227,23 @@ func use_item(item: String) -> Array[CombatEvent]:
 			return []
 	supplies[item] -= 1
 	_emit(CombatEvent.Kind.ITEM_USED, CombatEvent.HERO, &"", 1, item)
+	return _finish_round()
+
+
+func can_give_name(enemy: int) -> bool:
+	return outcome == Outcome.RUNNING and enemies[enemy].active() and enemies[enemy].definition.get("nameless", false) \
+		and names.size() > 0 and given_name == "" and hero.stamina >= CombatRules.COST_RITE
+
+
+## The rite "Name the Nameless": someone else's name, and the creature is a person again. The name stays with it.
+func give_name(enemy: int, id: String) -> Array[CombatEvent]:
+	if not can_give_name(enemy) or id not in names or not hero.spend(CombatRules.COST_RITE):
+		return []
+	given_name = id
+	names.erase(id)
+	enemies[enemy].mood = EnemyState.Mood.SPARED
+	_emit(CombatEvent.Kind.NAME_GIVEN, enemy, &"", 0, id)
+	_emit(CombatEvent.Kind.ENEMY_SPARED, enemy)
 	return _finish_round()
 
 

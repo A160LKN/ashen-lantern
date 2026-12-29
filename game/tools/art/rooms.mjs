@@ -81,7 +81,7 @@ for (const [index, [id, look]] of Object.entries(looks).entries()) {
 // Things with the same oblique view, two tiles by two; the cell they stand on is in the lower half.
 const things = {
 	stove: 20, grave: 21, ladder_mine: 22, bowls: 23, scratches: 24, moss: 25, sticks: 26, shirt: 27, fat: 28, rope_coil: 29, ash: 30,
-	resin: 31, charcoal: 32, name_boards: 33, adit_shut: 34, adit_open: 35, tally: 36, cradle: 37, hole: 38, plate: 39, crypt_door: 40,
+	resin: 31, charcoal: 32, name_boards: 33, adit_shut: 34, adit_open: 35, tally: 36, cradle: 37, hole: 38, plate: 39, crypt_door: 40, threshold: 41, handful: 42, salt: 43,
 };
 for (const [name, prop] of Object.entries(things)) {
 	if (only.length > 0 && !only.includes(name) && !only.includes('things')) { continue; }

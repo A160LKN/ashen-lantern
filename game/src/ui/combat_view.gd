@@ -149,6 +149,8 @@ func _on_chosen(id: String) -> void:
 		"name":
 			fight.say_name(words[1].to_int())
 			_resolve(fight.take_events())
+		"give":
+			_resolve(fight.give_name(words[1].to_int(), words[2]))
 		"ally":
 			fight.call_ally()
 			_resolve(fight.take_events())
@@ -211,6 +213,8 @@ func _items() -> Array[Dictionary]:
 			return _with_back(out)
 		"more":
 			return _with_back(_more())
+		"names":
+			return _with_back(_names())
 	return [
 		{"id": "open:strike", "text": tr("combat.strike"), "off": fight.hero.stamina < CombatRules.COST_STRIKE},
 		{"id": "open:heavy", "text": tr("combat.heavy"), "off": fight.hero.stamina < CombatRules.COST_HEAVY},
@@ -244,11 +248,22 @@ func _more() -> Array[Dictionary]:
 	for i: int in fight.enemies.size():
 		if fight.can_name(i):
 			out.append({"id": "name:%d" % i, "text": tr("combat.name").format({"enemy": tr("enemy." + fight.enemies[i].id)})})
+	if range(fight.enemies.size()).any(func(i: int) -> bool: return fight.can_give_name(i)):
+		out.append({"id": "open:names", "text": tr("combat.rite_name")})
 	for item: String in fight.supplies:
 		if fight.supplies[item] > 0:
 			out.append({"id": "item:" + item, "text": "%s ×%d" % [tr("item." + item), fight.supplies[item]]})
 	var cost: int = fight.flee_cost()
 	out.append({"id": "flee", "text": tr("combat.flee").format({"cost": cost}) if cost >= 0 else tr("combat.no_flee"), "off": cost < 0})
+	return out
+
+
+func _names() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i: int in fight.enemies.size():
+		if fight.can_give_name(i):
+			for id: String in fight.names:
+				out.append({"id": "give:%d:%s" % [i, id], "text": tr("combat.give_name").format({"name": tr("ash." + id)})})
 	return out
 
 

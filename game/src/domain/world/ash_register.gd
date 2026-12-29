@@ -2,7 +2,7 @@ class_name AshRegister
 extends RefCounted
 ## The Register: who was found, carried, buried or burned. Burning is irreversible.
 
-enum Fate { UNKNOWN, CARRIED, BURIED, BURNED }
+enum Fate { UNKNOWN, CARRIED, BURIED, BURNED, GIVEN }
 
 const CARRY_LIMIT: int = 4
 
@@ -33,6 +33,13 @@ func bury(id: String) -> bool:
 	if fate(id) != Fate.CARRIED:
 		return false
 	return _facts.write(_fate_fact(id), Fate.BURIED, "buried " + id)
+
+
+## Someone else answers to this name now. The person is not forgotten, but nobody can bury or burn them.
+func give(id: String) -> bool:
+	if fate(id) != Fate.CARRIED:
+		return false
+	return _facts.write(_fate_fact(id), Fate.GIVEN, "gave away " + id)
 
 
 func burn(id: String) -> bool:
