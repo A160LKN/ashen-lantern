@@ -1,0 +1,13 @@
+keys,ru,en
+menu.title,Пепельный Фонарь,Ashen Lantern
+menu.start,Начать,Begin
+menu.quit,Выйти,Quit
+menu.language,Язык: русский,Language: English
+name.vedan,Ведан,Vedan
+name.ishtra,Иштра,Ishtra
+dlg.vedan.soup.1,"Горит. Вот умница. Садись, я суп подогрел.","It's burning. Clever girl. Sit, I warmed the soup."
+dlg.vedan.soup.2,У вас руки не дрожат.,Your hands aren't shaking.
+dlg.vedan.soup.3,"Так ведь тепло, милая.","Well, it's warm, dear."
+dlg.vedan.soup.4,Вчера дрожали.,They shook yesterday.
+dlg.vedan.soup.5,Ешь.,Eat.
+hint.lantern,F — фонарь,F — lantern

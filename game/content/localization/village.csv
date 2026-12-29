@@ -1,0 +1,162 @@
+keys,ru,en
+name.oska,Оска,Oska
+ash.marta_fell,Марта Фелл,Marta Fell
+ash.garet_coal,Гарет Уголь,Garet Coal
+ash.captain_rott,Капитан Ротт,Captain Rott
+dlg.oska.door,"Ноги вытри. Нет, не об это, это полотенце.","Wipe your feet. No, not on that, that's a towel."
+dlg.oska.door_reply,Простите.,I beg your pardon.
+dlg.oska.waiting,"Садись, раз пришла. Только не сюда. Сюда дочка сядет.","Sit, now you're here. Not there, though. That's my girl's place."
+dlg.oska.ask_daughter,Когда она ушла?,When did she leave?
+dlg.oska.tell_found,Я нашла вашу дочь.,I found your daughter.
+dlg.oska.leave,Я зайду позже.,I'll come back later.
+dlg.oska.no_quarrel,"К угольщикам, на неделю. Мы не ссорились.","To the colliers, for a week. We didn't quarrel."
+dlg.oska.count_days,"На двери девятнадцать зарубок. Последняя свежая.","There are nineteen notches on the door. The last one is fresh."
+dlg.oska.a_week,"Ну считай, если умеешь. А я сказала: на неделю.","Count, then, if you know how. I said a week."
+dlg.oska.found_1,"Марта Фелл. Хижина угольщиков, полка у печи. Мне жаль.","Marta Fell. The colliers' hut, the shelf by the stove. I'm sorry."
+dlg.oska.found_2,"Она косынку надела? Я ей говорила надеть.","Was she wearing her scarf? I told her to wear it."
+dlg.oska.found_3,"Ты её не жги. Слышишь? Я знаю, что вы делаете.","Don't you burn her. You hear? I know what your kind do."
+dlg.oska.two_again,Опять две поставила. Погляди. Руки старые.,I've laid two again. Look at that. Old hands.
+dlg.oska.staring,Ты так смотришь. Я что-то сказала?,You're staring. Did I say something?
+dlg.oska.silence,(Промолчать.),(Say nothing.)
+dlg.oska.someone_ate,Здесь с вами кто-то ел.,Someone used to eat here with you.
+dlg.oska.waiting_me,Вы ждали меня.,You were expecting me.
+dlg.oska.agree,"Соседи просили не спрашивать. Я и не спрашиваю.","The neighbours told me not to ask. So I'm not asking."
+dlg.oska.her_name,Её звали —,Her name was —
+dlg.oska.silence_1,"Ну, молчи. Суп от этого не остынет.","Hush, then. It won't cool the soup."
+dlg.oska.truth_1,Кто-то. Ну да. Кто-то всегда ест.,"Someone. Well, yes. Someone always eats."
+dlg.oska.truth_2,Ложка маленькая. Видишь? Я бы себе маленькую не взяла.,The spoon's a small one. See? I'd never take the small one for myself.
+dlg.oska.truth_quarrel,"Вы её прогнали. За неделю до того. Вы сами мне сказали.","You sent her away. The week before. You told me so yourself."
+dlg.oska.truth_quarrel_reply,"Значит, было кого.","Then there was someone to send."
+dlg.oska.lie_1,"Тебя? И то правда. Для кого ж ещё.","You? Well, that's so. Who else would it be for."
+dlg.oska.lie_2,"Ешь, ешь. Ты маленькой ложкой любила.","Eat, eat. You always liked the small spoon."
+dlg.oska.shared_1,"Вот и умница. Одну я потом сама съем.","There's a good girl. I'll eat the other one myself, after."
+dlg.oska.blank_1,Её звали            .,Her name was            .
+dlg.oska.blank_2,"Ты рот открыла, а не говоришь. Не надо так.","Your mouth's open and nothing's coming out. Don't do that."
+dlg.oska.after_truth,"Я ложку на гвоздь повесила. Чтоб видно было.","I hung the spoon on a nail. Where I can see it."
+dlg.oska.after_shared,"Одна тарелка. Гляди, как просторно.","One plate. Look at all the room."
+dlg.oska.after_lie,"Опоздала. Ничего, я подожду. Я всегда жду.","You're late. Never mind, I can wait. I always wait."
+q.two_plates.notice,"Оска Фелл, Подзолье. Стол на двоих. Живёт одна.","Oska Fell, Underash. A table for two. She lives alone."
+q.two_plates.forgotten,"Две тарелки. Для кого вторая, она не знает. Я тоже должна бы знать.","Two plates. She doesn't know who the second is for. I ought to know, too."
+q.two_plates.truth,"Сказала ей: кто-то был. Имени дать не смогла.","I told her there was someone. I had no name to give her."
+q.two_plates.invented,"Вторая тарелка теперь моя. Я солгала, и суп был горячий.","The second plate is mine now. I lied, and the soup was hot."
+q.two_plates.shared_lie,"Подзолье договорилось не спрашивать. Я подписалась со всеми.","Underash has agreed not to ask. I've signed along with the rest."
+q.two_plates.buried,"Марта Фелл. Похоронена. Мать дошла до могилы сама.","Marta Fell. Buried. Her mother walked to the grave on her own."
+q.two_plates.ignored,"Дверь открыта, на столе две тарелки. Следы ведут в лес.","The door is open, two plates on the table. The tracks lead into the forest."
+name.bram,"Брам","Bram"
+name.pim,"Пим","Pim"
+name.lars,"Ларс","Lars"
+name.voice,"Голос","A voice"
+tag.well,"о колодце","about the well"
+dlg.oska.ask_well,"А колодец? Почему он закрыт?","And the well? Why is it shut?"
+dlg.oska.well_1,"Оттуда звали. По имени, моим же голосом. Я ведро и упустила.","Something called from there. By my name, in my own voice. I let go of the bucket."
+dlg.oska.well_2,"Брам говорит, дети. Какие дети? Они туда и днём не ходят.","Bram says it's for the children. What children? They won't go near it even by day."
+dlg.bram.closed,"Колодец закрыт. Чтобы дети не упали. Вода есть у леса, туда и ступайте.","The well's shut. So the children don't fall in. There's water by the forest, go there."
+dlg.bram.ask_children,"Много детей упало?","Did many children fall?"
+dlg.bram.heard_voice,"Оттуда кто-то звал. По имени.","Someone called from there. By name."
+dlg.bram.quiet_one,"У вас внизу брат.","Your brother is down there."
+dlg.bram.leave,"Хорошо. Пойду к лесу.","All right. I'll go to the forest."
+dlg.bram.none_fell,"Ни одного. Потому и закрыт.","None. That's what it's shut for."
+dlg.bram.how_long,"Давно?","For how long?"
+dlg.bram.winters,"Третья зима. Или четвёртая. Мне за это не платят, за счёт.","Third winter. Or fourth. Nobody pays me to count."
+dlg.bram.brother_1,"Тише вы. Ларс его зовут. Младший.","Keep your voice down. Lars, his name is. The younger one."
+dlg.bram.brother_2,"Ушёл в лес без огня, вернулся с чужими голосами. С маминым. С моим. Люди двери подпирали.","Went into the forest with no fire and came back with other people's voices. Mother's. Mine. Folk were barring their doors."
+dlg.bram.brother_3,"Я сказал: посиди до весны. Весной сказал: до лета.","I told him: stay there till spring. In spring I told him: till summer."
+dlg.bram.bolt,"Засов проржавел насквозь. Решётка не держит. Давно.","The bolt has rusted through. That grate holds nothing. It hasn't for years."
+dlg.bram.bolt_1,"Как не держит? Я каждый вечер проверяю. Издали.","What do you mean, holds nothing? I check it every evening. From over here."
+dlg.bram.bolt_2,"Так он мог выйти. И не вышел.","So he could have come out. And he didn't."
+dlg.bram.tell_all,"Подзолье должно знать.","Underash has to know."
+dlg.bram.go_together,"Спустимся вместе. Без света.","We'll go down together. Without a light."
+dlg.bram.say_nothing,"Я ничего не слышала.","I didn't hear anything."
+dlg.bram.think,"Мне нужно подумать.","I need to think."
+dlg.bram.torches,"Они с огнём придут. Все. А он огня не выносит, он от него делается не он.","They'll come with torches. All of them. He can't bear fire, it turns him into something that isn't him."
+dlg.bram.tell_anyway,"Они должны знать всё равно.","They have to know all the same."
+dlg.bram.write_it,"Тогда пишите. Брам, стражник. Запер брата. И что суп носил, тоже запишите.","Write it down, then. Bram, guard. Locked up his brother. And put down that I brought him soup."
+dlg.bram.no_light,"Без света. Ладно. Верёвка у меня есть. Четвёртую зиму держу под лавкой.","Without a light. Fine. I've got a rope. Four winters I've kept it under the bench."
+dlg.bram.take_oil,"И я не слышал. Масло возьмите, вон стоит. Это не за то. Просто возьмите.","Nor did I. Take the oil, it's standing over there. It's not for that. Just take it."
+dlg.bram.below,"Вы первая говорите. Я не придумал, что ему сказать.","You talk first. I haven't thought of what to say to him."
+dlg.bram.after_silent,"Всё закрыто, всё тихо. Вы ведь тоже не слышите?","All shut, all quiet. You don't hear it either, do you?"
+dlg.bram.after_up,"Ест. Медленно, но ест. Свечу мы пока не зажигаем.","He's eating. Slowly, but he's eating. We're not lighting the candle yet."
+dlg.bram.no_calls,"Вторую ночь никто не зовёт. Вы туда спускались?","Two nights now, no one's called. Did you go down there?"
+dlg.bram.confess,"Да. Я его убила.","Yes. I killed him."
+dlg.bram.deny,"Внизу пусто.","There's nothing down there."
+dlg.bram.confess_1,"Он лёгкий был. Я его на плечах носил, через ручей. Вы идите. Идите.","He was so light. I used to carry him over the stream on my shoulders. Go on. Go."
+dlg.bram.deny_1,"Пусто. Ну вот. А я миску приготовил.","Nothing. Well, then. And I'd got a bowl ready."
+dlg.bram.after_killed,"Решётку сниму. Завтра. Или на той неделе.","I'll take the grate off. Tomorrow. Or next week."
+dlg.lars.who,"Кто здесь?","Who's there?"
+dlg.lars.say_name,"Ларс.","Lars."
+dlg.lars.wait,"(Молчать и ждать.)","(Keep still and wait.)"
+dlg.lars.leave,"(Отступить.)","(Step back.)"
+dlg.lars.me,"Это меня. Это меня так.","That's me. That's what I'm called."
+dlg.lars.no_light,"Ты не светишь. Хорошо. Когда светят, я вижу, кто говорит моим ртом.","You're not shining it. Good. When they shine it I can see who's talking with my mouth."
+dlg.lars.bolt,"Засов гнилой, я знаю. Наверху голосов много, и все не мои. Тут один, почти мой.","The bolt's rotten, I know. Up there it's all voices, and none of them mine. Down here there's one, and it's nearly mine."
+dlg.lars.he_thinks,"Брам думает, что запер вас.","Bram thinks he locked you in."
+dlg.lars.let_him,"Пусть думает. Он тогда приходит.","Let him think so. It makes him come."
+dlg.lars.boots,"Он сегодня стоял наверху. Я по сапогам узнаю. Левый скрипит.","He stood up there today. I know him by the boots. The left one creaks."
+dlg.lars.soup,"Ларс. Это я. Я суп не взял. Забыл.","Lars. It's me. I didn't bring the soup. I forgot."
+dlg.lars.whose_voice,"Чей у меня голос?","Whose voice have I got?"
+dlg.lars.yours,"Твой.","Yours."
+dlg.lars.again,"Ещё раз скажи. С именем.","Say it again. With the name."
+dlg.lars.yours_lars,"Твой, Ларс. Пойдём. Там темно уже, можно идти.","Yours, Lars. Come on. It's dark up there now, we can go."
+dlg.lars.home,"Тут окно. Я его занавесил. Потом открою, не сегодня.","There's a window here. I've covered it. I'll open it later, not today."
+dlg.pim.new_or_forgotten,"Стой. Ты новая или забытая? Новых я не пишу.","Stop. Are you new or forgotten? I don't write down new ones."
+dlg.pim.scribe,"Я писец.","I'm a scribe."
+dlg.pim.same,"Тогда ты как я. Только у меня стена.","Then you're like me. Only I've got a wall."
+dlg.pim.ask_wall,"Кто у тебя на стене?","Who is on your wall?"
+dlg.pim.ask_quiet,"А кто такой Тихий?","And who is the Quiet One?"
+dlg.pim.leave,"Мне пора.","I have to go."
+dlg.pim.wall_1,"Раз: Дед Без Калитки. Два: Тётя Громкий Кашель. Три: Тихий. Четвёртого дождём смыло, но он был.","One: Grandad No Gate. Two: Auntie Loud Cough. Three: the Quiet One. The rain got number four, but there was one."
+dlg.pim.small_spoon,"И Маленькая Ложка. Она новая. Бабушка Оска про неё не помнит, а я помню, что забыл.","And Small Spoon. She's a new one. Granny Oska doesn't remember her, but I remember that I forgot."
+dlg.pim.trade,"Скажу, кто он, а ты скажешь, что у тебя в мешке. По-честному.","I'll tell you who he is and you tell me what's in your bag. Fair and square."
+dlg.pim.ashes,"Там пепел. Раньше это были люди.","Ash. It used to be people."
+dlg.pim.bread,"Там хлеб.","Bread."
+dlg.pim.no_deal,"Не сегодня.","Not today."
+dlg.pim.fair_1,"А. Тогда неси ровно.","Oh. Carry it level, then."
+dlg.pim.fair_2,"Тихий в колодце сидит, он дяде Браму брат. Он не злой. Ты только фонарь закрой, а то он сделается не он.","The Quiet One's in the well, he's Uncle Bram's brother. He isn't bad. Just shut your lantern, or he stops being him."
+dlg.pim.half_1,"Хлеб не шуршит.","Bread doesn't rustle."
+dlg.pim.half_2,"За враньё скажу половину. Он в колодце, и он дяде Браму брат. Вторую половину сама узнаешь.","For a fib you get half. He's in the well and he's Uncle Bram's brother. The other half you can find out yourself."
+dlg.pim.he_asked,"Тихий спросил, как меня зовут. Два раза. Я оба раза сказал.","The Quiet One asked me my name. Twice. I told him both times."
+dlg.pim.wiped,"Тихого я стёр. Вдруг его по стене найдут.","I rubbed out the Quiet One. In case they find him by the wall."
+sign.grate,"Решётка. Наружный засов проржавел насквозь, снаружи этого не видно, если не подойти. Поднять можно одной рукой. До дна саженей пять: нужна верёвка.","A grate. The outer bolt has rusted through; you can't tell unless you come close. One hand would lift it. Five fathoms to the bottom: it wants a rope."
+sign.bowls,"Миски. Одиннадцать, одна в другой, все вымыты. От верхней пахнет супом.","Bowls. Eleven, one inside another, all washed. The top one smells of soup."
+sign.scratches,"Царапины светятся, пока фонарь закрыт. «Приходил Брам. Приходил Брам. Никто. Приходил Брам. Ларс — это я».","The scratches glow while the lantern is shut. ""Bram came. Bram came. No one. Bram came. Lars is me."""
+q.whose_well.notice,"Брам, стражник. Говорит, колодец закрыт ради детей. На меня не смотрел.","Bram, a guard. He says the well is shut for the children's sake. He didn't look at me."
+q.whose_well.brother,"В колодце живёт человек. Ларс, брат Брама. Имя есть, значит, запишу.","A man lives in the well. Lars, Bram's brother. He has a name, so I'll write it down."
+q.whose_well.descent,"Брам ждёт внизу, у верёвки. Фонарь закрыть до того, как подойду к Ларсу.","Bram is waiting below, by the rope. Shut the lantern before I go near Lars."
+q.whose_well.killed,"Ларс. Колодец в Подзолье. Я пришла со светом, и он вышел на свет.","Lars. The well at Underash. I came with a light, and he came to it."
+q.whose_well.exposed,"Сказала всем. К колодцу пришли с огнём. Ларса внизу не нашли. Брам ушёл его искать.","I told everyone. They went to the well with torches. Lars wasn't there. Bram has gone to look for him."
+q.whose_well.together,"Ларс поднялся сам. Брам шёл сзади и всю дорогу называл его по имени.","Lars climbed out on his own. Bram came behind, saying his name all the way up."
+q.whose_well.silent,"Колодец закрыт ради детей. Так и записала. Две фляги масла.","The well is shut for the children's sake. That is how I wrote it down. Two flasks of oil."
+q.whose_well.ignored,"Решётка лежит рядом с колодцем. Её подняли изнутри. Брама никто не видел.","The grate is lying beside the well. It was lifted from the inside. No one has seen Bram."
+name.nobody,…,…
+room.dream_supper,Чужой вечер,Someone else's evening
+sign.supper_plates,"Две тарелки. Маленькая ложка лежит у моего места. Ладонь её помнит, а я нет.",Two plates. The small spoon lies at my place. My palm remembers it. I don't.
+sign.supper_bundle,"Узел собран в дорогу. Завязан чужой рукой, крепко, на два раза. Сама я бы так не затянула.","A bundle, packed for the road. Tied by another hand, hard, twice over. I wouldn't have pulled it that tight myself."
+dlg.supper.eat,Ешь. Остынет.,Eat. It is getting cold.
+dlg.supper.a_week,Я к угольщикам. На неделю.,I am going to the colliers. For a week.
+dlg.supper.count,"Неделя, две. Хлеба в доме на одну. Считать я умею.","A week, two weeks. There is bread here for one. I can count."
+dlg.supper.ask,Ты меня гонишь?,Are you sending me away?
+dlg.supper.sit,Сесть и доесть.,Sit down and finish the soup.
+dlg.supper.wait,Промолчать.,Say nothing.
+dlg.supper.truth_1,Узел у двери. Дверь закроешь с той стороны.,The bundle is by the door. Shut it from the other side.
+dlg.supper.truth_2,А тарелку мою?,And my plate?
+dlg.supper.truth_3,Тарелка постоит.,The plate can wait.
+dlg.supper.stay_1,Вот и сиди. Куда на ночь глядя.,There. Sit. Where would you go at this hour.
+dlg.supper.stay_2,Так не было.,It was not like this.
+dlg.supper.stay_3,"Ешь, говорю. Было, не было.","Eat, I said. Was, was not."
+dlg.supper.again,Дверь не заперта.,The door is not locked.
+toast.woke,Проснулась. Во рту вкус супа. Я вчера не ела супа.,I woke with the taste of soup. I had no soup yesterday.
+toast.woke_truth,"Проснулась. Теперь я знаю, кто завязал узел. Больше этого не знает никто.",I woke. Now I know who tied the bundle. No one else does.
+toast.woke_stayed,Проснулась сытой. Чужой вечер был тёплый. Возвращать его некому.,I woke fed. Someone else's evening was warm. There is no one to give it back to.
+dlg.oska.truth_dream,Узел вы завязали сами. На два раза. Дверь она закрыла с той стороны.,You tied the bundle yourself. Twice over. She shut the door from the other side.
+dlg.oska.slip,"Мама, я… Простите. Оска.","Mother, I… Forgive me. Oska."
+dlg.oska.slip_reply,Ничего. Я откликнулась.,No matter. I answered.
+dlg.vedan.ask_trace,"Можно ли прочесть место, где никого не осталось?",Can one read a place where nobody is left?
+dlg.vedan.trace_1,"Можно. Горсть безымянного пепла на пол и помолчать. Место само скажет, на чём остановилось.","One can. A handful of nameless ash on the floor, and hush. The place will tell you where it left off."
+dlg.vedan.trace_2,"Только читают там в обе стороны, милая. Часто не надо.","Only the reading there goes both ways, dear. Not too often."
+dlg.vedan.ask_given,"Что будет, если отдать имя из Книги тому, у кого имени нет?",What happens if I give a name from the Book to someone who has none?
+dlg.vedan.given_1,"Он его наденет. И станет человеком. Не тем, чьё имя, а каким-нибудь.",He will put it on. And be a person. Not the one it belonged to. Some person.
+dlg.vedan.given_2,"А тому, первому, уже ни могилы, ни огня. Занято. Ешь, пока горячее.",And the first one gets no grave and no fire. The place is taken. Eat while it is hot.
+dlg.vedan.given_knock,"Ночью стучали. Назвался именем из твоей Книги, а голос не его. Я налил ему супу. Что ж теперь.","Someone knocked last night. He gave a name from your Book, and the voice was not his. I gave him soup. What else is there to do."
+dlg.pim.ask_game,Как ты прячешься от Тихого?,How do you hide from the Quiet One?
+dlg.pim.game_1,"Закрываю комнате глаза. Соль по углам, огонь прочь, и считать до шестидесяти.","I close the room's eyes. Salt in the corners, light away, and count to sixty."
+dlg.pim.game_2,"Потом сразу уходи. Она откроет и будет искать, кто это сделал.",Then leave at once. It opens them and looks for whoever did it.

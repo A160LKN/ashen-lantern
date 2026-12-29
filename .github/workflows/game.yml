@@ -1,0 +1,87 @@
+name: Game
+
+on:
+  pull_request:
+    paths: ['game/**', 'tools/**', '.github/workflows/game.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT: 4.7.2-stable
+  GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+  TEMPLATES_SHA512: ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079
+
+jobs:
+  build:
+    name: Checks · tests · Windows export
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Content and layer rules
+        run: node tools/validate_content.mjs
+      - uses: actions/cache@v6
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}-windows-x64
+      - name: Download Godot and verify checksums
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSL --retry 3 -o /tmp/godot.zip $base/Godot_v${GODOT}_linux.x86_64.zip &
+          curl -fsSL --retry 3 -o /tmp/templates.tpz $base/Godot_v${GODOT}_export_templates.tpz &
+          wait
+          echo "$GODOT_SHA512  /tmp/godot.zip" | sha512sum -c
+          echo "$TEMPLATES_SHA512  /tmp/templates.tpz" | sha512sum -c
+          mkdir -p ~/godot/templates
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT}_linux.x86_64 ~/godot/godot
+          unzip -qj /tmp/templates.tpz templates/version.txt 'templates/windows_*_x86_64*' -d ~/godot/templates
+      - name: Install export templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates
+          cp -r ~/godot/templates ~/.local/share/godot/export_templates/${GODOT/-/.}
+      - name: Import
+        run: ~/godot/godot --headless --path game --import
+      - name: Unit and integration tests
+        run: GODOT=~/godot/godot bash game/tools/test.sh
+      - name: Combat balance targets
+        run: GODOT=~/godot/godot bash game/tools/balance.sh
+      - name: Every automatic route from source
+        run: GODOT=~/godot/godot bash game/tools/routes.sh
+      - name: Export for Windows
+        run: |
+          mkdir -p game/build/windows
+          ~/godot/godot --headless --path game --export-release Windows build/windows/AshenLantern.exe
+          test -s game/build/windows/AshenLantern.exe && test -s game/build/windows/AshenLantern.pck
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AshenLantern-windows
+          path: game/build/windows/
+          retention-days: 14
+
+  windows:
+    name: Start the exported game on Windows
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: AshenLantern-windows
+          path: build
+      # Hosted runners have no GPU, so rendering stays unverified here; see docs/TESTING_REPORT.md.
+      - name: Playthrough in the exported build
+        shell: bash
+        working-directory: build
+        run: |
+          timeout 180 ./AshenLantern.exe --headless --log-file route.log -- --playthrough
+          cat route.log
+          grep -q 'playthrough: ok' route.log

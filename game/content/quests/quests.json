@@ -1,0 +1,52 @@
+{
+  "two_plates": {
+    "stages": [
+      {"id": "notice", "when": "met.oska", "journal": "q.two_plates.notice"},
+      {"id": "forgotten", "when": "met.oska and forgotten.marta_fell", "journal": "q.two_plates.forgotten"}
+    ],
+    "outcomes": [
+      {"id": "truth", "when": "oska.told == \"truth\"", "journal": "q.two_plates.truth"},
+      {"id": "invented", "when": "oska.told == \"invented\"", "sets": {"lied.oska": true}, "journal": "q.two_plates.invented"},
+      {"id": "shared_lie", "when": "oska.told == \"shared_lie\"", "sets": {"village.shared_lie": true}, "journal": "q.two_plates.shared_lie"},
+      {"id": "buried", "when": "met.oska and ash.marta_fell.fate == 2", "journal": "q.two_plates.buried"},
+      {"id": "ignored", "ignored": true, "when": "clock >= 9 and oska.told == \"\"", "sets": {"oska.gone": true}, "journal": "q.two_plates.ignored"}
+    ]
+  },
+  "whose_well": {
+    "stages": [
+      {"id": "notice", "when": "met.bram", "journal": "q.whose_well.notice"},
+      {"id": "brother", "when": "lars.known", "journal": "q.whose_well.brother"},
+      {"id": "descent", "when": "bram.told == \"together\"", "journal": "q.whose_well.descent"}
+    ],
+    "outcomes": [
+      {"id": "killed", "when": "room.well_bottom.lit_lars == 1", "sets": {"lars.gone": true}, "journal": "q.whose_well.killed"},
+      {"id": "exposed", "when": "bram.told == \"exposed\"", "sets": {"bram.gone": true, "lars.gone": true, "village.knows_well": true}, "journal": "q.whose_well.exposed"},
+      {"id": "together", "when": "lars.up", "journal": "q.whose_well.together"},
+      {"id": "silent", "when": "bram.told == \"silent\"", "journal": "q.whose_well.silent"},
+      {"id": "ignored", "ignored": true, "when": "clock >= 7 and bram.told == \"\" or clock >= 7 and bram.told == \"together\"", "sets": {"bram.gone": true, "lars.gone": true, "well.open": true}, "journal": "q.whose_well.ignored"}
+    ]
+  },
+  "first_name": {
+    "stages": [
+      {"id": "house", "when": "met.vedan", "journal": "q.first_name.house"},
+      {"id": "fuel", "when": "vedan.told_lantern", "journal": "q.first_name.fuel"},
+      {"id": "carried", "when": "ash.marta_fell.fate == 1 or ash.garet_coal.fate == 1", "journal": "q.first_name.carried"}
+    ],
+    "outcomes": [
+      {"id": "burned", "when": "forgotten.marta_fell or forgotten.garet_coal or forgotten.captain_rott", "journal": "q.first_name.burned"},
+      {"id": "dark", "when": "met.hald", "journal": "q.first_name.dark"},
+      {"id": "ignored", "ignored": true, "when": "clock >= 12", "journal": "q.first_name.ignored"}
+    ]
+  },
+  "warm_shaft": {
+    "stages": [
+      {"id": "smoke", "when": "kilns.looked", "journal": "q.warm_shaft.smoke"},
+      {"id": "cradle", "when": "known.secret.blight_mother_child", "journal": "q.warm_shaft.cradle"}
+    ],
+    "outcomes": [
+      {"id": "killed", "when": "room.mine_nest.mother == 1", "journal": "q.warm_shaft.killed"},
+      {"id": "quieted", "when": "room.mine_nest.mother == 2", "journal": "q.warm_shaft.quieted"},
+      {"id": "ignored", "ignored": true, "when": "clock >= 14", "journal": "q.warm_shaft.ignored"}
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://53vbceickem3"
+
+[deps]
+
+files=["res://art/sound/measured.seconds.translation", "res://art/sound/measured.loudness.translation", "res://art/sound/measured.peak.translation", "res://art/sound/measured.seam.translation"]
+
+source_file="res://art/sound/measured.csv"
+dest_files=["res://art/sound/measured.seconds.translation", "res://art/sound/measured.loudness.translation", "res://art/sound/measured.peak.translation", "res://art/sound/measured.seam.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

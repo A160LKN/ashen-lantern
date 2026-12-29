@@ -1,0 +1,86 @@
+# Bram, the guard. He says the well is shut for the children's sake.
+~ start
+if room.well_bottom.lit_lars == 1
+	-> quiet_well
+if lars.up
+	bram [warm]: dlg.bram.after_up
+	-> END
+if bram.told == "together"
+	bram [afraid]: dlg.bram.below
+	-> END
+if bram.told == "silent"
+	bram [calm]: dlg.bram.after_silent
+	-> END
+if !met.bram
+	set met.bram = true
+	bram [wary]: dlg.bram.closed
+if lars.known
+	-> decide
+- dlg.bram.ask_children -> children
+- dlg.bram.heard_voice [well] if well.voices -> brother
+- dlg.bram.quiet_one [well] if pim.quiet_one -> brother
+- dlg.bram.leave -> END
+
+~ children
+bram [calm]: dlg.bram.none_fell
+ishtra: dlg.bram.how_long
+bram [wary]: dlg.bram.winters
+-> END
+
+~ brother
+set lars.known = true
+bram [afraid]: dlg.bram.brother_1
+bram [grief]: dlg.bram.brother_2
+bram [grief]: dlg.bram.brother_3
+-> decide
+
+~ decide
+if well.looked and !bram.knows_bolt
+	set bram.knows_bolt = true
+	ishtra: dlg.bram.bolt
+	bram [confused]: dlg.bram.bolt_1
+	bram [still]: dlg.bram.bolt_2
+- dlg.bram.tell_all [truth] -> warned
+- dlg.bram.go_together -> together
+- dlg.bram.say_nothing [lie] -> silent
+- dlg.bram.think -> END
+
+~ warned
+bram [afraid]: dlg.bram.torches
+- dlg.bram.tell_anyway -> exposed
+- dlg.bram.think -> END
+
+~ exposed
+set bram.told = "exposed"
+bram [still]: dlg.bram.write_it
+-> END
+
+~ together
+set bram.told = "together"
+set well.open = true
+bram [afraid]: dlg.bram.no_light
+-> END
+
+~ silent
+set bram.told = "silent"
+add trust.bram 2
+bram [calm]: dlg.bram.take_oil
+-> END
+
+# Lars is dead. Nobody calls from below any more.
+~ quiet_well
+if bram.asked
+	bram [still]: dlg.bram.after_killed
+	-> END
+set bram.asked = true
+bram [wary]: dlg.bram.no_calls
+- dlg.bram.confess [truth] -> confess
+- dlg.bram.deny [lie] -> deny
+
+~ confess
+bram [grief]: dlg.bram.confess_1
+-> END
+
+~ deny
+bram [still]: dlg.bram.deny_1
+-> END

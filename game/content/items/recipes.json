@@ -1,0 +1,8 @@
+{
+  "bandage": {"needs": {"cloth": 2}},
+  "oil_flask": {"needs": {"fat": 1, "resin": 1}},
+  "stew": {"needs": {"root": 1, "mushroom": 2}},
+  "splint": {"needs": {"stick": 2, "cloth": 1}},
+  "tar": {"needs": {"resin": 1, "charcoal": 2}, "when": "!forgotten.marta_fell"},
+  "infection_draught": {"needs": {"moss": 2, "spirit": 1}}
+}
