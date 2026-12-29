@@ -38,6 +38,9 @@ func _report_enemy(catalog: EnemyCatalog, id: String) -> void:
 	else:
 		_expect(reader, 0.80, 0.95, id + " reader")
 		_expect(rounds[CombatBot.Policy.READER], 3.0, 6.0, id + " rounds")
+	# Hald makes a fight safer. He must not make it certain, and the boss keeps her target.
+	var together: float = _fight_many(catalog, id, CombatBot.Policy.READER, CombatRules.ALLY_STRENGTH).x
+	_expect(together, 0.45 if catalog.is_boss(id) else 0.80, 0.65 if catalog.is_boss(id) else 0.995, id + " with Hald")
 	_expect(wins[CombatBot.Policy.RANDOM], 0.0, 0.5, id + " random")
 
 
@@ -47,7 +50,7 @@ func _expect(value: float, low: float, high: float, what: String) -> void:
 
 
 ## Returns the share of wins and the mean number of rounds.
-func _fight_many(catalog: EnemyCatalog, id: String, policy: CombatBot.Policy) -> Vector2:
+func _fight_many(catalog: EnemyCatalog, id: String, policy: CombatBot.Policy, ally: int = 0) -> Vector2:
 	var wins: int = 0
 	var blood: int = 0
 	var fuel: float = 0.0
@@ -58,6 +61,8 @@ func _fight_many(catalog: EnemyCatalog, id: String, policy: CombatBot.Policy) ->
 		var foes: Array[EnemyState] = catalog.spawn(id, 3 if id == "hushed" else 1)
 		var fight: Combat = Combat.new(HeroBody.new(), lantern, foes, RandomStreams.new(i))
 		fight.supplies = {"bandage": 1}
+		if ally > 0:
+			fight.join("hald", ally)
 		if policy == CombatBot.Policy.EXPERT and catalog.is_boss(id):
 			fight.known.assign([foes[0].definition["naming"]["needs"]])
 		var bot: CombatBot = CombatBot.new(policy, i)
@@ -67,6 +72,6 @@ func _fight_many(catalog: EnemyCatalog, id: String, policy: CombatBot.Policy) ->
 		blood += HeroBody.BLOOD_MAX - fight.hero.blood
 		fuel += 60.0 - lantern.fuel
 		rounds += fight.round_number
-	var policy_name: String = CombatBot.Policy.keys()[policy]
+	var policy_name: String = CombatBot.Policy.keys()[policy] + ("+HALD" if ally > 0 else "")
 	print("%s %s %4d%% %5d %5d %7.1f" % [id.rpad(21), policy_name.rpad(12), roundi(100.0 * wins / FIGHTS), blood / FIGHTS, roundi(fuel / FIGHTS), float(rounds) / FIGHTS])
 	return Vector2(float(wins) / FIGHTS, float(rounds) / FIGHTS)

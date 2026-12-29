@@ -188,6 +188,8 @@ func _refresh() -> void:
 	for part: StringName in HeroBody.PARTS:
 		if fight.hero.wounds[part] != HeroBody.Wound.NONE:
 			wounds.append(tr("status.wound_%d" % fight.hero.wounds[part]).format({"part": tr("part." + part)}))
+	if not wounds.is_empty():
+		wounds.insert(0, tr("name.ishtra") + ":")
 	if fight.ally != "":
 		wounds.append(tr("combat.ally_stands" if fight.ally_strength > 0 else "combat.ally_down").format({"ally": tr("name." + fight.ally), "strength": fight.ally_strength}))
 	_wounds.text = "\n".join(wounds)

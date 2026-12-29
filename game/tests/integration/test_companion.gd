@@ -51,17 +51,20 @@ func test_he_takes_the_blow_he_is_asked_to_take() -> void:
 	for run: int in 20:
 		session.random = RandomStreams.new(run)
 		session.body.blood = HeroBody.BLOOD_MAX
-		session.facts.write(&"hald.hurt", false, "test")
+		session.sleep()
 		var fight: Combat = session.begin_fight(ContentLoader.enemies().spawn("ember_dog"))
 		assert_eq(fight.ally_strength, CombatRules.ALLY_STRENGTH)
 		assert_true(fight.call_ally())
-		assert_false(fight.can_call_ally(), "one minor action a round")
+		assert_false(fight.can_call_ally(), "asked already")
 		var blood: int = fight.hero.blood
 		var kinds: Array = fight.brace().map(func(event: CombatEvent) -> CombatEvent.Kind: return event.kind)
 		if CombatEvent.Kind.ALLY_HIT in kinds:
 			asked += 1
 			assert_eq(fight.hero.blood, blood, "she loses nothing")
 			assert_lt(fight.ally_strength, CombatRules.ALLY_STRENGTH)
+		if fight.outcome == Combat.Outcome.RUNNING:
+			assert_true(fight.can_minor())
+			assert_false(fight.can_call_ally(), "once a fight")
 	assert_gt(asked, 5)
 
 
@@ -74,6 +77,17 @@ func test_worn_out_he_rests_until_she_sleeps() -> void:
 	assert_eq(session.begin_fight(ContentLoader.enemies().spawn("ember_dog")).ally, "")
 	session.sleep()
 	assert_eq(session.begin_fight(ContentLoader.enemies().spawn("ember_dog")).ally, "hald")
+
+
+func test_his_strength_carries_over_until_she_sleeps() -> void:
+	_join()
+	var fight: Combat = session.begin_fight(ContentLoader.enemies().spawn("ember_dog"))
+	fight.ally_strength = 25
+	session.end_fight(fight)
+	var saved: Session = Session.from_snapshot(JSON.parse_string(JSON.stringify(session.snapshot())))
+	assert_eq(saved.begin_fight(ContentLoader.enemies().spawn("ember_dog")).ally_strength, 25)
+	session.sleep()
+	assert_eq(session.begin_fight(ContentLoader.enemies().spawn("ember_dog")).ally_strength, CombatRules.ALLY_STRENGTH)
 
 
 func test_heavy_work_costs_half_with_him() -> void:

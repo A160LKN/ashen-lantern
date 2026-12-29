@@ -21,6 +21,7 @@ func play_round(fight: Combat) -> void:
 		for i: int in fight.enemies.size():
 			if fight.say_name(i) and fight.outcome != Combat.Outcome.RUNNING:
 				return
+	fight.call_ally()
 	_choose_light(fight)
 	var views: Array[Dictionary] = fight.read()
 	if fight.hero.statuses.size() > 0 and fight.hero.blood < 60 and not fight.use_item("bandage").is_empty():

@@ -57,5 +57,6 @@
   "rite.close_eyes": {"type": "bool", "default": false, "about": "Pim taught her to close the eyes of a room."},
   "rite.name_nameless": {"type": "bool", "default": false, "about": "Vedan taught her to give a name away."},
   "known.name.faceless_collier": {"type": "bool", "default": false, "about": "The trace in the hut told the collier's name."},
-  "vedan.heard_given": {"type": "bool", "default": false, "about": "Vedan told who knocked with a borrowed name."}
+  "vedan.heard_given": {"type": "bool", "default": false, "about": "Vedan told who knocked with a borrowed name."},
+  "hald.strength": {"type": "int", "default": 60, "about": "What Hald has left to stand in front of her. Only sleep gives it back."}
 }

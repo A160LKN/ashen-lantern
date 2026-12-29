@@ -120,7 +120,7 @@ func begin_fight(foes: Array[EnemyState]) -> Combat:
 	survival.enter_fight()
 	var fight: Combat = Combat.new(body, lantern, foes, random)
 	if companion() != "" and not facts.read(&"hald.hurt"):
-		fight.join(companion(), CombatRules.ALLY_STRENGTH)
+		fight.join(companion(), facts.read(&"hald.strength"))
 	if knows_rite("name_nameless"):
 		for id: String in ContentLoader.names():
 			if register.fate(id) == AshRegister.Fate.CARRIED:
@@ -136,8 +136,9 @@ func end_fight(fight: Combat) -> void:
 		bag.remove(id, bag.count(id) - fight.supplies[id])
 	if fight.given_name != "":
 		register.give(fight.given_name)
-	if fight.ally != "" and fight.ally_strength == 0:
-		facts.write(&"hald.hurt", true, "took the blows")
+	if fight.ally != "":
+		facts.write(&"hald.strength", fight.ally_strength, "took the blows")
+		facts.write(&"hald.hurt", fight.ally_strength == 0, "took the blows")
 	survival.vigour = minf(survival.vigour_cap(), body.stamina * 10.0)
 
 
@@ -145,6 +146,7 @@ func end_fight(fight: Combat) -> void:
 func sleep() -> void:
 	survival.sleep()
 	facts.write(&"hald.hurt", false, "slept")
+	facts.write(&"hald.strength", CombatRules.ALLY_STRENGTH, "slept")
 
 
 ## He holds what is heavy: ropes and rubble cost her half.

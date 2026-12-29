@@ -33,6 +33,7 @@ var _flare_used: bool = false
 var _guarded: StringName = &""
 var _braced: bool = false
 var _ally_covers: bool = false
+var _ally_asked: bool = false
 var _ally_stepped_in: bool = false
 
 
@@ -148,15 +149,16 @@ func join(companion: String, strength: int) -> void:
 
 
 func can_call_ally() -> bool:
-	return can_minor() and ally_strength > 0 and not _ally_covers
+	return can_minor() and ally_strength > 0 and not _ally_asked
 
 
-## The next blow that lands this round lands on him.
+## Once a fight: the next blow that lands this round lands on him.
 func call_ally() -> bool:
 	if not can_call_ally():
 		return false
 	_minor_left -= 1
 	_ally_covers = true
+	_ally_asked = true
 	_emit(CombatEvent.Kind.ALLY_READY)
 	return true
 
@@ -330,7 +332,7 @@ func _resolve_enemy(index: int) -> void:
 	_wound_hero(index, target, damage, action)
 
 
-## Asked, he covers one blow a round. Unasked, he steps in once a fight, before a blow that would maim her.
+## Asked, he covers one blow, once a fight. Unasked, he steps in once a fight, before a blow that would maim her.
 func _ally_takes(index: int, blow: float, action: Dictionary) -> bool:
 	var unasked: bool = action.get("maims", false) and not _ally_stepped_in
 	if ally_strength <= 0 or not (_ally_covers or unasked):
