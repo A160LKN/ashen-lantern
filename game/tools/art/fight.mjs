@@ -29,7 +29,7 @@ const dog = (state, breath) => picture(`dog_${state}_${breath}`, DOG, 'res://too
 sheets.push({ out: 'art/fight/ember_dog', frame: DOG, rows: [0, 1].map((breath) => [0, 1, 2, 3].map((state) => dog(state, breath))) });
 
 const HERO = [120, 208];
-const hero = (breath) => picture(`hero_${breath}`, HERO, 'res://tools/heroine/heroine.gdshader', { yaw: -0.95, pitch: 0.12, look: [0, 0.9, 0], span: HERO[1] / 2 / PIXELS_PER_METRE, breath: breath * 0.012 }, { color: 0, normal: 2 });
+const hero = (breath) => picture(`hero_${breath}`, HERO, 'res://tools/heroine/heroine.gdshader', { yaw: -0.95, pitch: 0.12, look: [0, 0.9, 0], span: HERO[1] / 2 / PIXELS_PER_METRE, breath: breath * 0.012, figures: 2 }, { color: 0, normal: 2 });
 sheets.push({ out: 'art/fight/ishtra', frame: HERO, rows: [[hero(0), hero(1)]] });
 
 const hald = (breath) => picture(`hald_${breath}`, HERO, 'res://tools/art/folk.gdshader', { who: 5, yaw: -0.95, pitch: 0.12, look: [0, 0.9, 0], span: HERO[1] / 2 / PIXELS_PER_METRE, breath: breath * 0.012 }, { color: 0, normal: 2 });

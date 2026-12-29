@@ -2,6 +2,7 @@ shader_type canvas_item;
 // Ishtra in a fight: the lantern light bends towards a ceiling, wounds bleed through the coat.
 
 uniform float ceiling = 0.8;
+uniform bool shut = false; // the plate is closed: no light in the glass
 uniform float wounds[6]; // head, torso, left arm, right arm, left leg, right leg
 
 float hash(vec2 p) {
@@ -16,8 +17,11 @@ float noise(vec2 p) {
 }
 
 void fragment() {
-	vec4 areas[6] = { vec4(66, 24, 8, 10), vec4(60, 62, 14, 20), vec4(82, 78, 8, 20), vec4(42, 74, 9, 26), vec4(71, 176, 9, 20), vec4(54, 178, 10, 22) };
+	vec4 areas[6] = { vec4(66, 24, 8, 10), vec4(60, 62, 14, 20), vec4(94, 76, 11, 8), vec4(50, 66, 8, 15), vec4(71, 176, 9, 20), vec4(54, 178, 10, 22) };
 	vec2 at = mod(floor(UV / TEXTURE_PIXEL_SIZE), vec2(120.0, 208.0));
+	if (shut && at.x > 103.0 && at.y > 95.0 && at.y < 116.0 && COLOR.r > 0.6 && COLOR.r > COLOR.b * 1.5) {
+		COLOR.rgb = vec3(0.2, 0.19, 0.18);
+	}
 	for (int i = 0; i < 6; i++) {
 		vec2 q = (at - areas[i].xy) / areas[i].zw;
 		float blot = noise(at * vec2(0.42, 0.2) + float(i) * 7.0) * 0.6 + noise(at * 0.6) * 0.4;

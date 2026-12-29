@@ -13,7 +13,7 @@ const HERO_AT: Vector2 = Vector2(196, 230)
 ## Behind her shoulder. When he covers her he is a step ahead.
 const ALLY_AT: Vector2 = Vector2(118, 222)
 const HERO_FRAME: Vector2 = Vector2(120, 208)
-const LANTERN: Vector2 = Vector2(86, 124)
+const LANTERN: Vector2 = Vector2(111, 106)
 ## Enough damage to show: below these shares of its integrity a part is cut, then torn.
 const CUT_BELOW: float = 0.85
 const TORN_BELOW: float = 0.45
@@ -79,7 +79,7 @@ func _ready() -> void:
 	_hero.centered = false
 	_hero.material = _shader("hero_wounds")
 	_view.add_child(_hero)
-	_flame.texture = PlaceholderArt.flame()
+	_flame.texture = _flame_picture()
 	_flame.material = CanvasItemMaterial.new()
 	(_flame.material as CanvasItemMaterial).light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	_view.add_child(_flame)
@@ -113,6 +113,7 @@ func _process(delta: float) -> void:
 	_light.energy = [0.35, 2.0, 2.6][state] + breath
 	_flame.position = hero_at + LANTERN
 	_flame.visible = state != Lantern.State.SHUTTERED
+	(_hero.material as ShaderMaterial).set_shader_parameter("shut", not _flame.visible)
 	var foe: Dictionary = FOES[_fight.enemies[0].id]
 	var shake: float = sin(_time * 70.0) * 4.0 * _jolt
 	_foe.position = ((foe["at"] as Vector2) + Vector2(shake - 34.0 * sin(_lunge * PI), 0)).round()
@@ -174,6 +175,18 @@ func _add_foe() -> void:
 	(_foe.material as ShaderMaterial).set_shader_parameter("bumps", load(path + "_n.png"))
 	_foe.add_child(_glow)
 	_view.add_child(_foe)
+
+
+## A small fire behind the glass: pale at the wick, dark orange at the tip.
+func _flame_picture() -> ImageTexture:
+	var rows: PackedStringArray = ["..o..", "..o..", ".oyo.", ".oyo.", "oywyo", ".ywy.", "..y.."]
+	var colors: Dictionary[String, Color] = {"o": Color("d9701e"), "y": Color("ffb53f"), "w": Color("ffe9ae")}
+	var image: Image = Image.create_empty(5, rows.size(), false, Image.FORMAT_RGBA8)
+	for y: int in rows.size():
+		for x: int in 5:
+			if colors.has(rows[y][x]):
+				image.set_pixel(x, y, colors[rows[y][x]])
+	return ImageTexture.create_from_image(image)
 
 
 func _shader(shader_name: String) -> ShaderMaterial:

@@ -27,6 +27,7 @@ uniform float stride = 0.0; // walk: -1 to 1, which leg is in front
 uniform float foot_lift = 0.0; // walk: -1 to 1, which foot is off the ground
 uniform float bob = 0.0;
 uniform float breath = 0.0;
+uniform int figures = 1; // 2 is the fight pose: the lantern held out, the knife ready
 // Portraits: a softer, narrower face with larger eyes, loose hair, lantern light and engraved lines.
 uniform float portrait = 0.0;
 uniform vec3 tilt = vec3(0.0); // nod, turn and lean of the head
@@ -288,8 +289,10 @@ vec2 belts(vec3 p) {
 	float sheath = max(max(kw - 0.0135 + max(kl - 0.1, 0.0) * 0.22, abs(kt) - 0.0065), abs(kl - 0.07) - 0.07) - 0.002;
 	r = pick(r, vec2(sheath, SOLE));
 	r = pick(r, vec2(max(max(kw - 0.0145, abs(kt) - 0.0085), min(abs(kl - 0.008), abs(kl - 0.128)) - 0.007), METAL));
-	r = pick(r, vec2(max(length(vec2(kw * 0.8, kt)) - 0.0085 - 0.001 * sin(kl * 700.0), abs(kl + 0.042) - 0.036) * 0.7, LINEN));
-	r = pick(r, vec2(length(kp + kd * 0.082) - 0.0105, METAL));
+	if (figures < 2) { // else it is in her hand
+		r = pick(r, vec2(max(length(vec2(kw * 0.8, kt)) - 0.0085 - 0.001 * sin(kl * 700.0), abs(kl + 0.042) - 0.036) * 0.7, LINEN));
+		r = pick(r, vec2(length(kp + kd * 0.082) - 0.0105, METAL));
+	}
 	r = pick(r, vec2(cap(p, vec3(0.128, 1.085, 0.088), vec3(0.16, 0.975, 0.112), 0.005, 0.005), LEATHER));
 	r = pick(r, vec2(box(p - vec3(-0.03, 1.064, 0.122), vec3(0.005, 0.028, 0.0065), 0.002), SOLE));
 	r = pick(r, vec2(box(p - vec3(0.02, 1.062, 0.122), vec3(0.009, 0.026, 0.0065), 0.002), LEATHER));
@@ -462,7 +465,7 @@ float wisps(vec3 p) {
 	return d;
 }
 
-vec2 scene(vec3 p) {
+vec2 rest_scene(vec3 p) {
 	vec2 r = vec2(1e3, 0.0);
 	float side = p.x > 0.0 ? 1.0 : -1.0;
 	float low = clamp((0.98 - p.y) / 0.98, 0.0, 1.0);
@@ -472,7 +475,7 @@ vec2 scene(vec3 p) {
 	p.z += side * stride * (side > 0.0 ? 0.05 : 0.15) * smoothstep(0.17, 0.3, abs(p.x)) * clamp((1.4 - p.y) / 0.46, 0.0, 1.2);
 	p.z += stride * 0.05 * low * low;
 	vec3 q = vec3(abs(p.x), p.yz);
-	float holding = p.x > 0.0 ? 1.0 : 0.0;
+	float holding = p.x > 0.0 || figures > 1 ? 1.0 : 0.0;
 	bool all = only == 0 || only == 6;
 	if (all || only == 1) {
 		if (only != 6) {
@@ -534,6 +537,71 @@ vec2 scene(vec3 p) {
 		r = pick(r, vec2(max(b.x, frame), b.y));
 	}
 	return r;
+}
+
+// Fight pose. The arms are cut from the resting figure and turned forward at the shoulder and the elbow.
+vec2 arm_turn(float x) { return x > 0.0 ? vec2(0.35, 0.6) : vec2(0.5, 0.9); }
+vec3 turn_forward(vec3 v, float a) { return vec3(v.x, v.y * cos(a) + v.z * sin(a), v.z * cos(a) - v.y * sin(a)); }
+vec3 arm_to_rest(vec3 p) {
+	vec2 a = arm_turn(p.x);
+	vec3 q = SHOULDER + turn_forward(p - vec3(0.0, SHOULDER.yz), -a.x) - vec3(SHOULDER.x, 0.0, 0.0);
+	vec3 e = vec3(0.0, ELBOW.yz);
+	float bent = smoothstep(-0.05, 0.05, dot(q - e, vec3(0.0, -cos(a.y * 0.5), sin(a.y * 0.5))));
+	return e + turn_forward(q - e, -a.y * bent);
+}
+// Above zero where the arm is and not the body.
+float arm_side(vec3 p, float low) {
+	float line = clamp(0.072 + (1.402 - p.y) * 0.48, 0.135, 0.265);
+	return min(abs(p.x) - line, min(p.y - low, 1.46 - p.y));
+}
+const vec3 GRIP = vec3(0.322, 0.842, 0.024);
+vec3 lantern_shift() {
+	vec3 s = vec3(0.0, SHOULDER.yz), e = vec3(0.0, ELBOW.yz);
+	vec2 a = arm_turn(1.0);
+	vec3 held = s + turn_forward(e + turn_forward(GRIP - e, a.y) - s, a.x);
+	return held - GRIP;
+}
+vec2 knife(vec3 q) {
+	vec3 k = q - GRIP;
+	vec3 along = normalize(vec3(0.0, -0.5, 0.86));
+	vec3 wide = normalize(vec3(0.0, 0.86, 0.5));
+	float l = dot(k, along), w = dot(k, wide);
+	vec2 r = vec2(max(length(vec2(w * 0.8, k.x)) - 0.011, abs(l) - 0.058), LINEN);
+	r = pick(r, vec2(box(vec3(k.x, w, l - 0.06), vec3(0.01, 0.026, 0.006), 0.002), METAL));
+	float blade = max(abs(w) - 0.017 * smoothstep(0.25, 0.17, l) - 0.001, abs(k.x) - 0.004);
+	return pick(r, vec2(max(blade, abs(l - 0.155) - 0.095) * 0.8, GLASS + 0.5));
+}
+// x and y are the distance and the material, z tells the part: 0 body, 1 arm, 2 lantern.
+// One loop with a uniform bound: two calls of the figure in every scene() choke the shader compiler.
+vec3 posed(vec3 p) {
+	vec3 best = vec3(1e3, 0.0, 0.0);
+	for (int part = 0; part < figures; part++) {
+		vec3 q = part == 0 ? p : arm_to_rest(p);
+		vec3 mirrored = vec3(abs(q.x), q.yz);
+		// Far from the arm a rough distance is enough and much cheaper.
+		vec2 r = vec2(min(arms(mirrored), cap(mirrored, WRIST, GRIP, 0.1, p.x < 0.0 ? 0.26 : 0.1)) - 0.09, COAT);
+		if (part == 0 || r.x < 0.03) {
+			r = rest_scene(q);
+			if (figures > 1) {
+				float cut = arm_side(q, part == 0 ? 0.595 : 0.835);
+				r.x = r.y == HAIR ? (part == 0 ? r.x : 0.03) : max(r.x, part == 0 ? cut : -cut);
+				if (part == 1 && p.x < 0.0) { r = pick(r, knife(mirrored)); }
+			}
+		}
+		if (r.x < best.x) { best = vec3(r, float(part)); }
+	}
+	if (figures > 1) {
+		vec3 l = p - lantern_shift();
+		float near_lamp = length(l - LANTERN - vec3(0.0, 0.05, 0.0)) - 0.16;
+		vec2 held = near_lamp > 0.05 ? vec2(near_lamp, METAL) : lantern(l);
+		if (held.x < best.x) { best = vec3(held, 2.0); }
+	}
+	return best;
+}
+vec2 scene(vec3 p) { return posed(p).xy; }
+// Colours are painted on the resting figure.
+vec3 painted_at(vec3 p, float part) {
+	return part > 1.5 ? p - lantern_shift() : (part > 0.5 ? arm_to_rest(p) : p);
 }
 
 vec3 normal_at(vec3 p, float e) {
@@ -674,6 +742,7 @@ vec3 albedo(vec3 p, vec3 n, float m, out float gloss) {
 		float core = length((p - LANTERN + vec3(0.0, 0.015, 0.0)) * vec3(1.0, 0.55, 1.0));
 		return mix(vec3(1.5, 1.2, 0.7), vec3(0.95, 0.5, 0.18), smoothstep(0.0, 0.045, core));
 	}
+	if (m == GLASS + 0.5) { gloss = 1.0; return vec3(0.6, 0.61, 0.62) * (0.85 + 0.2 * grain); }
 	if (m == BOOK) { gloss = 0.25; return mix(vec3(0.2, 0.09, 0.075), vec3(0.28, 0.135, 0.1), worn); }
 	if (m == PAGES) { return vec3(0.62, 0.57, 0.46) * (0.75 + 0.3 * step(0.5, fract(p.x * 260.0 + p.z * 260.0))); }
 	return vec3(0.12, 0.125, 0.145) * (0.85 + 0.3 * grain);
@@ -756,8 +825,11 @@ void fragment() {
 	float nearest = 1e3;
 	float px = span * 2.0 / image_size.y;
 	bool found = false;
+	float part_hit = 0.0;
 	for (int i = 0; i < 260; i++) {
-		hit = scene(ro + fwd * t);
+		vec3 found_part = posed(ro + fwd * t);
+		hit = found_part.xy;
+		part_hit = found_part.z;
 		nearest = min(nearest, hit.x);
 		if (hit.x < px * 0.25) { found = true; break; }
 		t += hit.x * 0.6;
@@ -769,7 +841,7 @@ void fragment() {
 		vec3 p = ro + fwd * t;
 		vec3 n = normal_at(p, max(px * 0.6, 0.00025));
 		float gloss;
-		vec3 base = albedo(p, n, hit.y, gloss);
+		vec3 base = albedo(painted_at(p, part_hit), n, hit.y, gloss);
 		// Even studio light fixed to the camera.
 		vec3 key = normalize(right * -0.45 + up * 0.65 - fwd * 0.75);
 		vec3 fill = normalize(right * 0.8 + up * 0.15 - fwd * 0.6);
