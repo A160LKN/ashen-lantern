@@ -1,5 +1,7 @@
+/* eslint-disable no-console -- command line tool */
 // Synthesises every sound of the game: node tools/audio/synth.mjs
 // Writes art/sound/*.wav and prints what can be measured: loudness, peak, the step at the loop point.
+import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 import process from 'node:process';
 

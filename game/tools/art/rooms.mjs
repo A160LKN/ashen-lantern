@@ -1,5 +1,6 @@
 // Writes the render jobs for all rooms grown from their plans: node tools/art/rooms.mjs <work folder> [room ...]
 // Then: render.gd -- <work>/rooms.json, pixelate.gd -- <work>/rooms_sheets.json, paint_rooms.gd -- <rooms> for the stamps.
+import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
